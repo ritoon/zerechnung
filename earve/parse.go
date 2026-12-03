@@ -337,16 +337,6 @@ func (r *reader) unread(n *xmltree.Node) {
 	*r.ext = append(*r.ext, invoice.Extension{Path: strings.Join(r.path, "/"), XML: string(r.buf)})
 }
 
-// keepAttr keeps the attribute name of n, a child of the current container,
-// as an extension.
-func (r *reader) keepAttr(n *xmltree.Node, name string) {
-	for _, a := range n.Attrs {
-		if a.Name == name && a.Prefix == "" {
-			*r.ext = append(*r.ext, invoice.Extension{Path: r.attrPath(n), Attr: a.Name, Value: a.Value})
-		}
-	}
-}
-
 // keepAttrs keeps the attributes of n but the known ones, whose location is
 // path (see attrPath). Qualified attributes (xsi:noNamespaceSchemaLocation…)
 // are not part of the data.

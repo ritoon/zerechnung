@@ -2079,9 +2079,6 @@ func (pc *profileCompiler) nestedChoice(doc *schemaDoc, ch *xnode, t *gType, gro
 		}
 		alts = append(alts, a)
 	}
-	if len(alts) < 2 {
-		return errors.New("a nested xs:choice needs two alternatives")
-	}
 	// within returns the offset of the run of a in b, or -1.
 	within := func(a, b []gPart) int {
 		for off := 0; off+len(a) <= len(b) && len(a) < len(b); off++ {
@@ -2127,6 +2124,9 @@ func (pc *profileCompiler) nestedChoice(doc *schemaDoc, ch *xnode, t *gType, gro
 				return err
 			}
 		}
+	}
+	if len(alts) < 2 {
+		return errors.New("a nested xs:choice needs two alternatives")
 	}
 	for i, a := range alts {
 		f := first[i]
