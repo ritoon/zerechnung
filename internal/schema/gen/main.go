@@ -6,8 +6,9 @@
 // Agenzia delle Entrate, the Facturae 3.2, 3.2.1 and 3.2.2 schemas of
 // facturae.gob.es, the UN/CEFACT CDAR D22B schema of the statuses of the
 // life cycle of the French invoices, the schemas of the French
-// e-reporting reports (flux 10 of France_RFE) and the schemas of the
-// invoice data of the Hungarian Online Számla 3.0 system of the NAV.
+// e-reporting reports (flux 10 of France_RFE), the Finvoice 3.0 and 2.01
+// schemas of Finanssiala and the schemas of the invoice data of the
+// Hungarian Online Számla 3.0 system of the NAV.
 //
 // Usage:
 //
@@ -19,6 +20,7 @@
 //	go run ./gen -ebinterface [-src dir] [-o ebinterface_tables_gen.go]
 //	go run ./gen -cdar [-src dir] [-o cdar_tables_gen.go]
 //	go run ./gen -ereporting [-src dir] [-o ereporting_tables_gen.go]
+//	go run ./gen -finvoice 3.0|2.01 [-src file] [-o finvoice_tables_gen.go]
 //	go run ./gen -onlineszamla [-src dir] [-o onlineszamla_tables_gen.go]
 //
 // In the first form, dir is searched recursively for the main schema of each
@@ -139,6 +141,26 @@
 // it imports define their types in their own target namespace, without
 // qualifying their local elements: every element of a report is in no
 // namespace.
+//
+// With -finvoice, gen reads the Finvoice schema of Finanssiala of the given
+// version, Finvoice3.0.xsd or Finvoice2.01.xsd, from a local file (-src) or
+// downloaded from file.finanssiala.fi, checks its SHA-256 (finvoiceFiles)
+// and compiles it with the root Finvoice, in no namespace. Beyond the
+// constructs above, the schemas use:
+//
+//   - named model groups (xs:group): in the schema 3.0, the content of
+//     InvoiceRow is a choice between the group InvoiceRowGroup, a sequence
+//     of 80 optional elements, and a sequence of SubInvoiceRow elements. It
+//     is compiled like the nested choices of FatturaPA: the elements of both
+//     alternatives are flattened into one sequence and the alternatives are
+//     recorded, so that package schema checks that the elements present
+//     belong to one of them;
+//   - simple content restrictions with facets, such as the length of the
+//     quantities: the facets restrict the value of the base type;
+//   - the XML Schema name escapes \i and \c in patterns, rewritten as the
+//     character classes of XML 1.0;
+//   - xs:any namespace="##any" in ExternalSpecificationDetails, compiled as
+//     content that is not checked: its schemas are those of the sender.
 //
 // With -onlineszamla, gen reads the schemas of the invoice data of the
 // Hungarian Online Számla 3.0 system (invoiceData.xsd, the base types of
@@ -265,6 +287,24 @@ var ebInterfaceFiles = []struct{ version, ns, name, sum string }{
 	{"6.0", "http://www.ebinterface.at/schema/6p0/", "ebInterface6p0/Invoice.xsd", "cb66860e9ffba3bfa9e6a5001c3a87010504fe1d3ea9387d7cbfac806486cc49"},
 	{"6.1", "http://www.ebinterface.at/schema/6p1/", "ebInterface6p1/Invoice.xsd", "8c736ca0953c5b0128210bc75dfa1b8b96e9743e856b5d339eaf825c137fab7c"},
 }
+
+// The Finvoice schemas of Finanssiala (Finance Finland) compiled with
+// -finvoice, by version, from the page of the standard
+// (https://www.finanssiala.fi/en/topics/finvoice-standard/: "All materials
+// on this page are freely usable"). The page links the 3.0 file twice, dated
+// 1.12.2020 and 27.9.2023 (css/270923/Finvoice3.0.xsd, beside the style
+// sheets of that date): the same file, which says "Modified 17.12.2020 (back
+// to version 11/2019". The 2.01 file says "Modified 1.4.2013". The schemas
+// have no target namespace.
+var finvoiceFiles = map[string]struct{ file, sum, prefix string }{
+	"3.0":  {"Finvoice3.0.xsd", "03ba971b4eeb002e06e7d503a89ed58b67cf0516284b206bf25f664799d3b4c8", "finvoice"},
+	"2.01": {"Finvoice2.01.xsd", "7165e571e12dba404b77edd8b7660f9960560883e8d82a6257a140f478e9adc6", "finvoice201"},
+}
+
+const (
+	finvoiceDir  = "https://file.finanssiala.fi/finvoice/"
+	finvoiceRoot = "Finvoice"
+)
 
 // The XML schemas of the French e-reporting (flux 10) compiled with
 // -ereporting, from the FNFE-MPE France_RFE package 1.4.0.04: the files of
@@ -459,6 +499,7 @@ func main() {
 	fpa := flag.Bool("fatturapa", false, "compile the FatturaPA "+fpaVersion+" schema")
 	facturae := flag.Bool("facturae", false, "compile the Facturae 3.2, 3.2.1 and 3.2.2 schemas")
 	ebInterface := flag.Bool("ebinterface", false, "compile the ebInterface 4.3, 5.0, 6.0 and 6.1 schemas")
+	finvoice := flag.String("finvoice", "", "compile the Finvoice schema of this version (3.0 or 2.01)")
 	cdar := flag.Bool("cdar", false, "compile the UN/CEFACT CDAR D22B schema of the French life cycle statuses")
 	ereporting := flag.Bool("ereporting", false, "compile the schemas of the French e-reporting (flux 10)")
 	onlineSzamla := flag.Bool("onlineszamla", false, "compile the schemas of the invoice data of Online Számla "+onlineSzamlaVersion)
@@ -469,6 +510,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "       gen -fatturapa [-src "+fpaFile+"] [-o fatturapa_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -facturae [-src dir] [-o facturae_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -ebinterface [-src dir] [-o ebinterface_tables_gen.go]")
+		fmt.Fprintln(os.Stderr, "       gen -finvoice 3.0|2.01 [-src file] [-o finvoice_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -cdar [-src dir] [-o cdar_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -ereporting [-src dir] [-o ereporting_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -onlineszamla [-src dir] [-o onlineszamla_tables_gen.go]")
@@ -498,19 +540,24 @@ func main() {
 		writeTables(*out)(generateOnlineSzamla(*srcPath))
 		return
 	}
-	others := *ereporting || *cdar || *ebInterface // a schema set compiled on its own
+	others := *ereporting || *cdar || *ebInterface || *finvoice != "" // a schema set compiled on its own
 	switch {
-	case *ebInterface && !*cdar && !*ereporting && !*facturae && !*fpa && *cii == "" && !*ubl && *zipPath == "" && *hrPath == "" && flag.NArg() == 0:
+	case *finvoice != "" && !*ebInterface && !*cdar && !*ereporting && !*facturae && !*fpa && *cii == "" && !*ubl && *zipPath == "" && *hrPath == "" && flag.NArg() == 0:
+		if *out == "" {
+			*out = finvoiceFiles[*finvoice].prefix + "_tables_gen.go"
+		}
+		src, err = generateFinvoice(*finvoice, *srcPath)
+	case *ebInterface && *finvoice == "" && !*cdar && !*ereporting && !*facturae && !*fpa && *cii == "" && !*ubl && *zipPath == "" && *hrPath == "" && flag.NArg() == 0:
 		if *out == "" {
 			*out = "ebinterface_tables_gen.go"
 		}
 		src, err = generateEbInterface(*srcPath)
-	case *cdar && !*ebInterface && !*ereporting && !*facturae && !*fpa && *cii == "" && !*ubl && *zipPath == "" && *hrPath == "" && flag.NArg() == 0:
+	case *cdar && *finvoice == "" && !*ebInterface && !*ereporting && !*facturae && !*fpa && *cii == "" && !*ubl && *zipPath == "" && *hrPath == "" && flag.NArg() == 0:
 		if *out == "" {
 			*out = "cdar_tables_gen.go"
 		}
 		src, err = generateCDAR(*srcPath)
-	case *ereporting && !*ebInterface && !*cdar && !*facturae && !*fpa && *cii == "" && !*ubl && *zipPath == "" && *hrPath == "" && flag.NArg() == 0:
+	case *ereporting && *finvoice == "" && !*ebInterface && !*cdar && !*facturae && !*fpa && *cii == "" && !*ubl && *zipPath == "" && *hrPath == "" && flag.NArg() == 0:
 		if *out == "" {
 			*out = "ereporting_tables_gen.go"
 		}
@@ -894,6 +941,55 @@ func compileEbInterface(fsys fs.FS) ([]byte, error) {
 	})
 }
 
+// generateFinvoice compiles the Finvoice schema of version v, read from the
+// file path or downloaded from Finanssiala when path is empty, after
+// checking its SHA-256.
+func generateFinvoice(v, path string) ([]byte, error) {
+	f, ok := finvoiceFiles[v]
+	if !ok {
+		return nil, fmt.Errorf("finvoice: unknown version %q (3.0 or 2.01)", v)
+	}
+	var (
+		data []byte
+		err  error
+	)
+	if path != "" {
+		data, err = os.ReadFile(path)
+	} else {
+		data, err = download(finvoiceDir + f.file)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("finvoice %s: %w", v, err)
+	}
+	h := sha256.Sum256(data)
+	if got := hex.EncodeToString(h[:]); got != f.sum {
+		return nil, fmt.Errorf("finvoice %s: %s: SHA-256 %s, want %s", v, f.file, got, f.sum)
+	}
+	return compileFinvoice(v, fstest.MapFS{f.file: &fstest.MapFile{Data: data}})
+}
+
+// compileFinvoice compiles the Finvoice schema of version v, read from
+// fsys, with the root Finvoice in no namespace. The InvoiceRow of 3.0 is a
+// choice between the elements of the group InvoiceRowGroup and
+// SubInvoiceRow, flattened as the nested choices of FatturaPA are; the
+// content of ExternalSpecificationDetails, a wildcard of any namespace that
+// the schema does not define, is not checked.
+func compileFinvoice(v string, fsys fs.FS) ([]byte, error) {
+	f := finvoiceFiles[v]
+	c := newCompiler(true)
+	c.anyAsSkip = true
+	if err := c.compileSingle(fsys, []rootDoc{{f.file, "", finvoiceRoot}}, nil); err != nil {
+		return nil, fmt.Errorf("finvoice %s: %w", v, err)
+	}
+	return c.emit(v, &setInfo{
+		prefix:  f.prefix,
+		title:   "Finvoice " + v,
+		source:  fmt.Sprintf("Source: Finanssiala (Finance Finland), %s (SHA-256 %s),\n// published on https://www.finanssiala.fi/en/topics/finvoice-standard/ (\"All materials on this page are freely usable\"):", finvoiceDir+f.file, f.sum),
+		schemas: "Finvoice schema",
+		roots:   "the root element of a Finvoice " + v + " document",
+	})
+}
+
 // generateEReporting compiles the e-reporting schemas, read from the
 // directory src or downloaded from the France_RFE repository when src is
 // empty; every file must have the SHA-256 recorded in ereportingFiles.
@@ -1128,13 +1224,15 @@ type profileSchemas struct {
 	simple   map[qname]decl
 	elements map[qname]decl
 	attrs    map[qname]decl    // global attribute declarations
+	groups   map[qname]decl    // named model groups (xs:group, Finvoice)
 	files    []*schemaDoc      // in reading order
 	catalog  map[string]string // file of the schema of a namespace, for the imports without schemaLocation
 }
 
 func newSchemas(fsys fs.FS, lazy bool) *profileSchemas {
 	return &profileSchemas{fsys: fsys, lazy: lazy, docs: map[string]*schemaDoc{},
-		complex: map[qname]decl{}, simple: map[qname]decl{}, elements: map[qname]decl{}, attrs: map[qname]decl{}}
+		complex: map[qname]decl{}, simple: map[qname]decl{}, elements: map[qname]decl{}, attrs: map[qname]decl{},
+		groups: map[qname]decl{}}
 }
 
 func (ps *profileSchemas) load(name string) (*schemaDoc, error) {
@@ -1208,6 +1306,10 @@ func (ps *profileSchemas) load(name string) (*schemaDoc, error) {
 			}
 		case c.is("attribute"):
 			if err := define(ps.attrs, qn, decl{doc, c}); err != nil {
+				return nil, err
+			}
+		case c.is("group"):
+			if err := define(ps.groups, qn, decl{doc, c}); err != nil {
 				return nil, err
 			}
 		case c.is("annotation"):
@@ -1407,6 +1509,10 @@ type compiler struct {
 	// schemas that would define them not being part of the set (the
 	// Extensions of Facturae).
 	strictAsSkip bool
+	// anyAsSkip compiles a type whose content is a wildcard of namespace
+	// ##any as a type that is not checked, attributes and content (the
+	// ExternalSpecificationDetails of Finvoice).
+	anyAsSkip bool
 	// catalog gives the file of the schema of a namespace that an import
 	// without schemaLocation names (Online Számla), as an XML catalog does.
 	catalog map[string]string
@@ -2014,10 +2120,23 @@ func (pc *profileCompiler) group(doc *schemaDoc, g *xnode, t *gType) error {
 		return nil
 	}
 	nParticles := 0
+	groupRef := false
 	for _, c := range g.Children {
 		if !c.is("annotation") {
 			nParticles++
 		}
+		groupRef = groupRef || c.is("group")
+	}
+	if t.choice && groupRef && pc.c.single && min == 1 && max == 1 {
+		// A choice between a named group and elements (the InvoiceRow of
+		// Finvoice: the elements of InvoiceRowGroup, or SubInvoiceRow): the
+		// type is a sequence that holds this choice, flattened.
+		t.choice = false
+		if err := pc.nestedChoice(doc, g, t, 1, add); err != nil {
+			return err
+		}
+		t.content = contentElements
+		return nil
 	}
 	groups := 0
 	for _, c := range g.Children {
@@ -2115,16 +2234,46 @@ func (pc *profileCompiler) nestedChoice(doc *schemaDoc, ch *xnode, t *gType, gro
 	alts := 0
 	for _, c := range ch.Children {
 		var elems []*xnode
+		edoc := doc // the document that declares elems
 		switch {
 		case c.is("annotation"):
 			continue
 		case c.is("element"):
 			elems = []*xnode{c}
-		case c.is("sequence"):
-			if err := c.checkAttrs(); err != nil {
+		case c.is("sequence"), c.is("group"):
+			seq := c
+			if c.is("group") {
+				// A reference to a named group made of a sequence of
+				// elements (InvoiceRowGroup of Finvoice).
+				if err := c.checkAttrs("ref"); err != nil {
+					return fmt.Errorf("group in a nested xs:choice: %w", err)
+				}
+				q, err := pc.ref(doc, c.attr("ref"))
+				if err != nil {
+					return err
+				}
+				d, ok := pc.ps.groups[q]
+				if !ok {
+					return fmt.Errorf("unknown group %s", q)
+				}
+				seq, edoc = nil, d.doc
+				for _, k := range d.node.Children {
+					switch {
+					case k.is("annotation"):
+					case k.is("sequence") && seq == nil:
+						seq = k
+					default:
+						return fmt.Errorf("group %s: only a sequence of elements is supported", q)
+					}
+				}
+				if seq == nil {
+					return fmt.Errorf("group %s has no sequence", q)
+				}
+			}
+			if err := seq.checkAttrs(); err != nil {
 				return fmt.Errorf("sequence in a nested xs:choice: %w", err)
 			}
-			for _, e := range c.Children {
+			for _, e := range seq.Children {
 				switch {
 				case e.is("annotation"):
 				case e.is("element"):
@@ -2136,12 +2285,12 @@ func (pc *profileCompiler) nestedChoice(doc *schemaDoc, ch *xnode, t *gType, gro
 		default:
 			return fmt.Errorf("xs:%s in a nested xs:choice is not supported", c.XMLName.Local)
 		}
-		if len(elems) == 0 || len(elems) > 8 {
-			return fmt.Errorf("an alternative of a nested xs:choice has %d elements (1 to 8 supported)", len(elems))
+		if len(elems) == 0 || len(elems) > 255 {
+			return fmt.Errorf("an alternative of a nested xs:choice has %d elements (1 to 255 supported)", len(elems))
 		}
 		a := gAlt{group: group, first: len(t.parts), n: len(elems)}
 		for i, e := range elems {
-			part, err := pc.element(doc, e, false)
+			part, err := pc.element(edoc, e, false)
 			if err != nil {
 				return err
 			}
@@ -2149,6 +2298,9 @@ func (pc *profileCompiler) nestedChoice(doc *schemaDoc, ch *xnode, t *gType, gro
 				return fmt.Errorf("element %s of a nested xs:choice with minOccurs %d is not supported", part.name, part.min)
 			}
 			if part.min > 0 {
+				if i >= 8 {
+					return fmt.Errorf("element %s of a nested xs:choice is required after the 8th element of its alternative (not supported)", part.name)
+				}
 				a.need |= 1 << i
 			}
 			part.min = 0
@@ -2176,7 +2328,13 @@ func (pc *profileCompiler) wildcard(doc *schemaDoc, n *xnode, t *gType) error {
 	if err := n.checkAttrs("namespace", "processContents", "minOccurs", "maxOccurs"); err != nil {
 		return err
 	}
-	if ns := n.attr("namespace"); ns != "##other" {
+	if ns := n.attr("namespace"); ns == "##any" && pc.c.anyAsSkip {
+		// Elements of any namespace, defined outside the schema (the
+		// ExternalSpecificationDetails of Finvoice): the type is not
+		// checked.
+		t.content = contentSkip
+		return nil
+	} else if ns != "##other" {
 		return fmt.Errorf("xs:any namespace=%q is not supported (only ##other)", ns)
 	}
 	if doc.tns == "" {
@@ -2261,9 +2419,10 @@ func (pc *profileCompiler) simpleContent(doc *schemaDoc, n *xnode, t *gType) err
 }
 
 // simpleRestriction compiles an xs:simpleContent restriction of a complex
-// type with simple content. Only the attributes may be restricted: an
-// attribute of the base type is redeclared (with another type or use) or
-// prohibited; the others are inherited.
+// type with simple content. Its facets restrict the value of the base type
+// (the length of a quantity of Finvoice), and its attributes the attributes
+// of the base type: an attribute of the base type is redeclared (with
+// another type or use) or prohibited; the others are inherited.
 func (pc *profileCompiler) simpleRestriction(doc *schemaDoc, n *xnode, t *gType) error {
 	base, err := pc.ref(doc, n.attr("base"))
 	if err != nil {
@@ -2281,9 +2440,15 @@ func (pc *profileCompiler) simpleRestriction(doc *schemaDoc, n *xnode, t *gType)
 	}
 	t.simple = bt.simple
 	t.attrs = append([]gAttr(nil), bt.attrs...)
+	if s, err := restrict(t.name, bt.simple, n.Children, true); err != nil {
+		return err
+	} else if s.facets.key() != bt.simple.facets.key() {
+		t.simple = s
+	}
 	for _, a := range n.Children {
 		switch {
-		case a.is("annotation"):
+		case a.is("annotation"), a.is("enumeration"), a.is("pattern"), a.is("minInclusive"), a.is("maxInclusive"),
+			a.is("minExclusive"), a.is("maxExclusive"), a.is("length"), a.is("minLength"), a.is("maxLength"), a.is("whiteSpace"), a.is("fractionDigits"), a.is("totalDigits"):
 		case a.is("attribute"):
 			name := a.attr("name")
 			i := -1
@@ -2524,85 +2689,94 @@ func (pc *profileCompiler) simpleType(doc *schemaDoc, n *xnode, name string) (gS
 			if err != nil {
 				return gSimple{}, err
 			}
-			f := &gFacets{min: -1, max: -1}
-			if bs.facets != nil {
-				g := *bs.facets
-				g.enum = append([]string(nil), g.enum...)
-				g.pattern = append([]string(nil), g.pattern...)
-				f = &g
-			}
-			var enum []string
-			for _, fc := range c.Children {
-				v := fc.attr("value")
-				switch {
-				case fc.is("annotation"):
-				case fc.is("enumeration"):
-					enum = append(enum, v)
-				case fc.is("pattern"):
-					if strings.Contains(v, `\i`) || strings.Contains(v, `\c`) || strings.Contains(v, `\I`) || strings.Contains(v, `\C`) {
-						return gSimple{}, fmt.Errorf("%s: pattern %q uses XML Schema name escapes", name, v)
-					}
-					re, err := goPattern(v)
-					if err != nil {
-						return gSimple{}, fmt.Errorf("%s: pattern %q: %w", name, v, err)
-					}
-					if _, err := regexp.Compile("^(?:" + re + ")$"); err != nil {
-						return gSimple{}, fmt.Errorf("%s: pattern %q: %w", name, v, err)
-					}
-					f.pattern = append(f.pattern, re)
-				case fc.is("minInclusive"), fc.is("maxInclusive"), fc.is("minExclusive"), fc.is("maxExclusive"):
-					if err := checkBound(bs.kind, v); err != nil {
-						return gSimple{}, fmt.Errorf("%s: %s %q: %w", name, fc.XMLName.Local, v, err)
-					}
-					switch fc.XMLName.Local {
-					case "minInclusive":
-						f.minIncl = v
-					case "maxInclusive":
-						f.maxIncl = v
-					case "minExclusive":
-						f.minExcl = v
-					default:
-						f.maxExcl = v
-					}
-				case fc.is("length"), fc.is("minLength"), fc.is("maxLength"):
-					l, err := strconv.Atoi(v)
-					if err != nil || l < 0 {
-						return gSimple{}, fmt.Errorf("%s: bad %s %q", name, fc.XMLName.Local, v)
-					}
-					if !fc.is("maxLength") {
-						f.min = l
-					}
-					if !fc.is("minLength") {
-						f.max = l
-					}
-				case fc.is("whiteSpace"):
-					f.collapse = v == "collapse"
-				case fc.is("fractionDigits"), fc.is("totalDigits"):
-					if bs.kind != "kDecimal" && (bs.kind != "kInteger" || fc.is("fractionDigits")) {
-						return gSimple{}, fmt.Errorf("%s: %s on %s, which is not xs:decimal, is not supported", name, fc.XMLName.Local, bs.name)
-					}
-					d, err := strconv.Atoi(v)
-					if err != nil || d < 0 || fc.is("totalDigits") && d == 0 {
-						return gSimple{}, fmt.Errorf("%s: bad %s %q", name, fc.XMLName.Local, v)
-					}
-					if fc.is("fractionDigits") {
-						f.fraction = d + 1
-					} else {
-						f.total = d
-					}
-				default:
-					return gSimple{}, fmt.Errorf("%s: unsupported facet xs:%s", name, fc.XMLName.Local)
-				}
-			}
-			if len(enum) > 0 {
-				f.enum = enum
-			}
-			return gSimple{name: name, kind: bs.kind, facets: f}, nil
+			return restrict(name, bs, c.Children, false)
 		default:
 			return gSimple{}, fmt.Errorf("%s: unsupported xs:%s (only restrictions are supported)", name, c.XMLName.Local)
 		}
 	}
 	return gSimple{}, fmt.Errorf("%s: simple type without restriction", name)
+}
+
+// restrict returns the simple type bs restricted by the facets: the
+// children of an xs:restriction, which may also declare attributes when it
+// is a simple content restriction (attrs).
+func restrict(name string, bs gSimple, facets []*xnode, attrs bool) (gSimple, error) {
+	f := &gFacets{min: -1, max: -1}
+	if bs.facets != nil {
+		g := *bs.facets
+		g.enum = append([]string(nil), g.enum...)
+		g.pattern = append([]string(nil), g.pattern...)
+		f = &g
+	}
+	var enum []string
+	for _, fc := range facets {
+		v := fc.attr("value")
+		switch {
+		case fc.is("annotation"):
+		case fc.is("enumeration"):
+			enum = append(enum, v)
+		case fc.is("pattern"):
+			if strings.Contains(v, `\I`) || strings.Contains(v, `\C`) {
+				return gSimple{}, fmt.Errorf("%s: pattern %q uses negated XML Schema name escapes", name, v)
+			}
+			re, err := goPattern(v)
+			if err != nil {
+				return gSimple{}, fmt.Errorf("%s: pattern %q: %w", name, v, err)
+			}
+			if _, err := regexp.Compile("^(?:" + re + ")$"); err != nil {
+				return gSimple{}, fmt.Errorf("%s: pattern %q: %w", name, v, err)
+			}
+			f.pattern = append(f.pattern, re)
+		case fc.is("minInclusive"), fc.is("maxInclusive"), fc.is("minExclusive"), fc.is("maxExclusive"):
+			if err := checkBound(bs.kind, v); err != nil {
+				return gSimple{}, fmt.Errorf("%s: %s %q: %w", name, fc.XMLName.Local, v, err)
+			}
+			switch fc.XMLName.Local {
+			case "minInclusive":
+				f.minIncl = v
+			case "maxInclusive":
+				f.maxIncl = v
+			case "minExclusive":
+				f.minExcl = v
+			default:
+				f.maxExcl = v
+			}
+		case fc.is("length"), fc.is("minLength"), fc.is("maxLength"):
+			l, err := strconv.Atoi(v)
+			if err != nil || l < 0 {
+				return gSimple{}, fmt.Errorf("%s: bad %s %q", name, fc.XMLName.Local, v)
+			}
+			if !fc.is("maxLength") {
+				f.min = l
+			}
+			if !fc.is("minLength") {
+				f.max = l
+			}
+		case fc.is("whiteSpace"):
+			f.collapse = v == "collapse"
+		case fc.is("fractionDigits"), fc.is("totalDigits"):
+			if bs.kind != kDecimal && (bs.kind != kInteger || fc.is("fractionDigits")) {
+				return gSimple{}, fmt.Errorf("%s: %s on %s, which is not xs:decimal, is not supported", name, fc.XMLName.Local, bs.name)
+			}
+			d, err := strconv.Atoi(v)
+			if err != nil || d < 0 || fc.is("totalDigits") && d == 0 {
+				return gSimple{}, fmt.Errorf("%s: bad %s %q", name, fc.XMLName.Local, v)
+			}
+			if fc.is("fractionDigits") {
+				f.fraction = d + 1
+			} else {
+				f.total = d
+			}
+		case attrs && fc.is("attribute"):
+			// An attribute of a simple content restriction.
+		default:
+			return gSimple{}, fmt.Errorf("%s: unsupported facet xs:%s", name, fc.XMLName.Local)
+		}
+	}
+	if len(enum) > 0 {
+		f.enum = enum
+	}
+	return gSimple{name: name, kind: bs.kind, facets: f}, nil
 }
 
 // blocks gives the character ranges of the Unicode blocks that the
@@ -2612,15 +2786,37 @@ var blocks = map[string]string{
 	"Latin-1Supplement": `\x{80}-\x{FF}`,
 }
 
+// The characters of the XML Schema name escapes, as XML 1.0 (fifth edition)
+// defines them: \i the characters that may start a name (NameStartChar), \c
+// those that may appear in a name (NameChar). The patterns of the NMTOKEN
+// types of Finvoice are \c*.
+const (
+	nameStartChars = `:A-Z_a-z\x{C0}-\x{D6}\x{D8}-\x{F6}\x{F8}-\x{2FF}\x{370}-\x{37D}\x{37F}-\x{1FFF}\x{200C}-\x{200D}` +
+		`\x{2070}-\x{218F}\x{2C00}-\x{2FEF}\x{3001}-\x{D7FF}\x{F900}-\x{FDCF}\x{FDF0}-\x{FFFD}\x{10000}-\x{EFFFF}`
+	nameChars = nameStartChars + `\-.0-9\x{B7}\x{300}-\x{36F}\x{203F}-\x{2040}`
+)
+
 // goPattern rewrites an XML Schema pattern for package regexp: the block
-// escapes \p{IsBlock} of the blocks listed in blocks become their ranges,
-// inside a character class or as a class of their own.
+// escapes \p{IsBlock} of the blocks listed in blocks, and the name escapes
+// \i and \c, become their ranges, inside a character class or as a class
+// of their own.
 func goPattern(p string) (string, error) {
 	var b strings.Builder
 	class := false
 	for i := 0; i < len(p); i++ {
 		c := p[i]
 		switch {
+		case c == '\\' && i+1 < len(p) && (p[i+1] == 'i' || p[i+1] == 'c'):
+			r := nameChars
+			if p[i+1] == 'i' {
+				r = nameStartChars
+			}
+			if class {
+				b.WriteString(r)
+			} else {
+				b.WriteString("[" + r + "]")
+			}
+			i++
 		case c == '\\' && strings.HasPrefix(p[i:], `\p{Is`):
 			end := strings.IndexByte(p[i:], '}')
 			if end < 0 {

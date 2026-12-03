@@ -3,7 +3,8 @@
 // OASIS UBL 2.1 schema of its document (Invoice or CreditNote), a FatturaPA
 // document against the FatturaPA 1.2 schema, a Facturae document against
 // the Facturae schema of its version, an ebInterface document against the
-// ebInterface schema of its version, a status of the life cycle of a
+// ebInterface schema of its version, a Finvoice document against the
+// Finvoice schema of its version, a status of the life cycle of a
 // French invoice (CDAR message) against the CDAR D22B schema, a report
 // of the French e-reporting (flux 10) against its schema, and the invoice
 // data of the Hungarian Online Számla system against its schema 3.0. It
@@ -60,6 +61,11 @@
 //     are qualified, with the namespace of the document. Its XML signature
 //     (ds:Signature) and its extension elements (namespace ext) are not
 //     checked, nor is the content of the Custom elements of 5.0 and later.
+//   - finvoice_tables_gen.go and finvoice201_tables_gen.go hold the
+//     Finvoice 3.0 and 2.01 schemas of Finanssiala, the Finnish format,
+//     against which CheckFinvoice checks a Finvoice document (root Finvoice,
+//     in no namespace) of the version its attribute Version gives. The
+//     content of ExternalSpecificationDetails is not checked.
 //   - cdar_tables_gen.go holds the UN/CEFACT Cross Domain Acknowledgement
 //     and Response D22B schema of the FNFE-MPE France_RFE package 1.4.0.04
 //     (CDAR/1xsd-CDAR_D22B_uncoupled), against which CheckCDAR checks a
@@ -90,6 +96,8 @@ package schema
 //go:generate go run ./gen -fatturapa -o fatturapa_tables_gen.go
 //go:generate go run ./gen -facturae -o facturae_tables_gen.go
 //go:generate go run ./gen -ebinterface -o ebinterface_tables_gen.go
+//go:generate go run ./gen -finvoice 3.0 -o finvoice_tables_gen.go
+//go:generate go run ./gen -finvoice 2.01 -o finvoice201_tables_gen.go
 //go:generate go run ./gen -cdar -o cdar_tables_gen.go
 //go:generate go run ./gen -ereporting -o ereporting_tables_gen.go
 //go:generate go run ./gen -onlineszamla -o onlineszamla_tables_gen.go
@@ -125,8 +133,8 @@ const (
 // Catalog lists the rules implemented by this package.
 var Catalog = []rules.RuleInfo{
 	{ID: RuleProfile, Severity: rules.Warning, Description: "The profile (BT-24) is unknown: the structure is checked against the EXTENDED schema, the most permissive."},
-	{ID: RuleRoot, Severity: rules.Error, Description: "The root element shall be rsm:CrossIndustryInvoice (CII), Invoice or CreditNote (UBL 2.1), p:FatturaElettronica (FatturaPA), Facturae in the namespace of Facturae 3.2, 3.2.1 or 3.2.2, Invoice in the namespace of ebInterface 4.3, 5.0, 6.0 or 6.1, rsm:CrossDomainAcknowledgementAndResponse (CDAR), Report in no namespace (French e-reporting), or InvoiceData in the namespace of Online Számla 3.0."},
-	{ID: RuleNamespace, Severity: rules.Error, Description: "Each element shall be in the namespace defined by the schema (rsm, ram, udt or qdt in CII and CDAR; cac, cbc or ext in UBL, hrextac in the Croatian extension; none below the root in FatturaPA and Facturae, the namespace of the version in ebInterface, none at all in an e-reporting report, data or base in Online Számla)."},
+	{ID: RuleRoot, Severity: rules.Error, Description: "The root element shall be rsm:CrossIndustryInvoice (CII), Invoice or CreditNote (UBL 2.1), p:FatturaElettronica (FatturaPA), Facturae in the namespace of Facturae 3.2, 3.2.1 or 3.2.2, Invoice in the namespace of ebInterface 4.3, 5.0, 6.0 or 6.1, Finvoice in no namespace, rsm:CrossDomainAcknowledgementAndResponse (CDAR), Report in no namespace (French e-reporting), or InvoiceData in the namespace of Online Számla 3.0."},
+	{ID: RuleNamespace, Severity: rules.Error, Description: "Each element shall be in the namespace defined by the schema (rsm, ram, udt or qdt in CII and CDAR; cac, cbc or ext in UBL, hrextac in the Croatian extension; none below the root in FatturaPA and Facturae, the namespace of the version in ebInterface, none at all in Finvoice and in an e-reporting report, data or base in Online Számla)."},
 	{ID: RuleUnexpected, Severity: rules.Error, Description: "Each element shall be allowed in its parent by the schema (for CII, the schema of the profile; the CII D16B schema for XRECHNUNG, and for EN 16931 outside a Factur-X PDF)."},
 	{ID: RuleOrder, Severity: rules.Error, Description: "Child elements shall appear in the order defined by the schema."},
 	{ID: RuleMissing, Severity: rules.Error, Description: "Elements required by the schema (minOccurs > 0) shall be present."},

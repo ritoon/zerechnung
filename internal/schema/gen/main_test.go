@@ -432,7 +432,7 @@ func TestUnsupportedUBL(t *testing.T) {
 		{"wildcard and element", []string{extc, any, any + `<xsd:element name="X" type="xsd:string"/>`}, "alone"},
 		{"wildcard in a choice", []string{extc, "<xsd:sequence>", "<xsd:choice>", extc, "</xsd:sequence>", "</xsd:choice>"}, "alone"},
 		{"new attribute in a restriction", []string{udt, req, req + `<xsd:attribute name="foo" type="xsd:string"/>`}, `"foo"`},
-		{"facet in a restriction", []string{udt, req, req + `<xsd:minInclusive value="0"/>`}, "minInclusive"},
+		{"unsupported facet in a restriction", []string{udt, req, req + `<xsd:assertion test="true()"/>`}, "unsupported facet xs:assertion"},
 		{"restriction of a simple type", []string{udt, `base="ccts-cct:AmountType"`, `base="xsd:decimal"`}, "not a complex type"},
 		{"attribute declared twice", []string{cct, `<xsd:attribute name="currencyCodeListVersionID"`, `<xsd:attribute name="currencyID"`}, "twice"},
 		{"fixed value", []string{cac, `<xsd:element ref="cbc:Amount" minOccurs="1"`, `<xsd:element ref="cbc:Amount" fixed="1" minOccurs="1"`}, "fixed"},

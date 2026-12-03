@@ -130,6 +130,11 @@
 // ebinterface and validate the UBL or CII that ubl.Marshal or cii.Marshal
 // write.
 //
+// A Finvoice invoice (the Finnish format, versions 3.0 and 2.01, see
+// package finvoice) is checked likewise against the Finvoice schema of its
+// version and for values that can be read (FV-01), with the warning FV-02
+// whatever the rule sets.
+//
 // The invoice data of Online Számla 3.0 (InvoiceData, the data that a
 // Hungarian seller reports to the NAV, see package onlineszamla) are checked
 // against the XML schema of the NAV, part of the Schema rule set, and for
@@ -191,9 +196,9 @@
 //
 // Validation never stops at the first problem: every finding is collected in
 // a Report. A document that is not well-formed XML, or neither a CII, a
-// ZUGFeRD 1.0, a UBL, a FatturaPA, a Facturae nor an ebInterface invoice,
-// invoice data of Online Számla, a CDAR status nor an e-reporting report,
-// gives a report with a single syntax error.
+// ZUGFeRD 1.0, a UBL, a FatturaPA, a Facturae, an ebInterface nor a
+// Finvoice invoice, invoice data of Online Számla, a CDAR status nor an
+// e-reporting report, gives a report with a single syntax error.
 package validate
 
 import (
@@ -206,6 +211,7 @@ import (
 	"github.com/ritoon/zerechnung/ereporting"
 	"github.com/ritoon/zerechnung/facturae"
 	"github.com/ritoon/zerechnung/fatturapa"
+	"github.com/ritoon/zerechnung/finvoice"
 	"github.com/ritoon/zerechnung/internal/rules"
 	"github.com/ritoon/zerechnung/internal/rules/cdv"
 	"github.com/ritoon/zerechnung/internal/rules/choruspro"
@@ -280,7 +286,7 @@ type RuleSet uint
 
 // Rule sets.
 const (
-	Schema         RuleSet = 1 << iota // structure against the XML schema: of the profile (CII), UBL 2.1 (UBL), FatturaPA 1.2.4, Facturae of its version, ebInterface of its version, Online Számla 3.0, CDAR D22B (status), flux 10 of France_RFE (e-reporting report); minimal structural check of ZUGFeRD 1.0
+	Schema         RuleSet = 1 << iota // structure against the XML schema: of the profile (CII), UBL 2.1 (UBL), FatturaPA 1.2.4, Facturae of its version, ebInterface of its version, Finvoice of its version, Online Számla 3.0, CDAR D22B (status), flux 10 of France_RFE (e-reporting report); minimal structural check of ZUGFeRD 1.0
 	EN16931                            // CEN business rules and code lists, and the UBL syntax rules for UBL
 	FacturX                            // Factur-X / ZUGFeRD profile rules (CII only)
 	France                             // French rules BR-FR (2026 reform) and the profiles the reform admits (FR-PROFILE-*); lists the rules BR-FR-CDV of the statuses and those of the schematron Flux10 of the e-reporting, which apply to a CDAR status and to an e-reporting report whatever the rule sets
@@ -469,8 +475,9 @@ type PublicBuyer struct {
 }
 
 // XML validates a CII or UBL invoice, a ZUGFeRD 1.0 invoice, a FatturaPA
-// document, a Facturae document, an ebInterface invoice, invoice data of
-// Online Számla, a CDAR status or a report of the French e-reporting.
+// document, a Facturae document, an ebInterface invoice, a Finvoice
+// invoice, invoice data of Online Számla, a CDAR status or a report of the
+// French e-reporting.
 func XML(data []byte, opts *Options) *Report {
 	root, err := xmltree.Parse(data)
 	return xmlReport(data, root, err, opts)
@@ -496,8 +503,8 @@ func xmlReport(data []byte, root *xmltree.Node, err error, opts *Options) *Repor
 
 // Tree validates an already parsed CII or UBL invoice, a ZUGFeRD 1.0
 // invoice, a FatturaPA document, a Facturae document, an ebInterface
-// invoice, invoice data of Online Számla, a CDAR status or a report of the
-// French e-reporting. A tree does not keep what the signature of a Facturae document covers: under the FACe
+// invoice, a Finvoice invoice, invoice data of Online Számla, a CDAR status
+// or a report of the French e-reporting. A tree does not keep what the signature of a Facturae document covers: under the FACe
 // rule set, Tree only reports a missing signature, XML checks it.
 func Tree(root *xmltree.Node, opts *Options) *Report {
 	if opts == nil {
@@ -532,6 +539,9 @@ func Tree(root *xmltree.Node, opts *Options) *Report {
 	case ebinterface.IsEbInterface(root):
 		checkEbInterface(root, opts, r)
 		return r
+	case finvoice.IsFinvoice(root):
+		checkFinvoice(root, opts, r)
+		return r
 	case onlineszamla.IsInvoiceData(root):
 		checkOnlineSzamla(root, opts, r)
 		return r
@@ -544,7 +554,7 @@ func Tree(root *xmltree.Node, opts *Options) *Report {
 	default:
 		r.Add(Finding{Rule: "CII", Severity: Error, Source: SourceSyntax, Path: "/" + root.Name, Line: root.Line,
 			Message: "the root element is neither rsm:CrossIndustryInvoice in namespace " + rules.NSRsm +
-				", a ZUGFeRD 1.0 rsm:CrossIndustryDocument, a UBL 2.1 Invoice or CreditNote, a FatturaPA FatturaElettronica, a Facturae 3.2, 3.2.1 or 3.2.2 document, an ebInterface 4.3, 5.0, 6.0 or 6.1 Invoice, an Online Számla 3.0 InvoiceData, a CDAR status rsm:CrossDomainAcknowledgementAndResponse nor a French e-reporting Report"})
+				", a ZUGFeRD 1.0 rsm:CrossIndustryDocument, a UBL 2.1 Invoice or CreditNote, a FatturaPA FatturaElettronica, a Facturae 3.2, 3.2.1 or 3.2.2 document, an ebInterface 4.3, 5.0, 6.0 or 6.1 Invoice, a Finvoice 3.0 or 2.01 document, an Online Számla 3.0 InvoiceData, a CDAR status rsm:CrossDomainAcknowledgementAndResponse nor a French e-reporting Report"})
 		return r
 	}
 	r.Profile = doc.Profile
@@ -677,6 +687,7 @@ func Catalog(set RuleSet) []RuleInfo {
 	add(Schema, zugferd1Catalog)
 	add(Schema, facturaeCatalog)
 	add(Schema, ebInterfaceCatalog)
+	add(Schema, finvoiceCatalog)
 	add(Schema, onlineSzamlaCatalog)
 	add(Schema, ereportingCatalog)
 	add(EN16931, editionCatalog)

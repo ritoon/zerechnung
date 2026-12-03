@@ -139,6 +139,9 @@ type Invoice struct {
 	// Denmark is the national block of the Danish OIOUBL 2.1 format (see
 	// Denmark), read by package ubl only.
 	Denmark *Denmark
+	// Finland is the national block of the Finnish Finvoice format (see
+	// Finland), read and written by package finvoice only.
+	Finland *Finland
 	// Hungary is the national block of the invoice data of the Hungarian
 	// Online Számla system (see Hungary), read and written by package
 	// onlineszamla only.
