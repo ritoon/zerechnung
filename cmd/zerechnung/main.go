@@ -1,11 +1,12 @@
 // Command zerechnung reads, validates and creates Factur-X / ZUGFeRD /
 // XRechnung invoices. validate and json also accept a CII or UBL 2.1 XML
 // invoice, a FatturaPA document (Italy), a Facturae document (Spain), an
-// ebInterface invoice (Austria) and a status of the life cycle of a French
-// invoice (CDAR) and a report of the French e-reporting (flux 10), whose
-// syntax is detected from the root element; validate checks a FatturaPA,
-// Facturae, ebInterface or CDAR document or an e-reporting report against
-// its XML schema, a FatturaPA document against
+// ebInterface invoice (Austria), the invoice data of Online Számla 3.0
+// (Hungary), a status of the life cycle of a French invoice (CDAR) and a
+// report of the French e-reporting (flux 10), whose syntax is detected from
+// the root element; validate checks a FatturaPA, Facturae, ebInterface,
+// Online Számla or CDAR document or an e-reporting report against its XML
+// schema, a FatturaPA document against
 // the checks of the SDI on its content too, an OIOUBL 2.1 invoice or credit
 // note (Denmark) against the OIOUBL schematron, a CDAR status against the
 // rules BR-FR-CDV, a report against the rules of the PPF (schematron Flux10),
@@ -55,6 +56,7 @@ import (
 	"github.com/ritoon/zerechnung/internal/rules/dk"
 	"github.com/ritoon/zerechnung/internal/xmltree"
 	"github.com/ritoon/zerechnung/invoice"
+	"github.com/ritoon/zerechnung/onlineszamla"
 	"github.com/ritoon/zerechnung/ubl"
 	"github.com/ritoon/zerechnung/validate"
 )
@@ -62,8 +64,9 @@ import (
 const usage = `zerechnung reads, validates and creates Factur-X / ZUGFeRD / XRechnung invoices.
 validate and json also accept an XML invoice in CII or UBL 2.1 syntax, a
 FatturaPA document, a Facturae document, an ebInterface invoice (4.3 to
-6.1), a status of the life cycle of a French invoice (CDAR) and a report of
-the French e-reporting (flux 10):
+6.1), the invoice data of Online Számla 3.0 (Hungary), a status of the life
+cycle of a French invoice (CDAR) and a report of the French e-reporting
+(flux 10):
 validate checks them against their XML schema, FatturaPA against the checks
 of the SDI on its content too, an OIOUBL 2.1 invoice or credit note (Denmark)
 against the OIOUBL schematron, a CDAR status against the rules BR-FR-CDV and
@@ -318,7 +321,7 @@ func report(data []byte, opts *validate.Options, asJSON bool, w io.Writer) (int,
 		r   *validate.Report
 		err error
 	)
-	var format string            // the format of a FatturaPA (FPA12 or FPR12), Facturae (3.2, 3.2.1 or 3.2.2), ebInterface (4.3 to 6.1), OIOUBL or CDAR document, or of an e-reporting report
+	var format string            // the format of a FatturaPA (FPA12 or FPR12), Facturae (3.2, 3.2.1 or 3.2.2), ebInterface (4.3 to 6.1), Online Számla, OIOUBL or CDAR document, or of an e-reporting report
 	var signature *signatureInfo // the signature of a Facturae document
 	if isPDF(data) {
 		r, _, err = zerechnung.Check(data, opts)
@@ -334,6 +337,8 @@ func report(data []byte, opts *validate.Options, asJSON bool, w io.Writer) (int,
 			signature = facturaeSignature(data)
 		} else if perr == nil && ebinterface.IsEbInterface(root) {
 			format = "ebInterface " + ebinterface.Version(root)
+		} else if perr == nil && onlineszamla.IsInvoiceData(root) {
+			format = "Online Számla " + onlineszamla.SchemaVersion
 		} else if perr == nil && dk.IsOIOUBL(root) {
 			format = oioublFormat(root)
 		} else if perr == nil && cdar.IsCDAR(root) {
@@ -744,9 +749,9 @@ func writeStatusJSON(data []byte, w io.Writer) error {
 	return enc.Encode(m)
 }
 
-// parseInvoices reads a CII, UBL, FatturaPA, Facturae or ebInterface
-// document, detected from the root element. A FatturaPA or Facturae document may hold several
-// invoices.
+// parseInvoices reads a CII, UBL, FatturaPA, Facturae, ebInterface or
+// Online Számla document, detected from the root element. A FatturaPA,
+// Facturae or Online Számla document may hold several invoices.
 func parseInvoices(data []byte) ([]*invoice.Invoice, error) {
 	var inv *invoice.Invoice
 	var err error
@@ -756,6 +761,8 @@ func parseInvoices(data []byte) ([]*invoice.Invoice, error) {
 		return facturae.ParseAll(data)
 	} else if perr == nil && ebinterface.IsEbInterface(root) {
 		inv, err = ebinterface.Parse(data)
+	} else if perr == nil && onlineszamla.IsInvoiceData(root) {
+		return onlineszamla.ParseAll(data)
 	} else if perr == nil && ubl.IsUBL(root) {
 		inv, err = ubl.Parse(data)
 	} else {

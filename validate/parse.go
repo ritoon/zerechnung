@@ -11,19 +11,20 @@ import (
 	"github.com/ritoon/zerechnung/fatturapa"
 	"github.com/ritoon/zerechnung/internal/xmltree"
 	"github.com/ritoon/zerechnung/invoice"
+	"github.com/ritoon/zerechnung/onlineszamla"
 	ublxml "github.com/ritoon/zerechnung/ubl"
 )
 
 // ErrNotInvoice is returned by Parse for an XML document whose root element
 // is not that of an invoice of a syntax it reads.
-var ErrNotInvoice = errors.New("validate: not a CII, UBL, FatturaPA, Facturae or ebInterface invoice")
+var ErrNotInvoice = errors.New("validate: not a CII, UBL, FatturaPA, Facturae, ebInterface or Online Számla invoice")
 
 // Parse reads and validates an invoice, parsing the XML once instead of
 // twice for a Parse function followed by XML. The report is the one XML
 // returns. The invoice and the error are those of the Parse function of
 // the syntax of the document: cii.Parse for a CII invoice (ZUGFeRD 1.0
-// included), ubl.Parse, fatturapa.Parse, facturae.Parse or
-// ebinterface.Parse; as with them,
+// included), ubl.Parse, fatturapa.Parse, facturae.Parse,
+// ebinterface.Parse or onlineszamla.Parse; as with them,
 // an invoice with values that cannot be read comes with an *IssuesError of
 // its package, which lists them. An XML that cannot be parsed, or whose
 // root element is none of these, gives no invoice, an error (ErrNotInvoice
@@ -90,6 +91,10 @@ func readTree(root *xmltree.Node) (*invoice.Invoice, error) {
 			return inv, &ebinterface.IssuesError{Issues: issues}
 		}
 		return inv, nil
+	case onlineszamla.IsInvoiceData(root):
+		// As onlineszamla.Parse: the first invoice of a batch modification
+		// (batchInvoice).
+		return onlineszamla.ParseTreeFirst(root)
 	}
 	return nil, fmt.Errorf("%w: root element <%s> in namespace %q", ErrNotInvoice, root.Name, root.Space)
 }

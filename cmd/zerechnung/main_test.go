@@ -641,6 +641,55 @@ func TestEbInterface(t *testing.T) {
 	}
 }
 
+// TestOnlineSzamla reads examples of invoice data of the NAV with json, a
+// single invoice and a batch modification of two invoices, and checks one
+// with validate: only the warning OSZ-02 is left, and the schema and OSZ-01
+// report an altered copy.
+func TestOnlineSzamla(t *testing.T) {
+	const name = "../../onlineszamla/testdata/belfoldi-devizas-szamla.xml"
+	var out bytes.Buffer
+	if err := jsonCmd([]string{name}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var inv struct {
+		Number, Currency string
+		Hungary          struct{ Category, Appearance string }
+		Seller           struct{ TaxRegistrationID string }
+	}
+	if err := json.Unmarshal(out.Bytes(), &inv); err != nil || inv.Number != "2021/00345" || inv.Currency != "EUR" ||
+		inv.Hungary.Category != "NORMAL" || inv.Hungary.Appearance != "PAPER" || inv.Seller.TaxRegistrationID != "99999999-2-41" {
+		t.Errorf("json %s: %+v, %v", name, inv, err)
+	}
+	out.Reset()
+	const batch = "../../onlineszamla/testdata/tobb-szamla-modositasa-egy-okirattal.xml"
+	if err := jsonCmd([]string{batch}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var invs []struct {
+		Hungary struct{ BatchIndex int }
+	}
+	if err := json.Unmarshal(out.Bytes(), &invs); err != nil || len(invs) < 2 || invs[0].Hungary.BatchIndex != 1 || invs[1].Hungary.BatchIndex != 2 {
+		t.Errorf("json %s: %+v, %v", batch, invs, err)
+	}
+
+	code, got := runValidate(t, name)
+	if code != 0 || len(got) != 1 || !got["OSZ-02"] {
+		t.Errorf("validate %s: code %d, findings %v", name, code, got)
+	}
+	out.Reset()
+	if code, err := validateCmd([]string{name}, &out); err != nil || code != 0 || !strings.HasPrefix(out.String(), "Format: Online Számla 3.0\n") {
+		t.Errorf("validate %s: code %d, %v\n%s", name, code, err, out.String())
+	}
+	bad := mutated(t, name, "<invoiceCategory>NORMAL</invoiceCategory>", "<invoiceCategory>STANDARD</invoiceCategory>")
+	if code, got := runValidate(t, bad); code != 1 || !got["XSD-TYPE"] || !got["OSZ-02"] {
+		t.Errorf("validate of an invalid category: code %d, findings %v", code, got)
+	}
+	bad = mutated(t, name, "<paymentDate>2021-05-30</paymentDate>", "<paymentDate>30.05.2021</paymentDate>")
+	if code, got := runValidate(t, bad); code != 1 || !got["OSZ-01"] {
+		t.Errorf("validate of an unreadable date: code %d, findings %v", code, got)
+	}
+}
+
 // TestEReporting reads an e-reporting report with json, and checks it with
 // validate: the schema of the flux 10 and the rules of the PPF pass, and an
 // unreadable date is reported, with the rule of the PPF on its format.

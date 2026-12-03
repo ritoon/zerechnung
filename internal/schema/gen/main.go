@@ -5,8 +5,9 @@
 // the Invoice and CreditNote documents, the FatturaPA 1.2 schema of the
 // Agenzia delle Entrate, the Facturae 3.2, 3.2.1 and 3.2.2 schemas of
 // facturae.gob.es, the UN/CEFACT CDAR D22B schema of the statuses of the
-// life cycle of the French invoices and the schemas of the French
-// e-reporting reports (flux 10 of France_RFE).
+// life cycle of the French invoices, the schemas of the French
+// e-reporting reports (flux 10 of France_RFE) and the schemas of the
+// invoice data of the Hungarian Online Számla 3.0 system of the NAV.
 //
 // Usage:
 //
@@ -18,6 +19,7 @@
 //	go run ./gen -ebinterface [-src dir] [-o ebinterface_tables_gen.go]
 //	go run ./gen -cdar [-src dir] [-o cdar_tables_gen.go]
 //	go run ./gen -ereporting [-src dir] [-o ereporting_tables_gen.go]
+//	go run ./gen -onlineszamla [-src dir] [-o onlineszamla_tables_gen.go]
 //
 // In the first form, dir is searched recursively for the main schema of each
 // Factur-X profile: a file whose name ends in _MINIMUM.xsd, _BASICWL.xsd (or
@@ -137,6 +139,16 @@
 // it imports define their types in their own target namespace, without
 // qualifying their local elements: every element of a report is in no
 // namespace.
+//
+// With -onlineszamla, gen reads the schemas of the invoice data of the
+// Hungarian Online Számla 3.0 system (invoiceData.xsd, the base types of
+// invoiceBase.xsd and the common types of common.xsd), from a local
+// directory (-src) or downloaded from the repositories of the NAV
+// (nav-gov-hu/Online-Invoice and nav-gov-hu/Common) at pinned commits,
+// checks their SHA-256 and compiles them into one set whose root is
+// InvoiceData. The schemas import each other by namespace, without
+// schemaLocation, as the XML catalog of Online-Invoice resolves them:
+// onlineSzamlaFiles maps each namespace to its file.
 //
 // Only the subset of XML Schema used by these schemas is supported: named
 // and anonymous complex types holding one sequence or one choice of element
@@ -274,6 +286,29 @@ var ereportingFiles = []pinnedFile{
 	{"parametre.xsd", "5971f3f2080e7057a4034121703ebdf403dda0d8f0e41e33987dc432c8671bad"},
 }
 
+// The schemas of the invoice data of Online Számla 3.0 compiled with
+// -onlineszamla, the main one first: invoiceData.xsd and invoiceBase.xsd of
+// the repository of the NAV nav-gov-hu/Online-Invoice at its latest commit,
+// and common.xsd of the repository nav-gov-hu/Common at the tag
+// Common-1.0.RC3, the version that the XML catalog of Online-Invoice
+// (src/schemas/nav/gov/hu/OSA/catalog.xml) names. The release common-1.0.0
+// of that repository only adds types that invoiceData.xsd does not use.
+// Both repositories are under the MIT licence of the NAV.
+const (
+	onlineSzamlaOrigin  = "NAV, repositories nav-gov-hu/Online-Invoice (commit cc7a775d6dce361311e409abb9934eb755f2749c) and nav-gov-hu/Common (tag Common-1.0.RC3, commit 1f37f991fd9fb606b29aac9d8e367d52616e3d69), MIT licence"
+	onlineSzamlaVersion = "3.0"
+	onlineSzamlaRoot    = "InvoiceData"
+	nsOnlineSzamlaData  = "http://schemas.nav.gov.hu/OSA/3.0/data"
+	nsOnlineSzamlaBase  = "http://schemas.nav.gov.hu/OSA/3.0/base"
+	nsNTCACommon        = "http://schemas.nav.gov.hu/NTCA/1.0/common"
+)
+
+var onlineSzamlaFiles = []struct{ ns, name, url, sum string }{
+	{nsOnlineSzamlaData, "invoiceData.xsd", "https://raw.githubusercontent.com/nav-gov-hu/Online-Invoice/cc7a775d6dce361311e409abb9934eb755f2749c/src/schemas/nav/gov/hu/OSA/invoiceData.xsd", "e9053b21904c406adb8fce87cb83361f888247e6cd6409eac4aa651de7a86c1d"},
+	{nsOnlineSzamlaBase, "invoiceBase.xsd", "https://raw.githubusercontent.com/nav-gov-hu/Online-Invoice/cc7a775d6dce361311e409abb9934eb755f2749c/src/schemas/nav/gov/hu/OSA/invoiceBase.xsd", "49362a6ede64afcfeba1c5c3726f6216e3a8cd1dbad0c071b85811759ad4acc9"},
+	{nsNTCACommon, "common.xsd", "https://raw.githubusercontent.com/nav-gov-hu/Common/1f37f991fd9fb606b29aac9d8e367d52616e3d69/src/schemas/nav/gov/hu/NTCA/common.xsd", "9b323063773718c0bbd9ce3cb22e30e6fac409fb3b6327e39d59e7aab9759541"},
+}
+
 // rootDoc is a document of a single schema set: its main schema and its
 // root element.
 type rootDoc struct{ file, ns, root string }
@@ -404,6 +439,10 @@ var prefixes = map[string]string{
 	"http://www.ebinterface.at/schema/6p1/": "eb61",
 	nsEbInterface43Ext:                      "eb43ext",
 
+	nsOnlineSzamlaData: "data",
+	nsOnlineSzamlaBase: "base",
+	nsNTCACommon:       "common",
+
 	"report":      "rep",
 	"transaction": "trs",
 	"payment":     "pay",
@@ -422,6 +461,7 @@ func main() {
 	ebInterface := flag.Bool("ebinterface", false, "compile the ebInterface 4.3, 5.0, 6.0 and 6.1 schemas")
 	cdar := flag.Bool("cdar", false, "compile the UN/CEFACT CDAR D22B schema of the French life cycle statuses")
 	ereporting := flag.Bool("ereporting", false, "compile the schemas of the French e-reporting (flux 10)")
+	onlineSzamla := flag.Bool("onlineszamla", false, "compile the schemas of the invoice data of Online Számla "+onlineSzamlaVersion)
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "usage: gen [-o tables_gen.go] <directory of the Factur-X XSD files>")
 		fmt.Fprintln(os.Stderr, "       gen -cii D16B|D22B [-src path] [-o cii_d16b_tables_gen.go]")
@@ -431,6 +471,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "       gen -ebinterface [-src dir] [-o ebinterface_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -cdar [-src dir] [-o cdar_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -ereporting [-src dir] [-o ereporting_tables_gen.go]")
+		fmt.Fprintln(os.Stderr, "       gen -onlineszamla [-src dir] [-o onlineszamla_tables_gen.go]")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -438,6 +479,25 @@ func main() {
 		src []byte
 		err error
 	)
+	if *onlineSzamla {
+		// Compiled on its own: -src and -o are the only other flags.
+		n := flag.NFlag()
+		if *srcPath != "" {
+			n--
+		}
+		if *out != "" {
+			n--
+		}
+		if n != 1 || flag.NArg() != 0 {
+			flag.Usage()
+			os.Exit(2)
+		}
+		if *out == "" {
+			*out = "onlineszamla_tables_gen.go"
+		}
+		writeTables(*out)(generateOnlineSzamla(*srcPath))
+		return
+	}
 	others := *ereporting || *cdar || *ebInterface // a schema set compiled on its own
 	switch {
 	case *ebInterface && !*cdar && !*ereporting && !*facturae && !*fpa && *cii == "" && !*ubl && *zipPath == "" && *hrPath == "" && flag.NArg() == 0:
@@ -484,13 +544,21 @@ func main() {
 		flag.Usage()
 		os.Exit(2)
 	}
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "gen:", err)
-		os.Exit(1)
-	}
-	if err := os.WriteFile(*out, src, 0o644); err != nil {
-		fmt.Fprintln(os.Stderr, "gen:", err)
-		os.Exit(1)
+	writeTables(*out)(src, err)
+}
+
+// writeTables returns a function that writes the generated source src to
+// the file out, or exits with the error of its generation.
+func writeTables(out string) func(src []byte, err error) {
+	return func(src []byte, err error) {
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "gen:", err)
+			os.Exit(1)
+		}
+		if err := os.WriteFile(out, src, 0o644); err != nil {
+			fmt.Fprintln(os.Stderr, "gen:", err)
+			os.Exit(1)
+		}
 	}
 }
 
@@ -855,6 +923,56 @@ func compileEReporting(fsys fs.FS) ([]byte, error) {
 	})
 }
 
+// generateOnlineSzamla compiles the schemas of the invoice data of Online
+// Számla, read from the directory src (the three files side by side) or
+// downloaded from the repositories of the NAV when src is empty; every file
+// must have the SHA-256 recorded in onlineSzamlaFiles.
+func generateOnlineSzamla(src string) ([]byte, error) {
+	files := fstest.MapFS{}
+	for _, f := range onlineSzamlaFiles {
+		var (
+			data []byte
+			err  error
+		)
+		if src != "" {
+			data, err = os.ReadFile(filepath.Join(src, f.name))
+		} else {
+			data, err = download(f.url)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("Online Számla: %w", err)
+		}
+		h := sha256.Sum256(data)
+		if got := hex.EncodeToString(h[:]); got != f.sum {
+			return nil, fmt.Errorf("Online Számla: %s: SHA-256 %s, want %s", f.name, got, f.sum)
+		}
+		files[f.name] = &fstest.MapFile{Data: data}
+	}
+	return compileOnlineSzamla(files)
+}
+
+// compileOnlineSzamla compiles the schemas of onlineSzamlaFiles, read from
+// fsys, into one schema set whose root is InvoiceData. Their imports, which
+// have no schemaLocation, are resolved by namespace.
+func compileOnlineSzamla(fsys fs.FS) ([]byte, error) {
+	c := newCompiler(true)
+	c.catalog = map[string]string{}
+	for _, f := range onlineSzamlaFiles {
+		c.catalog[f.ns] = f.name
+	}
+	main := onlineSzamlaFiles[0]
+	if err := c.compileSingle(fsys, []rootDoc{{main.name, main.ns, onlineSzamlaRoot}}, nil); err != nil {
+		return nil, fmt.Errorf("Online Számla: %w", err)
+	}
+	return c.emit(onlineSzamlaVersion, &setInfo{
+		prefix:  "onlineSzamla",
+		title:   "Online Számla " + onlineSzamlaVersion + " (invoice data)",
+		source:  "Source: " + onlineSzamlaOrigin + ",\n// files invoiceData.xsd, invoiceBase.xsd and common.xsd (SHA-256 of the first 8 bytes below):",
+		schemas: "Online Számla schemas",
+		roots:   "the root element of the invoice data, InvoiceData",
+	})
+}
+
 // findMains returns the main schema of each profile.
 func findMains(fsys fs.FS, dir string) ([]string, string, error) {
 	mains := make([]string, len(profiles))
@@ -1009,8 +1127,9 @@ type profileSchemas struct {
 	complex  map[qname]decl
 	simple   map[qname]decl
 	elements map[qname]decl
-	attrs    map[qname]decl // global attribute declarations
-	files    []*schemaDoc   // in reading order
+	attrs    map[qname]decl    // global attribute declarations
+	files    []*schemaDoc      // in reading order
+	catalog  map[string]string // file of the schema of a namespace, for the imports without schemaLocation
 }
 
 func newSchemas(fsys fs.FS, lazy bool) *profileSchemas {
@@ -1052,10 +1171,14 @@ func (ps *profileSchemas) load(name string) (*schemaDoc, error) {
 		switch {
 		case c.is("import"), c.is("include"):
 			loc := c.attr("schemaLocation")
-			if loc == "" {
-				return nil, fmt.Errorf("%s: import of %s without schemaLocation", name, c.attr("namespace"))
-			}
 			target := path.Join(path.Dir(name), loc)
+			if loc == "" {
+				f, ok := ps.catalog[c.attr("namespace")]
+				if !ok || !c.is("import") {
+					return nil, fmt.Errorf("%s: %s of %s without schemaLocation", name, c.XMLName.Local, c.attr("namespace"))
+				}
+				target = f
+			}
 			if c.is("import") && ps.lazy {
 				ns := c.attr("namespace")
 				if ns == doc.tns {
@@ -1182,14 +1305,15 @@ type gFacets struct {
 	min, max         int // lengths; -1 = none
 	collapse         bool
 	minIncl, maxIncl string // inclusive bounds; "" = none
+	minExcl, maxExcl string // exclusive bounds; "" = none
 	// fraction is fractionDigits + 1 and total is totalDigits, for a
-	// decimal type; 0 = none.
+	// decimal type, or totalDigits for an integer type; 0 = none.
 	fraction, total int
 }
 
 func (f *gFacets) empty() bool {
 	return f == nil || (len(f.enum) == 0 && len(f.pattern) == 0 && f.min < 0 && f.max < 0 && f.minIncl == "" && f.maxIncl == "" &&
-		f.fraction == 0 && f.total == 0)
+		f.minExcl == "" && f.maxExcl == "" && f.fraction == 0 && f.total == 0)
 }
 
 func (f *gFacets) key() string {
@@ -1199,6 +1323,9 @@ func (f *gFacets) key() string {
 	k := fmt.Sprintf("%q/%q/%d/%d/%t", f.enum, f.pattern, f.min, f.max, f.collapse)
 	if f.minIncl != "" || f.maxIncl != "" {
 		k += fmt.Sprintf("/%q/%q", f.minIncl, f.maxIncl)
+	}
+	if f.minExcl != "" || f.maxExcl != "" {
+		k += fmt.Sprintf("/excl:%q/%q", f.minExcl, f.maxExcl)
 	}
 	if f.fraction != 0 || f.total != 0 {
 		k += fmt.Sprintf("/digits:%d:%d", f.fraction, f.total)
@@ -1280,6 +1407,9 @@ type compiler struct {
 	// schemas that would define them not being part of the set (the
 	// Extensions of Facturae).
 	strictAsSkip bool
+	// catalog gives the file of the schema of a namespace that an import
+	// without schemaLocation names (Online Számla), as an XML catalog does.
+	catalog map[string]string
 }
 
 func newCompiler(single bool) *compiler {
@@ -1310,6 +1440,7 @@ func (c *compiler) compileProfile(fsys fs.FS, p int, name string) error {
 // the extension schemas.
 func (c *compiler) compileSingle(fsys fs.FS, docs, exts []rootDoc) error {
 	ps := newSchemas(fsys, true)
+	ps.catalog = c.catalog
 	pc := &profileCompiler{c: c, ps: ps, memo: map[qname]*gType{}}
 	compile := func(d rootDoc) (gPart, error) {
 		if _, err := ps.load(d.file); err != nil {
@@ -1454,7 +1585,7 @@ func (pc *profileCompiler) element(doc *schemaDoc, n *xnode, global bool) (gPart
 	if name == "" {
 		return gPart{}, fmt.Errorf("%s: element without name", doc.path)
 	}
-	allowed := []string{"name", "type", "minOccurs", "maxOccurs", "form", "default"}
+	allowed := []string{"name", "type", "minOccurs", "maxOccurs", "form", "default", "fixed"}
 	if global {
 		allowed = allowed[:2]
 	}
@@ -1497,10 +1628,27 @@ func (pc *profileCompiler) element(doc *schemaDoc, n *xnode, global bool) (gPart
 			d.def = def
 			part.typ = pc.intern(&d)
 		}
+		if fixed, ok := n.lookupAttr("fixed"); ok {
+			// The fixed value is the only value of the element, and its
+			// value when it is empty (vatDomesticReverseCharge of Online
+			// Számla, a boolean fixed to true).
+			if _, ok := n.lookupAttr("default"); ok || part.typ.content != contentSimple || len(part.typ.attrs) > 0 {
+				return gPart{}, fmt.Errorf("element %s: a fixed value is only supported for a simple type, without default", display)
+			}
+			d := *part.typ
+			if err := fixElement(&d.simple, fixed); err != nil {
+				return gPart{}, fmt.Errorf("element %s: %w", display, err)
+			}
+			d.def = fixed
+			part.typ = pc.intern(&d)
+		}
 		return part, nil
 	}
 	if _, ok := n.lookupAttr("default"); ok {
 		return gPart{}, fmt.Errorf("element %s: a default value is only supported with a named type", display)
+	}
+	if _, ok := n.lookupAttr("fixed"); ok {
+		return gPart{}, fmt.Errorf("element %s: a fixed value is only supported with a named type", display)
 	}
 	for _, c := range n.Children {
 		switch {
@@ -2309,6 +2457,35 @@ func fix(s *gSimple, fixed string) error {
 	return nil
 }
 
+// fixElement restricts s to the fixed value of an element: a string, as
+// fix does, or a boolean, whose value shall then be written in its
+// canonical lexical form (true or false, not 1 or 0), as XML Schema 1.0
+// requires of the value of an element with a fixed value (part 1, 3.3.4,
+// Element Locally Valid (Element), clause 5.2.2.2.2) and as libxml2
+// checks it.
+func fixElement(s *gSimple, fixed string) error {
+	if s.kind != kBoolean {
+		return fix(s, fixed)
+	}
+	var enum []string
+	switch strings.TrimSpace(fixed) {
+	case "true", "1":
+		enum = []string{"true"}
+	case "false", "0":
+		enum = []string{"false"}
+	default:
+		return fmt.Errorf("fixed value %q is not a boolean", fixed)
+	}
+	f := &gFacets{min: -1, max: -1}
+	if s.facets != nil {
+		g := *s.facets
+		f = &g
+	}
+	f.enum = enum
+	s.facets = f
+	return nil
+}
+
 // simpleByName resolves a named simple type or a built-in type.
 func (pc *profileCompiler) simpleByName(q qname) (gSimple, error) {
 	if q.space == nsXS {
@@ -2373,14 +2550,19 @@ func (pc *profileCompiler) simpleType(doc *schemaDoc, n *xnode, name string) (gS
 						return gSimple{}, fmt.Errorf("%s: pattern %q: %w", name, v, err)
 					}
 					f.pattern = append(f.pattern, re)
-				case fc.is("minInclusive"), fc.is("maxInclusive"):
+				case fc.is("minInclusive"), fc.is("maxInclusive"), fc.is("minExclusive"), fc.is("maxExclusive"):
 					if err := checkBound(bs.kind, v); err != nil {
 						return gSimple{}, fmt.Errorf("%s: %s %q: %w", name, fc.XMLName.Local, v, err)
 					}
-					if fc.is("minInclusive") {
+					switch fc.XMLName.Local {
+					case "minInclusive":
 						f.minIncl = v
-					} else {
+					case "maxInclusive":
 						f.maxIncl = v
+					case "minExclusive":
+						f.minExcl = v
+					default:
+						f.maxExcl = v
 					}
 				case fc.is("length"), fc.is("minLength"), fc.is("maxLength"):
 					l, err := strconv.Atoi(v)
@@ -2396,7 +2578,7 @@ func (pc *profileCompiler) simpleType(doc *schemaDoc, n *xnode, name string) (gS
 				case fc.is("whiteSpace"):
 					f.collapse = v == "collapse"
 				case fc.is("fractionDigits"), fc.is("totalDigits"):
-					if bs.kind != "kDecimal" {
+					if bs.kind != "kDecimal" && (bs.kind != "kInteger" || fc.is("fractionDigits")) {
 						return gSimple{}, fmt.Errorf("%s: %s on %s, which is not xs:decimal, is not supported", name, fc.XMLName.Local, bs.name)
 					}
 					d, err := strconv.Atoi(v)
@@ -2682,6 +2864,12 @@ func (c *compiler) emit(version string, info *setInfo) ([]byte, error) {
 		}
 		if f.maxIncl != "" {
 			fmt.Fprintf(&b, ", maxIncl: %q", f.maxIncl)
+		}
+		if f.minExcl != "" {
+			fmt.Fprintf(&b, ", minExcl: %q", f.minExcl)
+		}
+		if f.maxExcl != "" {
+			fmt.Fprintf(&b, ", maxExcl: %q", f.maxExcl)
 		}
 		if f.fraction != 0 {
 			fmt.Fprintf(&b, ", fraction: %d", f.fraction)
