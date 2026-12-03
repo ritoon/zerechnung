@@ -306,7 +306,7 @@
     "cp_dk_intro": "Os compradores públicos exigem a fatura eletrónica desde 2005, recebida através do NemHandel, a infraestrutura da Agência Dinamarquesa das Empresas (Erhvervsstyrelsen), em OIOUBL ou Peppol BIS. Entre empresas, a fatura eletrónica é facultativa.",
     "cp_dk_peppol": "Peppol BIS Billing 3.0 e as suas regras dinamarquesas (DK-R)",
     "cp_dk_oioubl": "Faturas e notas de crédito OIOUBL 2.1: o esquema UBL 2.1 e as regras do schematron OIOUBL da Erhvervsstyrelsen (versão 1.17.2)",
-    "cp_dk_read": "Dados OIOUBL lidos e escritos no modelo de fatura, que segue a EN 16931",
+    "cp_dk_read": "Faturas e notas de crédito OIOUBL lidas no modelo de fatura, que segue a EN 16931, com os dados dinamarqueses num bloco nacional; escritas em UBL da EN 16931, não em OIOUBL",
     "cp_dk_faktura": "Nemhandel Faktura (4), o CIUS dinamarquês da EN 16931 anunciado para o NemHandel, cuja especificação ainda não foi publicada",
     "cp_dk_send": "Troca através do NemHandel (eDelivery, NemHandel Registry)",
     "cp_ie_intro": "As entidades públicas aceitam faturas EN 16931 e Peppol desde 2019. A administração fiscal irlandesa (Revenue) prevê a fatura eletrónica entre empresas, com comunicação em tempo real, a partir de 1 de novembro de 2028, começando pelas grandes empresas.",

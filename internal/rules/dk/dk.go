@@ -58,10 +58,11 @@
 //
 // Nemhandel Faktura (4), the Danish CIUS of EN 16931 announced for the
 // invoices sent through NemHandel, has no published specification yet.
-// The reading of an OIOUBL document into the invoice model, the other
-// documents of OIOUBL (order, catalogue, reminder, statement…) and the
-// transport on NemHandel (NemHandel eDelivery, the registry NemHandel
-// Registry) are outside the package.
+// Package ubl reads an OIOUBL invoice or credit note into the invoice model
+// (see invoice.Denmark), and does not write OIOUBL. The other documents of
+// OIOUBL (order, catalogue, reminder, statement…) and the transport on
+// NemHandel (NemHandel eDelivery, the registry NemHandel Registry) are
+// outside the package.
 package dk
 
 //go:generate go run ./gen -o rules_gen.go

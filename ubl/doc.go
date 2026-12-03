@@ -29,4 +29,15 @@
 // HRFISK20Data and the elements outside the binding that the Croatian
 // specification uses go to the national blocks invoice.Croatia,
 // DocumentReference.Croatia, AllowanceCharge.Croatia and Line.Croatia.
+//
+// Parse also reads OIOUBL 2.1, the Danish format of NemHandel: a UBL 2.1
+// Invoice or CreditNote whose customization identifier starts with
+// OIOUBL- (see invoice.IsOIOUBL). OIOUBL predates EN 16931, and some of
+// its elements have another meaning than in the binding: Parse reads them
+// as the guidelines of Erhvervsstyrelsen define them, the total of the
+// taxes (cbc:TaxExclusiveAmount) as the VAT amount (BT-110), the VAT
+// categories as their UNTDID 5305 codes, and puts what EN 16931 has no
+// term for in the national blocks invoice.Denmark, Line.Denmark and
+// PaymentMeans.Denmark. Marshal does not write OIOUBL: it writes such an
+// invoice in the EN 16931 binding.
 package ubl
