@@ -307,7 +307,7 @@
     "cp_dk_intro": "Les acheteurs publics exigent la facture électronique depuis 2005, reçue par NemHandel, l'infrastructure de l'Agence danoise des entreprises (Erhvervsstyrelsen), en OIOUBL ou en Peppol BIS. Entre entreprises, la facture électronique est facultative.",
     "cp_dk_peppol": "Peppol BIS Billing 3.0 et ses règles danoises (DK-R)",
     "cp_dk_oioubl": "Factures et avoirs OIOUBL 2.1 : schéma UBL 2.1 et règles du schematron OIOUBL d'Erhvervsstyrelsen (version 1.17.2)",
-    "cp_dk_read": "Données OIOUBL lues et écrites dans le modèle de facture, qui suit EN 16931",
+    "cp_dk_read": "Factures et avoirs OIOUBL lus dans le modèle de facture, qui suit EN 16931, les données danoises dans un bloc national ; écrits en UBL EN 16931, pas en OIOUBL",
     "cp_dk_faktura": "Nemhandel Faktura (4), le CIUS danois de EN 16931 annoncé pour NemHandel, dont la spécification n'est pas encore publiée",
     "cp_dk_send": "Échange par NemHandel (eDelivery, NemHandel Registry)",
     "cp_ie_intro": "Les acheteurs publics acceptent les factures EN 16931 et Peppol depuis 2019. Revenue prévoit la facture électronique entre entreprises, avec une déclaration en temps réel, à partir du 1er novembre 2028, en commençant par les grandes entreprises.",

@@ -39,6 +39,28 @@ func TestOIOUBL(t *testing.T) {
 	}
 }
 
+// TestParseOIOUBL reads the OIOUBL documents as ubl.Parse does, with
+// their Danish meaning: the total of the taxes (cbc:TaxExclusiveAmount) is
+// the VAT amount (BT-110), not the amount without VAT (BT-109), which is
+// the sum of the line net amounts minus the allowances plus the charges.
+func TestParseOIOUBL(t *testing.T) {
+	for _, file := range oioublDocuments {
+		inv, r, err := Parse([]byte(readXML(t, file)), nil)
+		if err != nil || len(r.Findings) > 0 {
+			t.Fatalf("%s: %v\n%s", file, err, r)
+		}
+		tot := inv.Totals
+		if !tot.TaxBasisTotal.Equal(tot.LineTotal.Sub(tot.AllowanceTotal).Add(tot.ChargeTotal)) ||
+			!tot.GrandTotal.Equal(tot.TaxBasisTotal.Add(tot.TaxTotal)) {
+			t.Errorf("%s: BT-109 %s, BT-110 %s, BT-112 %s", file, tot.TaxBasisTotal, tot.TaxTotal, tot.GrandTotal)
+		}
+	}
+	inv, _, _ := Parse([]byte(readXML(t, oioublDocuments[0])), nil)
+	if tot := inv.Totals; tot.TaxBasisTotal.String() != "1400.00" || tot.TaxTotal.String() != "200.00" || inv.VATBreakdown[1].CategoryCode != "Z" {
+		t.Errorf("BT-109 %s, BT-110 %s, BT-118 %q", tot.TaxBasisTotal, tot.TaxTotal, inv.VATBreakdown[1].CategoryCode)
+	}
+}
+
 // TestOIOUBLFindings checks the source of the findings on an OIOUBL
 // document: the UBL 2.1 schema in the Schema rule set, the OIOUBL
 // schematron whatever the rule sets.

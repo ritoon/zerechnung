@@ -461,6 +461,28 @@ func TestJSONFatturaPA(t *testing.T) {
 	}
 }
 
+// TestJSONOIOUBL checks that json reads an OIOUBL invoice with its Danish
+// meaning: the total of the taxes is the VAT amount (BT-110), and the taxes
+// of a line go to its Danish block.
+func TestJSONOIOUBL(t *testing.T) {
+	const name = "../../internal/rules/dk/testdata/oioubl-invoice.xml"
+	var out bytes.Buffer
+	if err := jsonCmd([]string{name}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var inv struct {
+		Totals struct{ TaxBasisTotal, TaxTotal string }
+		Lines  []struct {
+			VATCategoryCode string
+			Denmark         struct{ TaxAmount string }
+		}
+	}
+	if err := json.Unmarshal(out.Bytes(), &inv); err != nil || inv.Totals.TaxBasisTotal != "1400.00" || inv.Totals.TaxTotal != "200.00" ||
+		len(inv.Lines) != 3 || inv.Lines[0].VATCategoryCode != "S" || inv.Lines[0].Denmark.TaxAmount != "112.50" {
+		t.Errorf("json %s: %+v, %v", name, inv, err)
+	}
+}
+
 // TestJSONSignedFatturaPA checks that json opens a FatturaPA file signed in
 // CAdES, and refuses one whose signature does not verify.
 func TestJSONSignedFatturaPA(t *testing.T) {

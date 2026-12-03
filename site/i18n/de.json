@@ -307,7 +307,7 @@
     "cp_dk_intro": "Öffentliche Auftraggeber verlangen seit 2005 elektronische Rechnungen, empfangen über NemHandel, die Infrastruktur der dänischen Unternehmensbehörde (Erhvervsstyrelsen), in OIOUBL oder Peppol BIS. Zwischen Unternehmen ist die elektronische Rechnung freiwillig.",
     "cp_dk_peppol": "Peppol BIS Billing 3.0 und seine dänischen Regeln (DK-R)",
     "cp_dk_oioubl": "Rechnungen und Gutschriften in OIOUBL 2.1: das UBL-2.1-Schema und die Regeln des OIOUBL-Schematrons der Erhvervsstyrelsen (Version 1.17.2)",
-    "cp_dk_read": "OIOUBL-Daten im Rechnungsmodell gelesen und geschrieben, das EN 16931 folgt",
+    "cp_dk_read": "OIOUBL-Rechnungen und -Gutschriften im Rechnungsmodell gelesen, das EN 16931 folgt, die dänischen Daten in einem nationalen Block; geschrieben in UBL nach EN 16931, nicht in OIOUBL",
     "cp_dk_faktura": "Nemhandel Faktura (4), die für NemHandel angekündigte dänische CIUS der EN 16931, deren Spezifikation noch nicht veröffentlicht ist",
     "cp_dk_send": "Austausch über NemHandel (eDelivery, NemHandel Registry)",
     "cp_ie_intro": "Öffentliche Auftraggeber nehmen seit 2019 Rechnungen nach EN 16931 und Peppol an. Revenue plant E-Rechnungen zwischen Unternehmen mit Echtzeitmeldung ab dem 1. November 2028, zuerst für große Unternehmen.",

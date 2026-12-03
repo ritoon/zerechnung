@@ -136,6 +136,9 @@ type Invoice struct {
 	// Austria is the national block of the Austrian ebInterface format (see
 	// Austria), read and written by package ebinterface only.
 	Austria *Austria
+	// Denmark is the national block of the Danish OIOUBL 2.1 format (see
+	// Denmark), read by package ubl only.
+	Denmark *Denmark
 
 	// Extensions are the elements and attributes of the document that the
 	// other fields do not carry, outside the values that have Extensions of
@@ -326,8 +329,9 @@ type PaymentMeans struct {
 	PayerAccountName string // BT-216 Debited account name (EXTENDED)
 	PayerBIC         string // BT-215 Debited account payment service provider identifier (EXTENDED)
 
-	Italy *ItalyPayment // FatturaPA payment detail (package fatturapa, see Italy)
-	Spain *SpainPayment // Facturae installment (package facturae, see Spain)
+	Italy   *ItalyPayment   // FatturaPA payment detail (package fatturapa, see Italy)
+	Spain   *SpainPayment   // Facturae installment (package facturae, see Spain)
+	Denmark *DenmarkPayment // OIOUBL data of the means of payment (package ubl, see Denmark)
 
 	Extensions []Extension // see Extension
 }
@@ -503,6 +507,7 @@ type Line struct {
 	Italy   *ItalyLine   // FatturaPA data of the line (package fatturapa, see Italy)
 	Spain   *SpainLine   // Facturae data of the line (package facturae, see Spain)
 	Croatia *CroatiaLine // Croatian data of the line (package ubl, see Croatia)
+	Denmark *DenmarkLine // OIOUBL data of the line (package ubl, see Denmark)
 
 	// Extensions are the elements and attributes of the line that the
 	// other fields do not carry, such as the brand name of the item or the

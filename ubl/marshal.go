@@ -17,7 +17,10 @@ type MarshalOptions struct {
 	// EN 16931 invoice that UBL can carry (EN 16931 itself, a CIUS such as
 	// XRechnung or Peppol BIS, EXTENDED-CTC-FR, or an identifier it does not
 	// know), and the EN 16931 identifier otherwise (the Factur-X profiles
-	// MINIMUM, BASIC WL, BASIC and EXTENDED only exist in CII).
+	// MINIMUM, BASIC WL, BASIC and EXTENDED only exist in CII, and Marshal
+	// does not write OIOUBL, whose identifier starts with OIOUBL-, see
+	// invoice.IsOIOUBL). Marshal fails when CustomizationID declares
+	// OIOUBL.
 	CustomizationID string
 	// Indent writes one element per line, indented with two spaces.
 	Indent bool
@@ -133,6 +136,9 @@ func Marshal(inv *invoice.Invoice, opts *MarshalOptions) ([]byte, error) {
 	if opts != nil {
 		o = *opts
 	}
+	if invoice.IsOIOUBL(o.CustomizationID) {
+		return nil, errors.New("ubl: Marshal does not write OIOUBL (customization identifier " + strconv.Quote(strings.TrimSpace(o.CustomizationID)) + ")")
+	}
 	w := writer{
 		b:      make([]byte, 0, 3000+1500*len(inv.Lines)),
 		indent: o.Indent,
@@ -183,7 +189,7 @@ func defaultProcess(p invoice.Profile) string {
 
 // customizationID returns the specification identifier written by default.
 func customizationID(inv *invoice.Invoice) string {
-	if inv.SpecificationID != "" {
+	if inv.SpecificationID != "" && !invoice.IsOIOUBL(inv.SpecificationID) {
 		switch invoice.DetectProfile(inv.SpecificationID) {
 		case invoice.ProfileEN16931, invoice.ProfileXRechnung, invoice.ProfilePeppol, invoice.ProfilePeppolSelfBilling, invoice.ProfileNLCIUS, invoice.ProfileCIUSIT, invoice.ProfileCIUSPT, invoice.ProfileCIUSRO, invoice.ProfileCIUSHR, invoice.ProfileExtendedCTCFR, invoice.ProfileUnknown:
 			return strings.TrimSpace(inv.SpecificationID)

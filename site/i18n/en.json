@@ -307,7 +307,7 @@
     "cp_dk_intro": "Public buyers have required e-invoices since 2005, received through NemHandel, the infrastructure of the Danish Business Authority (Erhvervsstyrelsen), in OIOUBL or Peppol BIS. Between businesses, e-invoicing is voluntary.",
     "cp_dk_peppol": "Peppol BIS Billing 3.0 and its Danish rules (DK-R)",
     "cp_dk_oioubl": "OIOUBL 2.1 invoices and credit notes: the UBL 2.1 schema and the rules of the OIOUBL schematron of Erhvervsstyrelsen (release 1.17.2)",
-    "cp_dk_read": "OIOUBL data read and written in the invoice model, which follows EN 16931",
+    "cp_dk_read": "OIOUBL invoices and credit notes read into the invoice model, which follows EN 16931, the Danish data in a national block; written in the UBL of EN 16931, not in OIOUBL",
     "cp_dk_faktura": "Nemhandel Faktura (4), the Danish CIUS of EN 16931 announced for NemHandel, whose specification is not published yet",
     "cp_dk_send": "Exchange through NemHandel (eDelivery, NemHandel Registry)",
     "cp_ie_intro": "Public buyers accept EN 16931 and Peppol invoices since 2019. Revenue plans e-invoices between companies, with real-time reporting, from 1 November 2028, starting with large companies.",
