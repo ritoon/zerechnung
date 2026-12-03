@@ -142,6 +142,9 @@ type Invoice struct {
 	// Estonia is the national block of the Estonian e-invoice (e-arve, see
 	// Estonia), read and written by package earve only.
 	Estonia *Estonia
+	// Finland is the national block of the Finnish Finvoice format (see
+	// Finland), read and written by package finvoice only.
+	Finland *Finland
 
 	// Extensions are the elements and attributes of the document that the
 	// other fields do not carry, outside the values that have Extensions of

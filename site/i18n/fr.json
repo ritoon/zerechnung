@@ -5,7 +5,7 @@
   "reviewed": false,
   "text": {
     "meta_title": "ZeRechnung · Factures électroniques Factur-X, ZUGFeRD et XRechnung en Go",
-    "meta_description": "Package Go open source pour créer, lire et valider des factures électroniques : Factur-X, ZUGFeRD, XRechnung, Peppol, UBL, FatturaPA, Facturae, ebInterface et e-arve. Pur Go, bibliothèque standard uniquement.",
+    "meta_description": "Package Go open source pour créer, lire et valider des factures électroniques : Factur-X, ZUGFeRD, XRechnung, Peppol, UBL, FatturaPA, Facturae, ebInterface, Finvoice et e-arve. Pur Go, bibliothèque standard uniquement.",
     "skip": "Aller au contenu",
     "nav_label": "Sections",
     "nav_features": "Fonctions",
@@ -35,7 +35,7 @@
     "f_validate_title": "Valider",
     "f_validate_text": "Vérifiez les schémas, les règles EN 16931, celles des profils et les règles nationales de la France, de l'Allemagne, des Pays-Bas et de l'Italie, ainsi que Peppol. Chaque erreur donne l'identifiant officiel de la règle et le XPath de l'élément.",
     "f_convert_title": "Convertir",
-    "f_convert_text": "Passez du CII à l'UBL, à FatturaPA, à Facturae, à ebInterface ou à e-arve, et réécrivez un PDF en PDF/A-3 quand cela ne demande pas de moteur PDF. Sinon, vous obtenez les raisons, page par page.",
+    "f_convert_text": "Passez du CII à l'UBL, à FatturaPA, à Facturae, à ebInterface, à Finvoice ou à e-arve, et réécrivez un PDF en PDF/A-3 quand cela ne demande pas de moteur PDF. Sinon, vous obtenez les raisons, page par page.",
 
     "why_title": "Pourquoi ZeRechnung",
     "w_pure_title": "Pur Go, bibliothèque standard uniquement",

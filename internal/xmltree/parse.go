@@ -22,7 +22,7 @@ import (
 //   - Element and attribute names follow the XML 1.0 (4th edition) tables of
 //     encoding/xml (see names_gen.go); a name holds at most one colon.
 //   - An XML declaration ("<?xml ...?>") may switch the encoding of the rest
-//     of the input to ISO-8859-1 or windows-1252.
+//     of the input to ISO-8859-1, ISO-8859-15 or windows-1252.
 
 const xmlNamespace = "http://www.w3.org/XML/1998/namespace"
 
@@ -66,8 +66,9 @@ type binding struct {
 // Parse parses an XML document and returns its root element.
 //
 // DOCTYPE declarations are ignored and no entity other than the five
-// predefined ones is expanded. Documents declared in ISO-8859-1 or
-// windows-1252 are converted to UTF-8; other non-UTF-8 encodings are refused.
+// predefined ones is expanded. Documents declared in ISO-8859-1,
+// ISO-8859-15 or windows-1252 are converted to UTF-8; other non-UTF-8
+// encodings are refused.
 func Parse(data []byte) (*Node, error) {
 	p := parser{data: bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")), line: 1}
 	return p.parse()

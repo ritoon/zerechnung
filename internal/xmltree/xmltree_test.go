@@ -103,6 +103,21 @@ func TestLatin1(t *testing.T) {
 	}
 }
 
+// TestLatin9 reads a document in ISO-8859-15, the encoding of the Finnish
+// Finvoice invoices, whose euro sign is the byte 0xA4 (the currency sign in
+// ISO-8859-1).
+func TestLatin9(t *testing.T) {
+	doc := append([]byte(`<?xml version="1.0" encoding="ISO-8859-15"?><a>`), 0xa4, ' ', 'V', 0xe4, 'h', 0xe4, ' ', 0xa6, 0xe9, '<', '/', 'a', '>')
+	root, err := Parse(doc)
+	if err != nil || root.Text != "€ Vähä Šé" {
+		t.Fatalf("%q %v", root.Text, err)
+	}
+	ref, err := parseStd(doc)
+	if err != nil || ref.Text != root.Text {
+		t.Fatalf("reference parser: %q %v", ref.Text, err)
+	}
+}
+
 func TestCorpusSample(t *testing.T) {
 	data, err := os.ReadFile("../../testdata/EN16931_Einfach.cii.xml")
 	if err != nil {

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="ISO-8859-15"?>
+<Finvoice Version="2.01">
+  <MessageTransmissionDetails>
+    <MessageSenderDetails>
+      <FromIdentifier>003712345671</FromIdentifier>
+      <FromIntermediator>OPERAATTORI1</FromIntermediator>
+    </MessageSenderDetails>
+    <MessageReceiverDetails>
+      <ToIdentifier>003776543212</ToIdentifier>
+      <ToIntermediator>OPERAATTORI2</ToIntermediator>
+    </MessageReceiverDetails>
+    <MessageDetails>
+      <MessageIdentifier>MSG-2026-0412</MessageIdentifier>
+      <MessageTimeStamp>2026-12-03T09:30:00+02</MessageTimeStamp>
+    </MessageDetails>
+  </MessageTransmissionDetails>
+  <SellerPartyDetails>
+    <SellerPartyIdentifier>1234567-1</SellerPartyIdentifier>
+    <SellerOrganisationName>Esimerkki Ohjelmistot Oy</SellerOrganisationName>
+    <SellerOrganisationTaxCode>FI12345671</SellerOrganisationTaxCode>
+    <SellerPostalAddressDetails>
+      <SellerStreetName>Mallikatu 4 B</SellerStreetName>
+      <SellerTownName>TAMPERE</SellerTownName>
+      <SellerPostCodeIdentifier>33100</SellerPostCodeIdentifier>
+      <CountryCode>FI</CountryCode>
+    </SellerPostalAddressDetails>
+  </SellerPartyDetails>
+  <SellerContactPersonName>Liisa Esimerkki</SellerContactPersonName>
+  <SellerCommunicationDetails>
+    <SellerPhoneNumberIdentifier>+358 40 000 0000</SellerPhoneNumberIdentifier>
+    <SellerEmailaddressIdentifier>laskutus@esimerkki.example</SellerEmailaddressIdentifier>
+  </SellerCommunicationDetails>
+  <SellerInformationDetails>
+    <SellerAccountDetails>
+      <SellerAccountID IdentificationSchemeName="IBAN">FI2112345600000785</SellerAccountID>
+      <SellerBic IdentificationSchemeName="BIC">NDEAFIHH</SellerBic>
+    </SellerAccountDetails>
+  </SellerInformationDetails>
+  <BuyerPartyDetails>
+    <BuyerPartyIdentifier>7654321-2</BuyerPartyIdentifier>
+    <BuyerOrganisationName>Asiakas Kuljetus Ab</BuyerOrganisationName>
+    <BuyerOrganisationTaxCode>FI76543212</BuyerOrganisationTaxCode>
+    <BuyerPostalAddressDetails>
+      <BuyerStreetName>Satamatie 12</BuyerStreetName>
+      <BuyerTownName>VAASA</BuyerTownName>
+      <BuyerPostCodeIdentifier>65100</BuyerPostCodeIdentifier>
+      <CountryCode>FI</CountryCode>
+    </BuyerPostalAddressDetails>
+  </BuyerPartyDetails>
+  <BuyerContactPersonName>Mikko Mallinen</BuyerContactPersonName>
+  <DeliveryDetails>
+    <DeliveryDate Format="CCYYMMDD">20261201</DeliveryDate>
+  </DeliveryDetails>
+  <InvoiceDetails>
+    <InvoiceTypeCode>INV01</InvoiceTypeCode>
+    <InvoiceTypeText>LASKU</InvoiceTypeText>
+    <OriginCode>Original</OriginCode>
+    <InvoiceNumber>2026-0412</InvoiceNumber>
+    <InvoiceDate Format="CCYYMMDD">20261203</InvoiceDate>
+    <OrderIdentifier>PO-88412</OrderIdentifier>
+    <AgreementIdentifier>SOP-2025-07</AgreementIdentifier>
+    <BuyerReferenceIdentifier>Hankinnat/IT</BuyerReferenceIdentifier>
+    <InvoiceTotalVatExcludedAmount AmountCurrencyIdentifier="EUR">1152,00</InvoiceTotalVatExcludedAmount>
+    <InvoiceTotalVatAmount AmountCurrencyIdentifier="EUR">293,76</InvoiceTotalVatAmount>
+    <InvoiceTotalVatIncludedAmount AmountCurrencyIdentifier="EUR">1445,76</InvoiceTotalVatIncludedAmount>
+    <VatSpecificationDetails>
+      <VatBaseAmount AmountCurrencyIdentifier="EUR">1152,00</VatBaseAmount>
+      <VatRatePercent>25,5</VatRatePercent>
+      <VatCode>S</VatCode>
+      <VatRateAmount AmountCurrencyIdentifier="EUR">293,76</VatRateAmount>
+    </VatSpecificationDetails>
+    <InvoiceFreeText>Laskun summa 1 445,76 € maksetaan viitteellä.</InvoiceFreeText>
+    <PaymentTermsDetails>
+      <PaymentTermsFreeText>14 päivää netto</PaymentTermsFreeText>
+      <InvoiceDueDate Format="CCYYMMDD">20261217</InvoiceDueDate>
+    </PaymentTermsDetails>
+  </InvoiceDetails>
+  <InvoiceRow>
+    <ArticleIdentifier>LIS-100</ArticleIdentifier>
+    <ArticleName>Ohjelmistolisenssi, vuosi</ArticleName>
+    <InvoicedQuantity QuantityUnitCode="kpl">2</InvoicedQuantity>
+    <UnitPriceAmount AmountCurrencyIdentifier="EUR" UnitPriceUnitCode="EUR/kpl">450,00</UnitPriceAmount>
+    <RowPositionIdentifier>1</RowPositionIdentifier>
+    <RowVatRatePercent>25,5</RowVatRatePercent>
+    <RowVatCode>S</RowVatCode>
+    <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">900,00</RowVatExcludedAmount>
+  </InvoiceRow>
+  <InvoiceRow>
+    <ArticleIdentifier>TYO-20</ArticleIdentifier>
+    <ArticleName>Asennustyö</ArticleName>
+    <InvoicedQuantity QuantityUnitCode="h">3,5</InvoicedQuantity>
+    <UnitPriceAmount AmountCurrencyIdentifier="EUR" UnitPriceUnitCode="EUR/h">80,00</UnitPriceAmount>
+    <RowPositionIdentifier>2</RowPositionIdentifier>
+    <RowFreeText>Asennus asiakkaan tiloissa 1.12.2026</RowFreeText>
+    <RowDiscountPercent>10</RowDiscountPercent>
+    <RowDiscountAmount AmountCurrencyIdentifier="EUR">28,00</RowDiscountAmount>
+    <RowDiscountTypeText>Kanta-asiakasalennus</RowDiscountTypeText>
+    <RowVatRatePercent>25,5</RowVatRatePercent>
+    <RowVatCode>S</RowVatCode>
+    <RowVatExcludedAmount AmountCurrencyIdentifier="EUR">252,00</RowVatExcludedAmount>
+  </InvoiceRow>
+  <EpiDetails>
+    <EpiIdentificationDetails>
+      <EpiDate Format="CCYYMMDD">20261203</EpiDate>
+      <EpiReference>2026-0412</EpiReference>
+    </EpiIdentificationDetails>
+    <EpiPartyDetails>
+      <EpiBfiPartyDetails>
+        <EpiBfiIdentifier IdentificationSchemeName="BIC">NDEAFIHH</EpiBfiIdentifier>
+      </EpiBfiPartyDetails>
+      <EpiBeneficiaryPartyDetails>
+        <EpiNameAddressDetails>Esimerkki Ohjelmistot Oy</EpiNameAddressDetails>
+        <EpiBei>1234567-1</EpiBei>
+        <EpiAccountID IdentificationSchemeName="IBAN">FI2112345600000785</EpiAccountID>
+      </EpiBeneficiaryPartyDetails>
+    </EpiPartyDetails>
+    <EpiPaymentInstructionDetails>
+      <EpiRemittanceInfoIdentifier IdentificationSchemeName="ISO">RF18539007547034</EpiRemittanceInfoIdentifier>
+      <EpiInstructedAmount AmountCurrencyIdentifier="EUR">1445,76</EpiInstructedAmount>
+      <EpiCharge ChargeOption="SHA"/>
+      <EpiDateOptionDate Format="CCYYMMDD">20261217</EpiDateOptionDate>
+    </EpiPaymentInstructionDetails>
+  </EpiDetails>
+</Finvoice>

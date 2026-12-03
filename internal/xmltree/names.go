@@ -147,13 +147,14 @@ func intern(t *internTable, b []byte) string {
 // decodeCharset converts data from the encoding declared by an XML
 // declaration to UTF-8. It returns nil when data needs no conversion, and an
 // error for the encodings not supported (other than UTF-8, US-ASCII,
-// ISO-8859-1 and windows-1252).
+// ISO-8859-1, ISO-8859-15 and windows-1252).
 func decodeCharset(label string, data []byte) ([]byte, error) {
 	switch strings.ToLower(label) {
 	case "utf-8", "utf8", "us-ascii", "ascii":
 		return nil, nil
-	case "iso-8859-1", "iso8859-1", "latin1", "latin-1", "l1", "windows-1252", "cp1252":
-		cp1252 := strings.HasSuffix(strings.ToLower(label), "1252")
+	case "iso-8859-1", "iso8859-1", "latin1", "latin-1", "l1", "windows-1252", "cp1252",
+		"iso-8859-15", "iso8859-15", "latin9", "latin-9", "l9":
+		cp1252, latin9 := latinVariant(label)
 		out := make([]byte, 0, len(data)+len(data)/8)
 		for _, b := range data {
 			r := rune(b)
@@ -161,12 +162,46 @@ func decodeCharset(label string, data []byte) ([]byte, error) {
 				if m := win1252[b-0x80]; m != 0 {
 					r = m
 				}
+			} else if latin9 {
+				r = latin9Rune(b)
 			}
 			out = utf8.AppendRune(out, r)
 		}
 		return out, nil
 	}
 	return nil, fmt.Errorf("unsupported XML encoding %q", label)
+}
+
+// latinVariant reports whether the label of a single-byte Latin encoding
+// names windows-1252 or ISO-8859-15 (Latin-9, the encoding of the Finnish
+// Finvoice invoices) rather than ISO-8859-1.
+func latinVariant(label string) (cp1252, latin9 bool) {
+	l := strings.ToLower(label)
+	return strings.HasSuffix(l, "1252"), strings.HasSuffix(l, "8859-15") || strings.HasSuffix(l, "9")
+}
+
+// latin9Rune returns the character of the byte b in ISO-8859-15, which
+// differs from ISO-8859-1 in eight positions.
+func latin9Rune(b byte) rune {
+	switch b {
+	case 0xa4:
+		return 0x20AC // €
+	case 0xa6:
+		return 0x0160 // Š
+	case 0xa8:
+		return 0x0161 // š
+	case 0xb4:
+		return 0x017D // Ž
+	case 0xb8:
+		return 0x017E // ž
+	case 0xbc:
+		return 0x0152 // Œ
+	case 0xbd:
+		return 0x0153 // œ
+	case 0xbe:
+		return 0x0178 // Ÿ
+	}
+	return rune(b)
 }
 
 // win1252 maps bytes 0x80–0x9F of windows-1252 to Unicode (0 = undefined).
