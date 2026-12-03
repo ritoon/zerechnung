@@ -471,6 +471,36 @@ func TestValidateSlovakia(t *testing.T) {
 	}
 }
 
+// TestValidateLGMA checks the rule set of the CIUS of the Irish local
+// government: ?rules=lgma applies it, and neither ?auto=true nor the Peppol
+// rules do.
+func TestValidateLGMA(t *testing.T) {
+	e := newEnv(t, nil)
+	doc, err := os.ReadFile("../../../internal/rules/ie/testdata/ie.ubl.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const orderRef = "<cac:OrderReference>\n    <cbc:ID>PO-2026-004417</cbc:ID>\n  </cac:OrderReference>"
+	if !bytes.Contains(doc, []byte(orderRef)) {
+		t.Fatal("no BT-13")
+	}
+	doc = bytes.Replace(doc, []byte(orderRef), []byte("<cbc:BuyerReference>4417</cbc:BuyerReference>"), 1)
+	for q, want := range map[string]bool{"": false, "?rules=peppol": false, "?rules=lgma": true, "?auto=true": false} {
+		resp, body := e.do("POST", "/v1/validate"+q, "application/xml", doc)
+		var r struct{ Findings []struct{ Rule string } }
+		if err := json.Unmarshal(body, &r); err != nil || resp.StatusCode != 200 {
+			t.Fatalf("%s: status %d: %s", q, resp.StatusCode, body)
+		}
+		got := false
+		for _, f := range r.Findings {
+			got = got || f.Rule == "BR-IE-2"
+		}
+		if got != want {
+			t.Errorf("validate%s: BR-IE-2 reported %v, want %v: %s", q, got, want, body)
+		}
+	}
+}
+
 // TestValidatePlatform checks the platform mode of the French reform: with
 // platform, the French rules apply as errors to the invoice of a German
 // seller, from the query of /v1/validate as from the validation field of

@@ -73,7 +73,7 @@ func openAPI(version string) ([]byte, error) {
 	str := obj{"type": "string"}
 	boolean := obj{"type": "boolean"}
 	validationParams := []obj{
-		q("rules", "Rule sets to add, separated by commas: fr, de, choruspro, peppol, nl, it, pt, ro, sk, hr, face.", str),
+		q("rules", "Rule sets to add, separated by commas: fr, de, choruspro, peppol, nl, it, pt, ro, sk, hr, lgma, face.", str),
 		q("auto", "Add the national rules of the seller's country.", boolean),
 		q("profile", "Validate against this profile instead of BT-24.", str),
 		q("platform", "Validate as an approved platform of the French reform before a status 213: the French rules whatever the other options, MINIMUM and BASIC refused, the checks PDF-11, PDF-17, PDF-26 and PDF-27 as errors.", boolean),

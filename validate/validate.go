@@ -7,8 +7,9 @@
 // Dutch rules of NLCIUS (BR-NL), the Italian rules of the CIUS-IT (BR-IT),
 // the Portuguese rules of the CIUS-PT, the Romanian rules of the CIUS-RO
 // (BR-RO), the Slovak requirements of the eFaktúra beyond Peppol BIS
-// (SK-*) and the Croatian rules of the CIUS-HR (HR-BR). It also checks the
-// Danish OIOUBL 2.1 invoices and credit notes against the OIOUBL schematron.
+// (SK-*), the Croatian rules of the CIUS-HR (HR-BR) and the rules of the
+// CIUS of the Irish local government (BR-IE). It also checks the Danish
+// OIOUBL 2.1 invoices and credit notes against the OIOUBL schematron.
 //
 // The syntax is detected from the root element. A UBL 2.1 Invoice or
 // CreditNote is checked against the OASIS UBL 2.1 XML schema of its document
@@ -55,6 +56,16 @@
 // parties, the VAT identifiers (IČ DPH), the IČO and the legal information
 // of a Slovak seller, the date of the taxable supply and the reference of
 // a corrective invoice (SK-01 to SK-15). See package internal/rules/sk.
+//
+// An invoice to an Irish local authority is a Peppol BIS Billing 3.0
+// invoice too, which neither BT-24 nor the parties tell from another: the
+// LGMA rule set, which no option adds by itself, checks what the CIUS of
+// the Irish local government for purchase order based invoices (version
+// 1.5, of the Local Government Management Agency) adds to Peppol BIS: the
+// purchase order number, the postal addresses of the seller and of an
+// Irish buyer, a credit note of type 381 only (BR-IE-2 to BR-IE-8,
+// errors), and the elements it discourages (BR-IE-19 to BR-IE-35,
+// warnings). See package internal/rules/ie.
 //
 // A self-billed invoice of Peppol BIS Self-Billing 3.0 (BT-24
 // urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:selfbilling:3.0,
@@ -198,6 +209,7 @@ import (
 	"github.com/ritoon/zerechnung/internal/rules/flux10"
 	"github.com/ritoon/zerechnung/internal/rules/fr"
 	"github.com/ritoon/zerechnung/internal/rules/hr"
+	"github.com/ritoon/zerechnung/internal/rules/ie"
 	"github.com/ritoon/zerechnung/internal/rules/it"
 	"github.com/ritoon/zerechnung/internal/rules/nl"
 	"github.com/ritoon/zerechnung/internal/rules/peppol"
@@ -249,6 +261,7 @@ const (
 	SourceSK        = rules.SourceSK
 	SourceHR        = rules.SourceHR
 	SourceDK        = rules.SourceDK
+	SourceIE        = rules.SourceIE
 	SourceSDI       = rules.SourceSDI
 	SourceSignature = rules.SourceSignature
 	SourceFacturae  = rules.SourceFacturae
@@ -275,6 +288,7 @@ const (
 	Slovakia                           // Slovak requirements of the eFaktúra beyond Peppol BIS Billing 3.0 (SK-*): addresses, electronic addresses of scheme 0245 (DIČ), IČ DPH, IČO, legal information, date of the taxable supply, corrective invoice
 	Croatia                            // Croatian rules of the CIUS-HR schematron of the tax administration (HR-BR), the check of the OIB of the electronic addresses (HR-OIB-01) and of the UBL syntax of a CIUS-HR invoice (HR-SYNTAX-01)
 	Denmark                            // Danish rules of the OIOUBL 2.1 schematron of Erhvervsstyrelsen (F-INV, F-CRN, F-LIB and their warnings W-*), which apply to an OIOUBL invoice or credit note whatever the rule sets
+	LGMA                               // Irish B2G rules of the CIUS of the local government (LGMA) for purchase order based invoices, beyond Peppol BIS Billing 3.0 (BR-IE-*): purchase order number, postal addresses, credit note type, discouraged elements
 
 	// Default is the set used when Options.Rules is zero: schema, EN 16931
 	// and profile rules. Whatever the rule sets, the German rules apply to
@@ -585,6 +599,8 @@ func Tree(root *xmltree.Node, opts *Options) *Report {
 	run(Slovakia, SourceSK, sk.Check)
 	// The CIUS-HR schematron is a UBL one too.
 	run(Croatia, SourceHR, hr.Check)
+	// The CIUS of the Irish local government runs on the CII view too.
+	run(LGMA, SourceIE, ie.Check)
 	return r
 }
 
@@ -688,6 +704,7 @@ func Catalog(set RuleSet) []RuleInfo {
 	add(Slovakia, sk.Catalog)
 	add(Croatia, hr.Catalog())
 	add(Denmark, dk.Catalog())
+	add(LGMA, ie.Catalog)
 	return out
 }
 

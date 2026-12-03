@@ -313,6 +313,8 @@
     "cp_dk_send": "Austausch über NemHandel (eDelivery, NemHandel Registry)",
     "cp_ie_intro": "Öffentliche Auftraggeber nehmen seit 2019 Rechnungen nach EN 16931 und Peppol an. Revenue plant E-Rechnungen zwischen Unternehmen mit Echtzeitmeldung ab dem 1. November 2028, zuerst für große Unternehmen.",
     "cp_ie_b2g": "Peppol BIS Billing 3.0 und EN 16931 für öffentliche Auftraggeber",
+    "cp_ie_lgma": "Rechnungen an Kommunalbehörden: die CIUS der irischen Kommunalverwaltung (Version 1.5 der LGMA) über Peppol BIS hinaus, mit der Bestellnummer, den Postanschriften, Gutschriften vom Typ 381 und den Elementen, von denen sie abrät",
+    "cp_ie_cius": "CIUS des NSSO (Zentralverwaltung), nicht veröffentlicht; Standortcodes der ETB (BT-19) und die übrigen Anforderungen der einzelnen Shared Services; CIUS der Kommunalverwaltung für Strom- und Telefonrechnungen",
     "cp_ie_b2b": "B2B-E-Rechnungen ab 2028: EN 16931 und Peppol gelten, die irischen Spezifikationen sind noch nicht veröffentlicht",
     "cp_ie_report": "Echtzeitmeldung an Revenue, ab 2028",
     "cp_ch_intro": "Seit dem 1. Oktober 2022 ersetzt die QR-Rechnung von SIX die Einzahlungsscheine: Der Zahlteil der Rechnung trägt einen Swiss QR Code mit Konto, Betrag, Referenz und Parteien. Sie ist keine Rechnung nach EN 16931: Strukturierte Formate (swissDIGIN, Factur-X/ZUGFeRD, Peppol BIS) sind freiwillig, und die Bundesverwaltung verlangt seit 2016 ab CHF 5000 eine E-Rechnung.",

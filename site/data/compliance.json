@@ -14,7 +14,7 @@
     {"code": "DE", "eu": true, "b2g": "since 2020", "b2b": "from 2027", "cover": [["XRechnung 3.0.2", "yes"], ["ZUGFeRD", "yes"], ["XRechnung 4.0", "no"]]},
     {"code": "GR", "eu": true, "b2g": "since 2023", "b2b": "since 2026", "cover": [["Peppol BIS 3.0", "yes"], ["myDATA", "no"]]},
     {"code": "HU", "eu": true, "b2g": "reception 2019", "b2b": "none", "cover": [["EN 16931", "yes"], ["Online Számla", "no"]]},
-    {"code": "IE", "eu": true, "b2g": "reception 2019", "b2b": "from 2028", "cover": [["Peppol BIS 3.0", "yes"], ["EN 16931", "yes"]]},
+    {"code": "IE", "eu": true, "b2g": "reception 2019", "b2b": "from 2028", "cover": [["Peppol BIS 3.0", "yes"], ["EN 16931", "yes"], ["CIUS LGMA", "yes"]]},
     {"code": "IT", "eu": true, "b2g": "since 2014", "b2b": "since 2019", "cover": [["FatturaPA", "yes"], ["CIUS-IT", "yes"]]},
     {"code": "LV", "eu": true, "b2g": "since 2025", "b2b": "from 2028", "cover": [["Peppol BIS 3.0", "yes"]]},
     {"code": "LT", "eu": true, "b2g": "since 2017", "b2b": "none", "cover": [["Peppol BIS 3.0", "yes"]]},
@@ -162,6 +162,8 @@
       "code": "IE",
       "checks": [
         {"text": "cp_ie_b2g", "status": "yes", "rules": ["Peppol", "EN16931"]},
+        {"text": "cp_ie_lgma", "status": "yes", "rules": ["LGMA", "Peppol"]},
+        {"text": "cp_ie_cius", "status": "no"},
         {"text": "cp_ie_b2b", "status": "partial", "rules": ["EN16931", "Peppol"]},
         {"text": "cp_ie_report", "status": "no"}
       ]
