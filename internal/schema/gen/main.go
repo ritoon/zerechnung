@@ -5,8 +5,9 @@
 // the Invoice and CreditNote documents, the FatturaPA 1.2 schema of the
 // Agenzia delle Entrate, the Facturae 3.2, 3.2.1 and 3.2.2 schemas of
 // facturae.gob.es, the UN/CEFACT CDAR D22B schema of the statuses of the
-// life cycle of the French invoices and the schemas of the French
-// e-reporting reports (flux 10 of France_RFE).
+// life cycle of the French invoices, the schemas of the French
+// e-reporting reports (flux 10 of France_RFE) and the schema of the
+// Estonian e-invoice (e-arve).
 //
 // Usage:
 //
@@ -18,6 +19,7 @@
 //	go run ./gen -ebinterface [-src dir] [-o ebinterface_tables_gen.go]
 //	go run ./gen -cdar [-src dir] [-o cdar_tables_gen.go]
 //	go run ./gen -ereporting [-src dir] [-o ereporting_tables_gen.go]
+//	go run ./gen -earve [-src dir] [-o earve_tables_gen.go]
 //
 // In the first form, dir is searched recursively for the main schema of each
 // Factur-X profile: a file whose name ends in _MINIMUM.xsd, _BASICWL.xsd (or
@@ -138,6 +140,16 @@
 // qualifying their local elements: every element of a report is in no
 // namespace.
 //
+// With -earve, gen reads the schema of the Estonian e-invoice, version
+// 1.2.EN (e-invoice_ver1.2.EN.xsd, published by ITL, the Estonian
+// Association of Information Technology and Telecommunications, which
+// maintains the format), from a local directory (-src) or downloaded,
+// checks its SHA-256 and compiles it with the root E_Invoice, in no
+// namespace. The version 1.2.EN is the schema 1.2 to which the blocks of
+// the EN extension are added as global elements; the extension elements
+// hold them in a wildcard (CustomContent, processContents="skip") that the
+// schema does not check, and neither do the tables.
+//
 // Only the subset of XML Schema used by these schemas is supported: named
 // and anonymous complex types holding one sequence or one choice of element
 // particles (local elements or references to global elements), simple
@@ -145,7 +157,8 @@
 // restricting a built-in type with enumeration, pattern, length and
 // inclusive bound facets,
 // attributes of a string type with a fixed value, and a sequence made of a
-// single xsd:any of namespace ##other. Anything else stops the generator
+// single xsd:any of namespace ##other (or ##any with processContents
+// skip). Anything else stops the generator
 // with an error, so that a new version of the schemas never compiles
 // silently into wrong tables.
 package main
@@ -272,6 +285,20 @@ var ereportingFiles = []pinnedFile{
 	{"transaction.xsd", "ab5139608ec5754227c37b471cdec3b7434dcb21340d9b8c8d98bfc60e6ec841"},
 	{"payment.xsd", "bf41d73aad46efdf8a26699f6dc7777f54051d8795f85faf1272cd2095b9a048"},
 	{"parametre.xsd", "5971f3f2080e7057a4034121703ebdf403dda0d8f0e41e33987dc432c8671bad"},
+}
+
+// The schema of the Estonian e-invoice compiled with -earve: version 1.2.EN
+// of 28.08.2018, published by ITL with the descriptions of the format. The
+// root element, E_Invoice, is in no namespace.
+const (
+	earveOrigin  = "ITL (Eesti Infotehnoloogia ja Telekommunikatsiooni Liit), Estonian e-invoice description 1.2.EN, schema of 28.08.2018"
+	earveDir     = "https://wp.itl.ee/files/IoB/uued/"
+	earveVersion = "1.2.EN"
+	earveRoot    = "E_Invoice"
+)
+
+var earveFiles = []pinnedFile{
+	{"e-invoice_ver1.2.EN.xsd", "f62932cd7ad2ebe28f7403d1ecaab13e95dcceb5c8f36993cbaeb5ccafec73c7"},
 }
 
 // rootDoc is a document of a single schema set: its main schema and its
@@ -422,6 +449,7 @@ func main() {
 	ebInterface := flag.Bool("ebinterface", false, "compile the ebInterface 4.3, 5.0, 6.0 and 6.1 schemas")
 	cdar := flag.Bool("cdar", false, "compile the UN/CEFACT CDAR D22B schema of the French life cycle statuses")
 	ereporting := flag.Bool("ereporting", false, "compile the schemas of the French e-reporting (flux 10)")
+	earve := flag.Bool("earve", false, "compile the schema of the Estonian e-invoice (e-arve) "+earveVersion)
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "usage: gen [-o tables_gen.go] <directory of the Factur-X XSD files>")
 		fmt.Fprintln(os.Stderr, "       gen -cii D16B|D22B [-src path] [-o cii_d16b_tables_gen.go]")
@@ -431,6 +459,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "       gen -ebinterface [-src dir] [-o ebinterface_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -cdar [-src dir] [-o cdar_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -ereporting [-src dir] [-o ereporting_tables_gen.go]")
+		fmt.Fprintln(os.Stderr, "       gen -earve [-src dir] [-o earve_tables_gen.go]")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -438,8 +467,13 @@ func main() {
 		src []byte
 		err error
 	)
-	others := *ereporting || *cdar || *ebInterface // a schema set compiled on its own
+	others := *ereporting || *cdar || *ebInterface || *earve // a schema set compiled on its own
 	switch {
+	case *earve && !*ebInterface && !*cdar && !*ereporting && !*facturae && !*fpa && *cii == "" && !*ubl && *zipPath == "" && *hrPath == "" && flag.NArg() == 0:
+		if *out == "" {
+			*out = "earve_tables_gen.go"
+		}
+		src, err = generateEArve(*srcPath)
 	case *ebInterface && !*cdar && !*ereporting && !*facturae && !*fpa && *cii == "" && !*ubl && *zipPath == "" && *hrPath == "" && flag.NArg() == 0:
 		if *out == "" {
 			*out = "ebinterface_tables_gen.go"
@@ -855,6 +889,33 @@ func compileEReporting(fsys fs.FS) ([]byte, error) {
 	})
 }
 
+// generateEArve compiles the schema of the Estonian e-invoice, read from
+// the directory src or downloaded from the site of ITL when src is empty;
+// the file must have the SHA-256 recorded in earveFiles.
+func generateEArve(src string) ([]byte, error) {
+	fsys, err := ciiFiles(ciiSet{dir: earveDir, files: earveFiles}, src)
+	if err != nil {
+		return nil, fmt.Errorf("e-arve: %w", err)
+	}
+	return compileEArve(fsys)
+}
+
+// compileEArve compiles the schema of earveFiles, read from fsys, into one
+// schema set whose root is E_Invoice, in no namespace.
+func compileEArve(fsys fs.FS) ([]byte, error) {
+	c := newCompiler(true)
+	if err := c.compileSingle(fsys, []rootDoc{{earveFiles[0].name, "", earveRoot}}, nil); err != nil {
+		return nil, fmt.Errorf("e-arve: %w", err)
+	}
+	return c.emit(earveVersion, &setInfo{
+		prefix:  "earve",
+		title:   "Estonian e-invoice (e-arve) " + earveVersion,
+		source:  "Source: " + earveOrigin + ",\n// " + earveDir + " (SHA-256 of each file):",
+		schemas: "schema of the Estonian e-invoice",
+		roots:   "the root element of an Estonian e-invoice",
+	})
+}
+
 // findMains returns the main schema of each profile.
 func findMains(fsys fs.FS, dir string) ([]string, string, error) {
 	mains := make([]string, len(profiles))
@@ -1249,6 +1310,7 @@ type gType struct {
 	choice   bool
 	min, max int // occurrences of the choice, or of the wildcard
 	other    string
+	anyNS    bool // the wildcard admits every namespace (##any), other is unused
 	simple   gSimple
 	parts    []gPart
 	attrs    []gAttr
@@ -1364,7 +1426,7 @@ func (pc *profileCompiler) intern(t *gType) *gType {
 		fmt.Fprintf(&b, "|default:%q", t.def)
 	}
 	if t.content == contentAny {
-		fmt.Fprintf(&b, "|any:%s", t.other)
+		fmt.Fprintf(&b, "|any:%s:%t", t.other, t.anyNS)
 	}
 	for _, a := range t.attrs {
 		fmt.Fprintf(&b, "|@%s{%s}:%s:%s:%s:%t", a.name, a.ns, a.simple.kind, a.simple.name, a.simple.facets.key(), a.required)
@@ -1952,7 +2014,12 @@ func (pc *profileCompiler) soleChoice(doc *schemaDoc, g *xnode) (*xnode, error) 
 // are added optional, and each alternative is recorded in t.alts with the
 // elements it requires. A choice that may be absent (minOccurs 0, as the
 // branch address of a Facturae account) gets an empty alternative; a
-// repeated choice is not supported.
+// repeated choice is not supported. An alternative whose elements are a
+// run of consecutive elements of another alternative, with the same types
+// and maxOccurs, shares their particles (the PaymentInfo of the Estonian
+// e-invoice: PaymentDescription, or PaymentRefId and an optional
+// PaymentDescription); any other element named in two alternatives stops
+// the generator.
 func (pc *profileCompiler) nestedChoice(doc *schemaDoc, ch *xnode, t *gType, group int, add func(gPart) error) error {
 	if err := ch.checkAttrs("minOccurs", "maxOccurs"); err != nil {
 		return fmt.Errorf("nested xs:choice: %w", err)
@@ -1964,7 +2031,11 @@ func (pc *profileCompiler) nestedChoice(doc *schemaDoc, ch *xnode, t *gType, gro
 	if maxOcc != 1 {
 		return errors.New("repeated nested xs:choice is not supported")
 	}
-	alts := 0
+	type alt struct {
+		parts []gPart
+		need  uint8
+	}
+	var alts []alt
 	for _, c := range ch.Children {
 		var elems []*xnode
 		switch {
@@ -1991,7 +2062,7 @@ func (pc *profileCompiler) nestedChoice(doc *schemaDoc, ch *xnode, t *gType, gro
 		if len(elems) == 0 || len(elems) > 8 {
 			return fmt.Errorf("an alternative of a nested xs:choice has %d elements (1 to 8 supported)", len(elems))
 		}
-		a := gAlt{group: group, first: len(t.parts), n: len(elems)}
+		var a alt
 		for i, e := range elems {
 			part, err := pc.element(doc, e, false)
 			if err != nil {
@@ -2004,15 +2075,65 @@ func (pc *profileCompiler) nestedChoice(doc *schemaDoc, ch *xnode, t *gType, gro
 				a.need |= 1 << i
 			}
 			part.min = 0
+			a.parts = append(a.parts, part)
+		}
+		alts = append(alts, a)
+	}
+	if len(alts) < 2 {
+		return errors.New("a nested xs:choice needs two alternatives")
+	}
+	// within returns the offset of the run of a in b, or -1.
+	within := func(a, b []gPart) int {
+		for off := 0; off+len(a) <= len(b) && len(a) < len(b); off++ {
+			ok := true
+			for i, p := range a {
+				q := b[off+i]
+				if p.name != q.name || p.ns != q.ns || p.typ != q.typ || p.max != q.max {
+					ok = false
+					break
+				}
+			}
+			if ok {
+				return off
+			}
+		}
+		return -1
+	}
+	// Each alternative is placed in the sequence, or shares the particles
+	// of the alternative holding its run (which is placed).
+	host, offset := make([]int, len(alts)), make([]int, len(alts))
+	for i := range alts {
+		host[i] = -1
+		for j := range alts {
+			if j != i {
+				if off := within(alts[i].parts, alts[j].parts); off >= 0 {
+					host[i], offset[i] = j, off
+					break
+				}
+			}
+		}
+	}
+	first := make([]int, len(alts))
+	for i, a := range alts {
+		if host[i] >= 0 {
+			if host[host[i]] >= 0 {
+				return errors.New("an alternative of a nested xs:choice is a run of an alternative that is itself a run of another")
+			}
+			continue
+		}
+		first[i] = len(t.parts)
+		for _, part := range a.parts {
 			if err := add(part); err != nil {
 				return err
 			}
 		}
-		t.alts = append(t.alts, a)
-		alts++
 	}
-	if alts < 2 {
-		return errors.New("a nested xs:choice needs two alternatives")
+	for i, a := range alts {
+		f := first[i]
+		if host[i] >= 0 {
+			f = first[host[i]] + offset[i]
+		}
+		t.alts = append(t.alts, gAlt{group: group, first: f, n: len(a.parts), need: a.need})
 	}
 	if minOcc == 0 {
 		t.alts = append(t.alts, gAlt{group: group, first: len(t.parts)})
@@ -2021,18 +2142,27 @@ func (pc *profileCompiler) nestedChoice(doc *schemaDoc, ch *xnode, t *gType, gro
 }
 
 // wildcard compiles a sequence made of a single xs:any. Only the namespace
-// constraint ##other is supported, and the content of the element is not
-// checked: processContents lax is compiled as skip, and so is strict when
-// the compiler has strictAsSkip.
+// constraints ##other and ##any are supported, and the content of the
+// element is not checked: processContents lax is compiled as skip, and so
+// is strict when the compiler has strictAsSkip. A wildcard ##any (the
+// CustomContent of the Estonian e-invoice) must be skip.
 func (pc *profileCompiler) wildcard(doc *schemaDoc, n *xnode, t *gType) error {
 	if err := n.checkAttrs("namespace", "processContents", "minOccurs", "maxOccurs"); err != nil {
 		return err
 	}
-	if ns := n.attr("namespace"); ns != "##other" {
-		return fmt.Errorf("xs:any namespace=%q is not supported (only ##other)", ns)
-	}
-	if doc.tns == "" {
-		return errors.New("xs:any namespace=\"##other\" in a schema without target namespace is not supported")
+	anyNS := false
+	switch ns := n.attr("namespace"); ns {
+	case "##other":
+		if doc.tns == "" {
+			return errors.New("xs:any namespace=\"##other\" in a schema without target namespace is not supported")
+		}
+	case "", "##any":
+		if n.attr("processContents") != "skip" {
+			return errors.New("xs:any namespace=\"##any\" is supported only with processContents=\"skip\"")
+		}
+		anyNS = true
+	default:
+		return fmt.Errorf("xs:any namespace=%q is not supported (only ##other and ##any)", ns)
 	}
 	switch p := n.attr("processContents"); {
 	case p == "lax", p == "skip":
@@ -2051,6 +2181,10 @@ func (pc *profileCompiler) wildcard(doc *schemaDoc, n *xnode, t *gType) error {
 	}
 	t.content = contentAny
 	t.min, t.max = min, max
+	if anyNS {
+		t.anyNS = true
+		return nil
+	}
 	t.other = doc.tns
 	pc.addNamespace(doc.tns)
 	return nil
@@ -2354,7 +2488,7 @@ func (pc *profileCompiler) simpleType(doc *schemaDoc, n *xnode, name string) (gS
 				g.pattern = append([]string(nil), g.pattern...)
 				f = &g
 			}
-			var enum []string
+			var enum, pattern []string
 			for _, fc := range c.Children {
 				v := fc.attr("value")
 				switch {
@@ -2372,7 +2506,7 @@ func (pc *profileCompiler) simpleType(doc *schemaDoc, n *xnode, name string) (gS
 					if _, err := regexp.Compile("^(?:" + re + ")$"); err != nil {
 						return gSimple{}, fmt.Errorf("%s: pattern %q: %w", name, v, err)
 					}
-					f.pattern = append(f.pattern, re)
+					pattern = append(pattern, re)
 				case fc.is("minInclusive"), fc.is("maxInclusive"):
 					if err := checkBound(bs.kind, v); err != nil {
 						return gSimple{}, fmt.Errorf("%s: %s %q: %w", name, fc.XMLName.Local, v, err)
@@ -2414,6 +2548,16 @@ func (pc *profileCompiler) simpleType(doc *schemaDoc, n *xnode, name string) (gS
 			}
 			if len(enum) > 0 {
 				f.enum = enum
+			}
+			// The patterns of one restriction are alternatives (XML Schema
+			// part 2, 4.3.4.3): a value matches one of them. Those of the
+			// successive restrictions all apply.
+			switch len(pattern) {
+			case 0:
+			case 1:
+				f.pattern = append(f.pattern, pattern[0])
+			default:
+				f.pattern = append(f.pattern, "(?:"+strings.Join(pattern, ")|(?:")+")")
 			}
 			return gSimple{name: name, kind: bs.kind, facets: f}, nil
 		default:
@@ -2617,6 +2761,9 @@ func (c *compiler) emit(version string, info *setInfo) ([]byte, error) {
 		}
 		if t.content == contentAny {
 			fmt.Fprintf(&b, ", min: %d, max: %s, other: %d", t.min, maxOccurs(t.max), nsIndex[t.other])
+			if t.anyNS {
+				b.WriteString(", anyNS: true")
+			}
 		}
 		if t.content == contentSimple {
 			fmt.Fprintf(&b, ", simple: %s", t.simple.kind)

@@ -3,7 +3,8 @@
 // OASIS UBL 2.1 schema of its document (Invoice or CreditNote), a FatturaPA
 // document against the FatturaPA 1.2 schema, a Facturae document against
 // the Facturae schema of its version, an ebInterface document against the
-// ebInterface schema of its version, a status of the life cycle of a
+// ebInterface schema of its version, an Estonian e-invoice (e-arve) against
+// the schema 1.2.EN of ITL, a status of the life cycle of a
 // French invoice (CDAR message) against the CDAR D22B schema, and a report
 // of the French e-reporting (flux 10) against its schema. It checks the allowed
 // elements, their order, cardinalities, attributes, namespaces and simple
@@ -58,6 +59,11 @@
 //     are qualified, with the namespace of the document. Its XML signature
 //     (ds:Signature) and its extension elements (namespace ext) are not
 //     checked, nor is the content of the Custom elements of 5.0 and later.
+//   - earve_tables_gen.go holds the schema of the Estonian e-invoice
+//     (e-arve), version 1.2.EN of ITL, against which CheckEArve checks a
+//     file (root E_Invoice, in no namespace). The content of the extension
+//     records (CustomContent, a wildcard of any namespace, skip), where the
+//     blocks of the EN extension go, is not checked.
 //   - cdar_tables_gen.go holds the UN/CEFACT Cross Domain Acknowledgement
 //     and Response D22B schema of the FNFE-MPE France_RFE package 1.4.0.04
 //     (CDAR/1xsd-CDAR_D22B_uncoupled), against which CheckCDAR checks a
@@ -118,8 +124,8 @@ const (
 // Catalog lists the rules implemented by this package.
 var Catalog = []rules.RuleInfo{
 	{ID: RuleProfile, Severity: rules.Warning, Description: "The profile (BT-24) is unknown: the structure is checked against the EXTENDED schema, the most permissive."},
-	{ID: RuleRoot, Severity: rules.Error, Description: "The root element shall be rsm:CrossIndustryInvoice (CII), Invoice or CreditNote (UBL 2.1), p:FatturaElettronica (FatturaPA), Facturae in the namespace of Facturae 3.2, 3.2.1 or 3.2.2, Invoice in the namespace of ebInterface 4.3, 5.0, 6.0 or 6.1, rsm:CrossDomainAcknowledgementAndResponse (CDAR), or Report in no namespace (French e-reporting)."},
-	{ID: RuleNamespace, Severity: rules.Error, Description: "Each element shall be in the namespace defined by the schema (rsm, ram, udt or qdt in CII and CDAR; cac, cbc or ext in UBL, hrextac in the Croatian extension; none below the root in FatturaPA and Facturae, the namespace of the version in ebInterface, none at all in an e-reporting report)."},
+	{ID: RuleRoot, Severity: rules.Error, Description: "The root element shall be rsm:CrossIndustryInvoice (CII), Invoice or CreditNote (UBL 2.1), p:FatturaElettronica (FatturaPA), Facturae in the namespace of Facturae 3.2, 3.2.1 or 3.2.2, Invoice in the namespace of ebInterface 4.3, 5.0, 6.0 or 6.1, E_Invoice in no namespace (Estonian e-invoice), rsm:CrossDomainAcknowledgementAndResponse (CDAR), or Report in no namespace (French e-reporting)."},
+	{ID: RuleNamespace, Severity: rules.Error, Description: "Each element shall be in the namespace defined by the schema (rsm, ram, udt or qdt in CII and CDAR; cac, cbc or ext in UBL, hrextac in the Croatian extension; none below the root in FatturaPA and Facturae, the namespace of the version in ebInterface, none at all in an e-arve file or an e-reporting report)."},
 	{ID: RuleUnexpected, Severity: rules.Error, Description: "Each element shall be allowed in its parent by the schema (for CII, the schema of the profile; the CII D16B schema for XRECHNUNG, and for EN 16931 outside a Factur-X PDF)."},
 	{ID: RuleOrder, Severity: rules.Error, Description: "Child elements shall appear in the order defined by the schema."},
 	{ID: RuleMissing, Severity: rules.Error, Description: "Elements required by the schema (minOccurs > 0) shall be present."},
@@ -179,6 +185,7 @@ type ctype struct {
 	min, max   uint8 // occurrences of the choice, or of the wildcard
 	simple     simpleKind
 	other      uint8  // wildcard: index in namespaces of the namespace excluded by ##other
+	anyNS      bool   // wildcard: every namespace is admitted (##any), other is unused
 	facets     uint16 // index in facetTable, 0 = none
 	simpleName string // name of the simple type, for messages
 	first, n   uint16 // particles[first : first+n]
@@ -602,12 +609,13 @@ func (v *validator) element(n *xmltree.Node, t *ctype) {
 // wildcard validates the children of n against the wildcard of t
 // (xs:any namespace="##other"): elements in a namespace, other than the one
 // t excludes, whose content is checked only when the tables hold the
-// schema of their namespace (see extension).
+// schema of their namespace (see extension). A wildcard ##any admits the
+// elements of every namespace, and of none.
 func (v *validator) wildcard(n *xmltree.Node, t *ctype) {
 	other := v.t.namespaces[t.other]
 	matched := 0
 	for _, ch := range n.Children {
-		if ch.Space == other || ch.Space == "" {
+		if !t.anyNS && (ch.Space == other || ch.Space == "") {
 			v.fail(RuleUnexpected, ch, "%s is not allowed in %s; expected here: an element in a namespace other than %q", display(ch), display(n), other)
 			continue
 		}
@@ -622,6 +630,10 @@ func (v *validator) wildcard(n *xmltree.Node, t *ctype) {
 		v.extension(n, ch)
 	}
 	if matched < int(t.min) && matched == len(n.Children) {
+		if t.anyNS {
+			v.fail(RuleMissing, n, "an element is missing in %s", display(n))
+			return
+		}
 		v.fail(RuleMissing, n, "an element in a namespace other than %q is missing in %s", other, display(n))
 	}
 }
@@ -719,6 +731,10 @@ func (v *validator) sequence(n *xmltree.Node, t *ctype) {
 
 // alternatives checks the choices of sequences flattened into the sequence
 // ps of n: exactly one alternative of each group is present, complete.
+// Alternatives may share particles (one is a run of another, as in the
+// PaymentInfo of the Estonian e-invoice): a group is valid when one of its
+// alternatives holds every element of the group that n has and all the
+// elements it requires.
 func (v *validator) alternatives(n *xmltree.Node, ps []particle, alts []alternative) {
 	for i := 0; i < len(alts); {
 		j := i
@@ -726,6 +742,10 @@ func (v *validator) alternatives(n *xmltree.Node, ps []particle, alts []alternat
 			j++
 		}
 		group := alts[i:j]
+		if complete(n.Children, ps, group) {
+			i = j
+			continue
+		}
 		var names []string
 		chosen := -1
 		optional := false
@@ -762,6 +782,51 @@ func (v *validator) alternatives(n *xmltree.Node, ps []particle, alts []alternat
 		}
 		i = j
 	}
+}
+
+// complete reports whether one alternative of group holds every child of
+// kids named like a particle of the group, has at least one of them, and
+// has all the particles it requires. When the alternatives do not share
+// particles, this is the case exactly when alternatives finds nothing to
+// report about a present group.
+func complete(kids []*xmltree.Node, ps []particle, group []alternative) bool {
+	for k := range group {
+		a := &group[k]
+		if a.n == 0 {
+			continue
+		}
+		own := ps[a.first : a.first+a.n]
+		ok, some := true, false
+		for _, kid := range kids {
+			if find(own, kid.Name) >= 0 {
+				some = true
+				continue
+			}
+			for l := range group {
+				b := &group[l]
+				if find(ps[b.first:b.first+b.n], kid.Name) >= 0 {
+					ok = false
+					break
+				}
+			}
+			if !ok {
+				break
+			}
+		}
+		if !ok || !some {
+			continue
+		}
+		for p := 0; p < int(a.n); p++ {
+			if a.need&(1<<p) != 0 && !hasChild(kids, own[p].name) {
+				ok = false
+				break
+			}
+		}
+		if ok {
+			return true
+		}
+	}
+	return false
 }
 
 // firstChild returns the first of kids named like one of ps, or nil.

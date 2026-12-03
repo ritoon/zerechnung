@@ -641,6 +641,45 @@ func TestEbInterface(t *testing.T) {
 	}
 }
 
+// TestEArve reads an Estonian e-invoice with json, and checks it with
+// validate: the schema passes, EA-02 says that the EN 16931 rules are not
+// checked, and an unreadable value is reported.
+func TestEArve(t *testing.T) {
+	const name = "../../earve/testdata/invoice.xml"
+	var out bytes.Buffer
+	if err := jsonCmd([]string{name}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var inv struct {
+		Number  string
+		Estonia struct{ FileID string }
+		Seller  struct {
+			Estonia struct{ CountryName string }
+		}
+	}
+	if err := json.Unmarshal(out.Bytes(), &inv); err != nil || inv.Number != "2026-0042" || inv.Estonia.FileID != "ARVE-2026-0042" ||
+		inv.Seller.Estonia.CountryName != "Eesti" {
+		t.Errorf("json %s: %+v, %v", name, inv, err)
+	}
+
+	code, got := runValidate(t, name)
+	if code != 0 || len(got) != 1 || !got["EA-02"] {
+		t.Errorf("validate %s: code %d, findings %v", name, code, got)
+	}
+	out.Reset()
+	if code, err := validateCmd([]string{name}, &out); err != nil || code != 0 || !strings.HasPrefix(out.String(), "Format: e-arve 1.2.EN\n") {
+		t.Errorf("validate %s: code %d, %v\n%s", name, code, err, out.String())
+	}
+	bad := mutated(t, name, "<Payable>YES</Payable>", "<Payable>JAH</Payable>")
+	if code, got := runValidate(t, bad); code != 1 || !got["XSD-TYPE"] || !got["EA-02"] {
+		t.Errorf("validate of an invalid indicator: code %d, findings %v", code, got)
+	}
+	bad = mutated(t, name, "<DueDate>2026-12-14</DueDate>", "<DueDate>14.12.2026</DueDate>")
+	if code, got := runValidate(t, bad); code != 1 || !got["EA-01"] {
+		t.Errorf("validate of an unreadable date: code %d, findings %v", code, got)
+	}
+}
+
 // TestEReporting reads an e-reporting report with json, and checks it with
 // validate: the schema of the flux 10 and the rules of the PPF pass, and an
 // unreadable date is reported, with the rule of the PPF on its format.

@@ -8,7 +8,7 @@
     {"code": "CY", "eu": true, "b2g": "reception 2019", "b2b": "none", "cover": [["EN 16931", "yes"], ["Peppol BIS 3.0", "yes"]]},
     {"code": "CZ", "eu": true, "b2g": "reception 2019", "b2b": "none", "cover": [["EN 16931", "yes"], ["ISDOC", "no"]]},
     {"code": "DK", "eu": true, "b2g": "since 2005", "b2b": "voluntary", "cover": [["Peppol BIS 3.0", "yes"], ["OIOUBL 2.1", "partial"]]},
-    {"code": "EE", "eu": true, "b2g": "since 2019", "b2b": "request 2025", "cover": [["EN 16931", "yes"]]},
+    {"code": "EE", "eu": true, "b2g": "since 2019", "b2b": "request 2025", "cover": [["EN 16931", "yes"], ["e-arve", "yes"]]},
     {"code": "FI", "eu": true, "b2g": "since 2019", "b2b": "request 2020", "cover": [["Peppol BIS 3.0", "yes"], ["Finvoice", "no"], ["TEAPPSXML", "no"]]},
     {"code": "FR", "eu": true, "b2g": "since 2017", "b2b": "since 2026", "cover": [["Factur-X", "yes"], ["UBL", "yes"], ["CII", "yes"], ["E-reporting", "partial"]]},
     {"code": "DE", "eu": true, "b2g": "since 2020", "b2b": "from 2027", "cover": [["XRechnung 3.0.2", "yes"], ["ZUGFeRD", "yes"], ["XRechnung 4.0", "no"]]},

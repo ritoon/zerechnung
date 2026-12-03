@@ -422,7 +422,7 @@ func SplitItalianName(name string) (given, family string, ok bool) {
 
 // NationalData lists the data of the national blocks (Italy, Party.Italy,
 // Line.Italy…, Spain, Party.Spain…, Croatia, Line.Croatia…, Austria,
-// Party.Austria…, Denmark, Line.Denmark…) as "EXT <value>.<Field>" terms
+// Party.Austria…, Denmark, Line.Denmark…, Estonia, Party.Estonia…) as "EXT <value>.<Field>" terms
 // relative to the invoice ("EXT Italy.Withholdings", "EXT
 // Lines[0].Italy.Discounts", "EXT Spain.Withholdings", "EXT
 // Croatia.IssueTime", "EXT Austria.Discounts", "EXT
@@ -470,7 +470,7 @@ func (inv *Invoice) NationalData() []string {
 			add("AllowancesCharges["+strconv.Itoa(i)+"].Italy", it)
 		}
 	}
-	return inv.nationalDenmark(inv.nationalAustria(inv.nationalCroatia(inv.nationalSpain(out))))
+	return inv.nationalEstonia(inv.nationalDenmark(inv.nationalAustria(inv.nationalCroatia(inv.nationalSpain(out)))))
 }
 
 // appendSet appends prefix followed by the name of each field of the struct
