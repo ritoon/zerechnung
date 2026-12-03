@@ -940,11 +940,11 @@ func generateOnlineSzamla(src string) ([]byte, error) {
 			data, err = download(f.url)
 		}
 		if err != nil {
-			return nil, fmt.Errorf("Online Számla: %w", err)
+			return nil, fmt.Errorf("onlineszamla: %w", err)
 		}
 		h := sha256.Sum256(data)
 		if got := hex.EncodeToString(h[:]); got != f.sum {
-			return nil, fmt.Errorf("Online Számla: %s: SHA-256 %s, want %s", f.name, got, f.sum)
+			return nil, fmt.Errorf("onlineszamla: %s: SHA-256 %s, want %s", f.name, got, f.sum)
 		}
 		files[f.name] = &fstest.MapFile{Data: data}
 	}
@@ -962,7 +962,7 @@ func compileOnlineSzamla(fsys fs.FS) ([]byte, error) {
 	}
 	main := onlineSzamlaFiles[0]
 	if err := c.compileSingle(fsys, []rootDoc{{main.name, main.ns, onlineSzamlaRoot}}, nil); err != nil {
-		return nil, fmt.Errorf("Online Számla: %w", err)
+		return nil, fmt.Errorf("onlineszamla: %w", err)
 	}
 	return c.emit(onlineSzamlaVersion, &setInfo{
 		prefix:  "onlineSzamla",
