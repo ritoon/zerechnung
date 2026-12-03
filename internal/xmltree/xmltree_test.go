@@ -48,6 +48,32 @@ func TestParse(t *testing.T) {
 	}
 }
 
+// TestAttrSpace checks the namespace of the prefixed attributes, declared
+// before or after them on the element or on an ancestor: the qualified
+// attributes of ebInterface 4.3.
+func TestAttrSpace(t *testing.T) {
+	doc := `<eb:Invoice eb:GeneratingSystem="x" plain="y" xmlns:eb="urn:a" xsi:type="t" un:a="z">` +
+		`<Child eb:Unit="h" xmlns:eb="urn:b" xml:lang="de"/></eb:Invoice>`
+	root, err := Parse([]byte(doc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []Attr{{Name: "GeneratingSystem", Prefix: "eb", Value: "x", Space: "urn:a"}, {Name: "plain", Value: "y"},
+		{Name: "type", Prefix: "xsi", Value: "t"}, {Name: "a", Prefix: "un", Value: "z"}}
+	if len(root.Attrs) != len(want) {
+		t.Fatalf("attributes %+v", root.Attrs)
+	}
+	for i, a := range root.Attrs {
+		if a != want[i] {
+			t.Errorf("attribute %d = %+v, want %+v", i, a, want[i])
+		}
+	}
+	c := root.Children[0]
+	if len(c.Attrs) != 2 || c.Attrs[0].Space != "urn:b" || c.Attrs[1].Space != "http://www.w3.org/XML/1998/namespace" {
+		t.Errorf("child attributes %+v", c.Attrs)
+	}
+}
+
 func TestParseErrors(t *testing.T) {
 	for _, doc := range []string{
 		"", "<a>", "<a></b>", "<a/><b/>", "<x:a/>", "text<a/>",

@@ -562,6 +562,45 @@ func TestFacturae(t *testing.T) {
 	}
 }
 
+// TestEbInterface reads an ebInterface invoice with json, and checks it with
+// validate: the schema of its version passes, EB-02 says that the EN 16931
+// rules are not checked, and an unreadable value is reported.
+func TestEbInterface(t *testing.T) {
+	const name = "../../ebinterface/testdata/invoice.xml"
+	var out bytes.Buffer
+	if err := jsonCmd([]string{name}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var inv struct {
+		Number  string
+		Austria struct{ GeneratingSystem string }
+		Buyer   struct {
+			Austria struct{ AccountingArea string }
+		}
+	}
+	if err := json.Unmarshal(out.Bytes(), &inv); err != nil || inv.Number != "2026-0118" || inv.Austria.GeneratingSystem != "Handgeschrieben" ||
+		inv.Buyer.Austria.AccountingArea != "Hochbau" {
+		t.Errorf("json %s: %+v, %v", name, inv, err)
+	}
+
+	code, got := runValidate(t, name)
+	if code != 0 || len(got) != 1 || !got["EB-02"] {
+		t.Errorf("validate %s: code %d, findings %v", name, code, got)
+	}
+	out.Reset()
+	if code, err := validateCmd([]string{name}, &out); err != nil || code != 0 || !strings.HasPrefix(out.String(), "Format: ebInterface 6.1\n") {
+		t.Errorf("validate %s: code %d, %v\n%s", name, code, err, out.String())
+	}
+	bad := mutated(t, name, `DocumentType="Invoice"`, `DocumentType="Rechnung"`)
+	if code, got := runValidate(t, bad); code != 1 || !got["XSD-TYPE"] || !got["EB-02"] {
+		t.Errorf("validate of an invalid document type: code %d, findings %v", code, got)
+	}
+	bad = mutated(t, name, "<DueDate>2026-12-05</DueDate>", "<DueDate>05.12.2026</DueDate>")
+	if code, got := runValidate(t, bad); code != 1 || !got["EB-01"] {
+		t.Errorf("validate of an unreadable date: code %d, findings %v", code, got)
+	}
+}
+
 // TestEReporting reads an e-reporting report with json, and checks it with
 // validate: the schema of the flux 10 and the rules of the PPF pass, and an
 // unreadable date is reported, with the rule of the PPF on its format.

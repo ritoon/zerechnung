@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/ritoon/zerechnung/cii"
+	"github.com/ritoon/zerechnung/ebinterface"
 	"github.com/ritoon/zerechnung/facturae"
 	"github.com/ritoon/zerechnung/fatturapa"
 	"github.com/ritoon/zerechnung/internal/xmltree"
@@ -24,7 +25,7 @@ import (
 // and documents that are not invoices.
 func parseDocuments(t *testing.T) map[string][]byte {
 	docs := map[string][]byte{}
-	for _, pattern := range []string{"../testdata/*.xml", "../facturae/testdata/*.xml", "../fatturapa/testdata/*.xml", "../internal/rules/*/testdata/*.xml"} {
+	for _, pattern := range []string{"../testdata/*.xml", "../facturae/testdata/*.xml", "../fatturapa/testdata/*.xml", "../ebinterface/testdata/*.xml", "../internal/rules/*/testdata/*.xml"} {
 		names, err := filepath.Glob(pattern)
 		if err != nil {
 			t.Fatal(err)
@@ -76,6 +77,8 @@ func parseSeparately(data []byte) (inv *invoice.Invoice, err error, ok bool) {
 		inv, err = fatturapa.Parse(data)
 	case facturae.IsFacturae(root):
 		inv, err = facturae.Parse(data)
+	case ebinterface.IsEbInterface(root):
+		inv, err = ebinterface.Parse(data)
 	default:
 		return nil, nil, false
 	}

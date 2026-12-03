@@ -199,6 +199,13 @@ func (p *parser) startTag() error {
 		}
 	}
 	p.pos = i
+	// The namespace of a prefixed attribute, once the declarations of the
+	// element are all known.
+	for k := range p.attrs {
+		if a := &p.attrs[k]; a.Prefix != "" {
+			a.Space = p.lookup(a.Prefix)
+		}
+	}
 
 	n := p.newNode()
 	n.Name, n.Prefix, n.Line = local, prefix, p.lineAt(lt)
