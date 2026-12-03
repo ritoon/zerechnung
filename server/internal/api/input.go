@@ -156,6 +156,12 @@ type Validation struct {
 	Rules []string `json:"rules"`
 	// Profile validates against this profile instead of BT-24.
 	Profile string `json:"profile"`
+	// Platform validates as an approved platform (plateforme agréée) of
+	// the French reform does before it rejects an invoice with a status
+	// 213: the French rules whatever Rules and Auto, the profiles MINIMUM
+	// and BASIC refused, the checks PDF-11, PDF-17, PDF-26 and PDF-27 of a
+	// PDF as errors.
+	Platform bool `json:"platform"`
 	// RejectBasicWL reports BASIC WL as an error under the French rules.
 	RejectBasicWL bool `json:"reject_basicwl"`
 	// ServiceCodeRequired and EngagementRequired describe the public
@@ -165,8 +171,8 @@ type Validation struct {
 }
 
 // validationFromQuery reads the validation options of the query string:
-// rules=fr,de, auto, profile, reject_basicwl, service_code_required,
-// engagement_required.
+// rules=fr,de, auto, profile, platform, reject_basicwl,
+// service_code_required, engagement_required.
 func validationFromQuery(q url.Values) (*Validation, error) {
 	v := &Validation{Profile: q.Get("profile")}
 	for _, r := range q["rules"] {
@@ -177,7 +183,7 @@ func validationFromQuery(q url.Values) (*Validation, error) {
 		}
 	}
 	for name, dst := range map[string]*bool{
-		"auto": &v.Auto, "reject_basicwl": &v.RejectBasicWL,
+		"auto": &v.Auto, "platform": &v.Platform, "reject_basicwl": &v.RejectBasicWL,
 		"service_code_required": &v.ServiceCodeRequired, "engagement_required": &v.EngagementRequired,
 	} {
 		if s := q.Get(name); s != "" {
@@ -202,6 +208,7 @@ func (v *Validation) options() (*validate.Options, error) {
 	}
 	o := &validate.Options{
 		Auto:          v.Auto,
+		Platform:      v.Platform,
 		RejectBasicWL: v.RejectBasicWL,
 		PublicBuyer:   validate.PublicBuyer{ServiceCodeRequired: v.ServiceCodeRequired, EngagementRequired: v.EngagementRequired},
 	}
