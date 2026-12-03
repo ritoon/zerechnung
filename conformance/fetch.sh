@@ -238,6 +238,26 @@ fetch_file "$DEST/oioubl/OIOUBL_Schematron_2026-05-01_v1.17.2.ec0bcd89.zip" \
 	"$ERST/OIOUBL_Schematron_2026-05-01_v1.17.2.ec0bcd89.zip" \
 	d8b84ac521abacebde7d15f799f2fcb6dfce01f98ca706fe3c09b7c13c5d4bff
 
+# TicketBAI, schemas 1.2.2 of the provincial councils of the Basque Country
+# (FX_TBAI, the directory), which the tests of package ticketbai read: the
+# archive of the schemas and examples of Gipuzkoa (files of an invoice, of
+# the next one and of a cancellation), the archive of the examples of Álava
+# (signed files of an invoice, a corrective invoice and a cancellation, under
+# the policy of January 2022) and that of its schemas. Not copied into the
+# repository as their terms of use are not stated. The schemas of Bizkaia,
+# the same, are on batuz.eus, which refuses automated downloads.
+GIPUZKOA=https://www.gipuzkoa.eus/documents/2456431/13761107
+ARABA=https://web.araba.eus/documents/1247685/1249204
+fetch_file "$DEST/ticketbai/gipuzkoa-esquemas-1_2_2.zip" \
+	"$GIPUZKOA/TicketBAI%20-%20Alta%20eta%20Baliogabetze%20eskemak%20-%20Esquemas%20Alta%20y%20Anulacion%20-%201_2_2.zip/e63f6d26-aca8-8fce-c71c-d47e9c664dc2" \
+	2c331c7b37cb4805eee7e8044996463f7ccbe8e2429e9d32c0b97660520c7c31
+fetch_file "$DEST/ticketbai/araba-ejemplos.zip" \
+	"$ARABA/Ejemplos+xmls+-+politicaNueva.zip/5cf5c02f-fb43-4a20-1d65-349f983b9b6c" \
+	7bf557debf37805c5e70a56f35baef8b639779354de41f8b9376dfd8971a2b0a
+fetch_file "$DEST/ticketbai/araba-esquemas-1_2_2.zip" \
+	"$ARABA/Version+1.2.2.zip/76fbe33b-aab5-26a9-d14c-37931c8ae67b" \
+	2f0a9600e809b849fed3c2aaf91673f772e3bece5087ed56a8cff1d3b309f3c9
+
 # Reference XML of the valid PDFs of the corpus (FX_CORPUS_XML), extracted by
 # pdfdetach: the attachment named factur-x.xml, xrechnung.xml or
 # zugferd-invoice.xml (any case), else the only XML attachment. Each file has
@@ -289,5 +309,6 @@ vars=(
 	"FX_HR_SCH=$DEST/cius-hr/hr-ubl-schematron.zip"
 	"FX_HR_XSD=$DEST/cius-hr/ubl21-eracun.zip"
 	"FX_DK=$DEST/oioubl/OIOUBL_Schematron_2026-05-01_v1.17.2.ec0bcd89.zip"
+	"FX_TBAI=$DEST/ticketbai"
 )
 export_vars "${vars[@]}"

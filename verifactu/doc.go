@@ -61,8 +61,9 @@
 // article 14 of the Orden), nor keep the register of events (registro de
 // eventos). It does not fill a record from an invoice.Invoice, nor apply the
 // business rules and error codes of the validations of the AEAT, nor check
-// the control character of the NIF. The Basque TicketBAI and the SII are out
-// of the package. Package ubl reads and writes the UBL invoices of the public
-// solution of the AEAT, whose QR code (invoice.Spain.QR, BT-ES-25) is the URL
-// that QR builds and ParseQR checks.
+// the control character of the NIF. The Basque TicketBAI is package
+// ticketbai; the SII is out of the package. Package ubl reads and writes
+// the UBL invoices of the public solution of the AEAT, whose QR code
+// (invoice.Spain.QR, BT-ES-25) is the URL that QR builds and ParseQR
+// checks.
 package verifactu

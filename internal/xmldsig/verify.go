@@ -340,14 +340,26 @@ func (v *verifier) reference(ref *node) error {
 
 	// Transforms: the enveloped-signature transform (or one of its XPath
 	// forms) for the reference to the document, then at most one
-	// canonicalization, the last transform.
+	// canonicalization, the last transform. The XPath forms may also follow
+	// an inclusive canonicalization without comments when the signatures are
+	// already excluded, as the signing tool of the TicketBAI files of
+	// Gipuzkoa writes them: the filter then applies to the canonical form
+	// parsed again, from which it removes nothing, and the implicit Canonical
+	// XML 1.0 gives the same octets back.
 	m := c14nMethod{} // Canonical XML 1.0, applied when no other is given
-	enveloped := false
+	enveloped, canonicalized := false, false
 	for i, t := range transforms {
 		if !t.is(NSDS, "Transform") {
 			return invalidf("unexpected element %s in ds:Transforms", t.local)
 		}
 		tURI, _ := t.attrValue("Algorithm")
+		if canonicalized {
+			filter := tURI == TransformXPath && isNotSignatureXPath(t) || tURI == TransformXPath2 && isSubtractSignatures(t)
+			if !filter || !enveloped || m.exclusive || m.comments {
+				return invalidf("a canonicalization must be the last transform, or be followed by a filter of the signatures already excluded")
+			}
+			continue
+		}
 		switch tURI {
 		case TransformEnveloped:
 			enveloped = true
@@ -369,10 +381,10 @@ func (v *verifier) reference(ref *node) error {
 			if err != nil {
 				return invalidf("unsupported transform %q", tURI)
 			}
-			if i != len(transforms)-1 {
-				return invalidf("a canonicalization must be the last transform")
+			if i != len(transforms)-1 && (!enveloped || cm.exclusive || cm.comments) {
+				return invalidf("a canonicalization must be the last transform, or be followed by a filter of the signatures already excluded")
 			}
-			m = cm
+			m, canonicalized = cm, true
 		}
 	}
 	if uri == "" {

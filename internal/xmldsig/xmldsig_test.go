@@ -469,6 +469,7 @@ func TestTransforms(t *testing.T) {
 	signed := signDoc(t, fattura, &SignOptions{Signer: key, Chain: chain, SigningTime: sigtest.Epoch})
 	enveloped := `<ds:Transform Algorithm="` + TransformEnveloped + `"/>`
 	c14n10 := `<ds:Transform Algorithm="` + C14N10 + `"/>`
+	xpathNotSig := `<ds:Transform Algorithm="` + TransformXPath + `"><ds:XPath>not(ancestor-or-self::ds:Signature)</ds:XPath></ds:Transform>`
 	for _, c := range []struct {
 		name, from, to string
 		ok             bool
@@ -484,6 +485,16 @@ func TestTransforms(t *testing.T) {
 		{"XPath Filter 2.0, other element", enveloped, `<ds:Transform Algorithm="` + TransformXPath2 + `"><f:XPath xmlns:f="` + TransformXPath2 + `" Filter="subtract">/descendant::ds:Object</f:XPath></ds:Transform>`, false},
 		{"no enveloped-signature transform", enveloped, ``, false},
 		{"canonicalization before the enveloped transform", enveloped + c14n10, c14n10 + enveloped, false},
+		// The signatures of the TicketBAI files of Gipuzkoa filter the
+		// signatures again after the canonicalization.
+		{"XPath after the canonicalization", enveloped + c14n10, enveloped + c14n10 + xpathNotSig, true},
+		{"XPath Filter 2.0 after the canonicalization", enveloped + c14n10, enveloped + c14n10 + `<ds:Transform Algorithm="` + TransformXPath2 + `"><f:XPath xmlns:f="` + TransformXPath2 + `" Filter="subtract">/descendant::ds:Signature</f:XPath></ds:Transform>`, true},
+		{"XPath after the canonicalization, no enveloped transform", enveloped + c14n10, c14n10 + xpathNotSig, false},
+		{"XPath after an exclusive canonicalization", enveloped + c14n10, enveloped + `<ds:Transform Algorithm="` + ExcC14N + `"/>` + xpathNotSig, false},
+		{"XPath after a canonicalization with comments", enveloped + c14n10, enveloped + `<ds:Transform Algorithm="` + C14N10WithComments + `"/>` + xpathNotSig, false},
+		{"other XPath after the canonicalization", enveloped + c14n10, enveloped + c14n10 + `<ds:Transform Algorithm="` + TransformXPath + `"><ds:XPath>true()</ds:XPath></ds:Transform>`, false},
+		{"enveloped transform after the canonicalization", enveloped + c14n10, enveloped + c14n10 + enveloped, false},
+		{"two canonicalizations", enveloped + c14n10, enveloped + c14n10 + c14n10, false},
 		{"exclusive canonicalization", enveloped + c14n10, enveloped + `<ds:Transform Algorithm="` + ExcC14N + `"><ec:InclusiveNamespaces xmlns:ec="` + ExcC14N + `" PrefixList="p"/></ds:Transform>`, true},
 		{"Canonical XML 1.1", enveloped + c14n10, enveloped + `<ds:Transform Algorithm="` + C14N11 + `"/>`, true},
 		{"unknown transform", enveloped, `<ds:Transform Algorithm="http://www.w3.org/TR/1999/REC-xslt-19991116"/>`, false},
