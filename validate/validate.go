@@ -142,6 +142,14 @@
 // France rule set, source SourceFlux10. A report is not an invoice: the
 // rules of the invoices do not apply. See package internal/rules/flux10.
 //
+// With Options.Platform, an invoice is validated as an approved platform of
+// the French reform validates the invoices of the flux 2: the French rules
+// apply whatever the rule sets, in the order of the explanatory note of the
+// FNFE-MPE (schema, rules of EN 16931 and of the profile, rules BR-FR,
+// Chorus Pro), with the profiles of the FNFE-MPE package alone. The errors
+// of the report are the reasons of the status 213 Rejetée that cdar.Rejected
+// builds.
+//
 // Validation never stops at the first problem: every finding is collected in
 // a Report. A document that is not well-formed XML, or neither a CII, a
 // ZUGFeRD 1.0, a UBL, a FatturaPA nor a Facturae invoice, a CDAR status nor
@@ -288,6 +296,33 @@ type Options struct {
 	// date has been published: set it to refuse BASIC WL already, or once
 	// the profile is no longer admitted.
 	RejectBasicWL bool
+	// Platform validates as an approved platform (plateforme agréée) of the
+	// French reform does before it accepts an invoice of the flux 2 or
+	// rejects it with a status 213 Rejetée (see cdar.Rejected), in the
+	// order of the explanatory note of the FNFE-MPE (v1.4.0): the schema of
+	// the syntax or profile, then the rules of EN 16931 and of the profile
+	// (the schematron EXTENDED-CTC-FR of the FNFE-MPE for an EXTENDED-CTC-FR
+	// invoice, that of Factur-X for a BASIC WL, EN 16931 or EXTENDED one),
+	// then the French rules BR-FR, then the Chorus Pro checks when
+	// ChorusPro is selected; the report lists the findings in that order.
+	//
+	// The French rules then apply whatever Rules and Auto, in their
+	// standard version, whose assertions are all fatal, and the profiles
+	// are those of the FNFE-MPE package: MINIMUM and BASIC are errors
+	// (FR-PROFILE-01, FR-PROFILE-02), BASIC WL according to RejectBasicWL.
+	// zerechnung.Check also reports as errors the checks of the PDF
+	// container on what the Factur-X specification requires of the invoice
+	// attachment and its XMP description (PDF-11, PDF-17, PDF-26, PDF-27).
+	// The statuses of the life cycle (CDAR) and the e-reporting reports get
+	// the rules of the FNFE-MPE and of the PPF whatever the options, in
+	// their standard version: Platform changes nothing for them.
+	//
+	// What needs a state or the network is left to the platform: the
+	// duplicates (same number, seller and year, reasons DOUBLON and
+	// REJ_UNI), the directory and the routing (DEST_INC, REJ_ADR and the
+	// status 221 Erreur de routage), the transmission of the invoice and of
+	// its statuses to the PPF, and the archiving.
+	Platform bool
 	// Hybrid tells that the XML is the invoice of a Factur-X or ZUGFeRD PDF.
 	// An EN 16931 invoice is then checked against the Factur-X 1.09.2
 	// schematron and schema of the EN 16931 profile instead of the CEN rules
@@ -484,7 +519,7 @@ func Tree(root *xmltree.Node, opts *Options) *Report {
 	}
 	run(France, SourceFR, func(c *rules.Checker) {
 		fr.Check(c)
-		fr.CheckProfile(c, opts.RejectBasicWL)
+		fr.CheckProfile(c, fr.ProfileSettings{RejectBasicWL: opts.RejectBasicWL, RejectBasic: opts.Platform})
 	})
 	run(Germany, SourceDE, func(c *rules.Checker) {
 		de.Check(c)
@@ -526,8 +561,8 @@ func Tree(root *xmltree.Node, opts *Options) *Report {
 // CIUS-PT invoice, the Romanian rules for a CIUS-RO invoice and the
 // Croatian rules for a CIUS-HR invoice whatever opts.Rules, plus the
 // national rules of the seller's country with opts.Auto (France,
-// GermanyProfile, Slovakia). The profile is the
-// one of doc, which Options.Profile overrides.
+// GermanyProfile, Slovakia), plus the French rules with opts.Platform. The
+// profile is the one of doc, which Options.Profile overrides.
 func RulesFor(doc *rules.Doc, opts *Options) RuleSet {
 	set := opts.Rules
 	if set == 0 {
@@ -548,6 +583,9 @@ func RulesFor(doc *rules.Doc, opts *Options) RuleSet {
 		set |= Romania
 	case invoice.ProfileCIUSHR:
 		set |= Croatia
+	}
+	if opts.Platform {
+		set |= France
 	}
 	if opts.Auto {
 		switch doc.Agreement.Value("SellerTradeParty/PostalTradeAddress/CountryID") {

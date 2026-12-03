@@ -12,21 +12,24 @@ import (
 func TestCheckProfile(t *testing.T) {
 	doc := load(t, baseEN16931)
 	for _, c := range []struct {
-		profile       invoice.Profile
-		rejectBasicWL bool
-		rule          string
-		sev           rules.Severity
+		profile invoice.Profile
+		s       ProfileSettings
+		rule    string
+		sev     rules.Severity
 	}{
-		{invoice.ProfileMinimum, false, RuleProfileMinimum, rules.Error},
-		{invoice.ProfileBasicWL, false, "", 0},
-		{invoice.ProfileBasicWL, true, RuleProfileBasicWL, rules.Error},
-		{invoice.ProfileBasic, false, RuleProfileBasic, rules.Warning},
-		{invoice.ProfileBasic, true, RuleProfileBasic, rules.Warning},
-		{invoice.ProfileEN16931, true, "", 0},
-		{invoice.ProfileExtended, true, "", 0},
-		{invoice.ProfileExtendedCTCFR, true, "", 0},
-		{invoice.ProfileXRechnung, true, "", 0},
-		{invoice.ProfileUnknown, true, "", 0},
+		{invoice.ProfileMinimum, ProfileSettings{}, RuleProfileMinimum, rules.Error},
+		{invoice.ProfileMinimum, ProfileSettings{RejectBasicWL: true, RejectBasic: true}, RuleProfileMinimum, rules.Error},
+		{invoice.ProfileBasicWL, ProfileSettings{}, "", 0},
+		{invoice.ProfileBasicWL, ProfileSettings{RejectBasic: true}, "", 0},
+		{invoice.ProfileBasicWL, ProfileSettings{RejectBasicWL: true}, RuleProfileBasicWL, rules.Error},
+		{invoice.ProfileBasic, ProfileSettings{}, RuleProfileBasic, rules.Warning},
+		{invoice.ProfileBasic, ProfileSettings{RejectBasicWL: true}, RuleProfileBasic, rules.Warning},
+		{invoice.ProfileBasic, ProfileSettings{RejectBasic: true}, RuleProfileBasic, rules.Error},
+		{invoice.ProfileEN16931, ProfileSettings{RejectBasicWL: true, RejectBasic: true}, "", 0},
+		{invoice.ProfileExtended, ProfileSettings{RejectBasicWL: true, RejectBasic: true}, "", 0},
+		{invoice.ProfileExtendedCTCFR, ProfileSettings{RejectBasicWL: true, RejectBasic: true}, "", 0},
+		{invoice.ProfileXRechnung, ProfileSettings{RejectBasicWL: true, RejectBasic: true}, "", 0},
+		{invoice.ProfileUnknown, ProfileSettings{RejectBasicWL: true, RejectBasic: true}, "", 0},
 	} {
 		urn := c.profile.URN()
 		if c.profile == invoice.ProfileUnknown {
@@ -38,22 +41,24 @@ func TestCheckProfile(t *testing.T) {
 			t.Fatal(err)
 		}
 		r := &rules.Report{}
-		CheckProfile(&rules.Checker{Doc: rules.NewDoc(root, invoice.ProfileUnknown), Report: r, Source: rules.SourceFR}, c.rejectBasicWL)
+		CheckProfile(&rules.Checker{Doc: rules.NewDoc(root, invoice.ProfileUnknown), Report: r, Source: rules.SourceFR}, c.s)
 		if c.rule == "" {
 			if len(r.Findings) != 0 {
-				t.Errorf("%s (reject BASIC WL %v): unexpected findings\n%s", c.profile, c.rejectBasicWL, r)
+				t.Errorf("%s (%+v): unexpected findings\n%s", c.profile, c.s, r)
 			}
 			continue
 		}
 		if len(r.Findings) != 1 {
-			t.Fatalf("%s (reject BASIC WL %v): %d findings, want 1\n%s", c.profile, c.rejectBasicWL, len(r.Findings), r)
+			t.Fatalf("%s (%+v): %d findings, want 1\n%s", c.profile, c.s, len(r.Findings), r)
 		}
 		f := r.Findings[0]
 		if f.Rule != c.rule || f.Severity != c.sev || f.Source != rules.SourceFR ||
 			!strings.HasPrefix(f.Message, c.rule+" : ") || !strings.HasSuffix(f.Path, "GuidelineSpecifiedDocumentContextParameter/ram:ID") || f.Line == 0 {
 			t.Errorf("%s: bad finding %+v", c.profile, f)
 		}
-		if !inProfileCatalog(f.Rule, f.Severity) {
+		// FR-PROFILE-02 is a warning in ProfileCatalog, an error for an
+		// approved platform.
+		if !inProfileCatalog(f.Rule, f.Severity) && !c.s.RejectBasic {
 			t.Errorf("%s: %s (%s) is not in ProfileCatalog", c.profile, f.Rule, f.Severity)
 		}
 	}
@@ -67,7 +72,7 @@ func TestCheckProfileForced(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := &rules.Report{}
-	CheckProfile(&rules.Checker{Doc: rules.NewDoc(root, invoice.ProfileMinimum), Report: r, Source: rules.SourceFR}, false)
+	CheckProfile(&rules.Checker{Doc: rules.NewDoc(root, invoice.ProfileMinimum), Report: r, Source: rules.SourceFR}, ProfileSettings{})
 	if !r.Has(RuleProfileMinimum) {
 		t.Errorf("forced MINIMUM not reported:\n%s", r)
 	}
@@ -77,13 +82,13 @@ func TestCheckProfileForced(t *testing.T) {
 		t.Fatal(err)
 	}
 	r = &rules.Report{}
-	CheckProfile(&rules.Checker{Doc: rules.NewDoc(root, invoice.ProfileBasic), Report: r, Source: rules.SourceFR}, false)
+	CheckProfile(&rules.Checker{Doc: rules.NewDoc(root, invoice.ProfileBasic), Report: r, Source: rules.SourceFR}, ProfileSettings{})
 	if len(r.Findings) != 1 || r.Findings[0].Path != "/rsm:CrossIndustryInvoice" {
 		t.Errorf("document without BT-24:\n%s", r)
 	}
 
-	CheckProfile(nil, true)
-	CheckProfile(&rules.Checker{}, true)
+	CheckProfile(nil, ProfileSettings{RejectBasicWL: true, RejectBasic: true})
+	CheckProfile(&rules.Checker{}, ProfileSettings{RejectBasicWL: true, RejectBasic: true})
 }
 
 func TestProfileCatalog(t *testing.T) {
