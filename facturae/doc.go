@@ -151,7 +151,8 @@
 // policy and of the certificate. The trusted list of Spain is not
 // embedded. The package does not handle EDIFACT, the transmission of
 // invoices (FACe, the private platforms, the public solution of the AEAT),
-// the invoice states, TicketBAI or VERI*FACTU.
+// the invoice states, nor TicketBAI and VERI*FACTU, which packages
+// ticketbai and verifactu handle.
 //
 // The schemas compiled into the module and the signature policy come from
 // facturae.gob.es. Origen de

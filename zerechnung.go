@@ -24,8 +24,9 @@
 // atcud builds and checks the ATCUD and the QR code of Portuguese invoices,
 // package qrbill the Swiss QR Code of the QR-bill, package verifactu the
 // billing records of Spanish invoicing software, their chained hash and the
-// QR code of their invoices, and package qrcode draws QR Code symbols in PNG
-// or SVG.
+// QR code of their invoices, package ticketbai the signed files of the
+// invoices of the Basque Country, their identifier and their QR code, and
+// package qrcode draws QR Code symbols in PNG or SVG.
 //
 // The functions of this package and of packages cii, ubl, facturae,
 // fatturapa and validate can be called from several goroutines at once, on

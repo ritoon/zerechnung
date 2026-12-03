@@ -61,6 +61,7 @@
 // article 14 of the Orden), nor keep the register of events (registro de
 // eventos). It does not fill a record from an invoice.Invoice, nor apply the
 // business rules and error codes of the validations of the AEAT, nor check
-// the control character of the NIF. The Basque TicketBAI, the SII and the
-// UBL invoices of the public solution of the AEAT are out of the package.
+// the control character of the NIF. The Basque TicketBAI is package
+// ticketbai; the SII and the UBL invoices of the public solution of the
+// AEAT are out of the package.
 package verifactu
