@@ -421,6 +421,10 @@ type AllowanceCharge struct {
 
 	Italy   *ItalyCharge // FatturaPA pension fund contribution (package fatturapa, see Italy)
 	Croatia *CroatiaTax  // Croatian data of the VAT category of a document level allowance or charge (package ubl, see Croatia)
+	// Spain is the tax other than VAT that a charge invoices in the UBL of
+	// the AEAT (BG-ES-2 at document level, BT-ES-22 at line level; package
+	// ubl, see Spain).
+	Spain *SpainChargeTax
 
 	Extensions []Extension // see Extension
 }

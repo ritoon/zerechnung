@@ -25,10 +25,16 @@ func checkUBLData(t testing.TB, data []byte) *rules.Report {
 	return r
 }
 
+// TestUBLTestdata checks the UBL 2.1 documents of the repository, among
+// which the invoice of the public solution of the AEAT that package ubl
+// writes with every Spanish element of annex I of Orden HAC/1028/2026.
 func TestUBLTestdata(t *testing.T) {
-	for _, name := range []string{"EN16931_Einfach.ubl.xml", "XRECHNUNG_Einfach.ubl.xml", "ubl-tc434-creditnote1.xml"} {
+	for _, name := range []string{
+		"testdata/EN16931_Einfach.ubl.xml", "testdata/XRECHNUNG_Einfach.ubl.xml", "testdata/ubl-tc434-creditnote1.xml",
+		"ubl/testdata/spfe.ubl.xml",
+	} {
 		t.Run(name, func(t *testing.T) {
-			r := checkUBLData(t, readFile(t, filepath.Join("..", "..", "testdata", name)))
+			r := checkUBLData(t, readFile(t, filepath.Join("..", "..", filepath.FromSlash(name))))
 			if len(r.Findings) > 0 {
 				t.Errorf("unexpected findings:\n%s", r)
 			}

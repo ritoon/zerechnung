@@ -114,6 +114,29 @@ const ItalianExtension = "#conformant#urn:fatturapa.gov.it:EXT-IT:1.0.0"
 // UBL extension hrextac:HRFISK20Data (see Croatia).
 const CroatianExtension = "#conformant#urn:mfin.gov.hr:ext-2025:1.0"
 
+// SPFEExtension ends the specification identifier (BT-24) of the invoices of
+// the public solution of electronic invoicing of the Spanish tax agency
+// (solución pública de facturación electrónica de la AEAT, SPFE), which
+// Orden HAC/1028/2026 of 2 October 2026 (BOE-A-2026-20587) defines in its
+// annex I: URNSPFE. Package ubl reads and writes the Spanish data of annex I
+// (the BT-ES and BG-ES terms, see Spain) in an invoice whose identifier holds
+// it.
+const SPFEExtension = "#conformant#urn:aeat.es:spfe:1.0.0:extended"
+
+// URNSPFE is the specification identifier (BT-24) of the invoices of the
+// public solution of electronic invoicing of the AEAT (annex I of Orden
+// HAC/1028/2026): an extension of EN 16931-1:2026, which the package
+// recognizes (EditionOf) but does not validate, the 2026 validation artefacts
+// being unpublished. DetectProfile gives it ProfileEN16931.
+const URNSPFE = "urn:cen.eu:en16931:2026" + SPFEExtension
+
+// ProcessSPFE is the business process type (BT-23) of the invoices of the
+// public solution of the AEAT, which annex I makes mandatory: the value of
+// the annex as the AEAT publishes it in its technical documentation (Anexo
+// I, A1-Proyecto-OM-FE.pdf) and writes it in its examples. The annex as
+// published in the BOE writes urn:aeat:names:specification:ubl:schema:profile:B2B.
+const ProcessSPFE = "urn:aeat:names:specification:schema:profile:B2B"
+
 // Specification identifiers of ZUGFeRD 1.0, in the
 // rsm:CrossIndustryDocument syntax that predates CII D16B. They are read,
 // never written (see ProfileFromZUGFeRD1URN).
@@ -383,6 +406,9 @@ func ProfileFromZUGFeRD1URN(urn string) Profile {
 // The profile is the one of the data set, whatever the edition of
 // EN 16931-1 that the identifier names: urn:cen.eu:en16931:2026 gives
 // EN 16931, as urn:cen.eu:en16931:2017 does. EditionOf tells the edition.
+// The identifier of the public solution of the AEAT (URNSPFE), an extension
+// of EN 16931 whose last part reads "extended", gives EN 16931, not the
+// Factur-X EXTENDED profile.
 func DetectProfile(urn string) Profile {
 	if p := ProfileFromURN(urn); p != ProfileUnknown {
 		return p
@@ -396,6 +422,8 @@ func DetectProfile(urn string) Profile {
 		return ProfileUnknown
 	case strings.Contains(u, "extended-ctc-fr"):
 		return ProfileExtendedCTCFR
+	case strings.Contains(u, "urn:aeat.es:spfe:"):
+		return ProfileEN16931
 	case strings.Contains(u, "extended"):
 		return ProfileExtended
 	case strings.Contains(u, "xrechnung"):

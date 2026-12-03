@@ -428,8 +428,9 @@ func SplitItalianName(name string) (given, family string, ok bool) {
 // Croatia.IssueTime", "EXT Austria.Discounts", "EXT
 // Lines[0].Denmark.Taxes"): EN 16931 cannot carry it, and packages cii and
 // ubl report it as lost in strict mode, but for the part that package ubl
-// writes in a domestic Italian invoice (EXT-IT) and in a Croatian one
-// (CIUS-HR).
+// writes in a domestic Italian invoice (EXT-IT), in a Croatian one
+// (CIUS-HR) and in one of the public solution of the AEAT (see
+// SPFEExtension).
 func (inv *Invoice) NationalData() []string {
 	var out []string
 	add := func(prefix string, v any) {

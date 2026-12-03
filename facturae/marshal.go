@@ -1068,6 +1068,7 @@ func (w *writer) taxes(name string, taxes []invoice.SpainTax) {
 			w.amountType("TaxAmount", t.Amount, t.AmountEuros)
 		}
 		w.loseIf(t.Output != nil, "EXT Spain.Withholdings.Output")
+		w.loseIf(t.Concept != "", "EXT Spain.Withholdings.Concept")
 		w.end("Tax")
 	}
 	w.end(name)
@@ -1539,6 +1540,28 @@ func (w *writer) unwritten() {
 	w.loseIf(len(inv.LogisticsCharges) > 0, "EXT LogisticsCharges")
 	w.loseIf(len(inv.ThirdPartyCharges) > 0, "BG-34")
 	w.loseIf(inv.TestIndicator || inv.CopyIndicator, "EXT TestIndicator")
+	// The data of the UBL of the public solution of the AEAT, which
+	// Facturae does not have.
+	sp := w.sp
+	w.loseIf(!sp.PaymentDate.IsZero(), "EXT Spain.PaymentDate")
+	w.loseIf(sp.QR != "", "EXT Spain.QR")
+	w.loseIf(sp.QRType != "", "EXT Spain.QRType")
+	w.loseIf(len(sp.Authorizations) > 0, "EXT Spain.Authorizations")
+	w.loseIf(sp.Rectification != nil, "EXT Spain.Rectification")
+	for i := range inv.AllowancesCharges {
+		w.loseIf(inv.AllowancesCharges[i].Spain != nil, "EXT AllowancesCharges["+strconv.Itoa(i)+"].Spain")
+	}
+	for i := range inv.Lines {
+		l := &inv.Lines[i]
+		prefix := "EXT Lines[" + strconv.Itoa(i) + "]."
+		if sl := l.Spain; sl != nil {
+			w.loseIf(len(sl.Regimes) > 0, prefix+"Spain.Regimes")
+			w.loseIf(sl.Property != nil, prefix+"Spain.Property")
+		}
+		for j := range l.AllowancesCharges {
+			w.loseIf(l.AllowancesCharges[j].Spain != nil, prefix+"AllowancesCharges["+strconv.Itoa(j)+"].Spain")
+		}
+	}
 	// The national blocks of other countries.
 	for _, e := range inv.NationalData() {
 		if !strings.Contains(e, "Spain.") {

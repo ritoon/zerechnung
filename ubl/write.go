@@ -80,6 +80,12 @@ type writer struct {
 	// croatia is set when the specification identifier written is the one
 	// of the CIUS-HR: the Croatian data is written (see croatia.go).
 	croatia bool
+	// spfe is set when the specification identifier written declares the
+	// public solution of electronic invoicing of the AEAT: the Spanish data
+	// of annex I of Orden HAC/1028/2026 is written (see spain.go). sp is
+	// the national block of the invoice.
+	spfe bool
+	sp   *invoice.Spain
 
 	losses []string
 }

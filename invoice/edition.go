@@ -23,7 +23,10 @@ const (
 	// Edition2026 is EN 16931-1:2026, approved on 18 March 2026 and not
 	// backward compatible with the 2017 edition. Its validation artefacts and
 	// syntax bindings are not published yet: the package recognizes it, but
-	// neither validates nor writes it.
+	// neither validates it nor writes its bindings. Package ubl writes the
+	// invoices of the public solution of the AEAT (URNSPFE), whose
+	// identifier names it, with the EN 16931 terms in the binding of the
+	// 2017 edition.
 	Edition2026 Edition = 2026
 )
 
