@@ -50,10 +50,15 @@
 // bindings, is not implemented: only its specification document is
 // published, as a pre-version of 15 September 2026 that is not meant for
 // productive use, and its technical components (schematrons, XSD, KoSIT
-// validator configuration) wait for the CEN validation artefacts; the final
-// version is expected in the spring of 2027. An invoice whose specification
-// identifier (BT-24) names EN 16931-1:2026, as a 4.0 invoice will, gets
-// EN16931-EDITION-01 from package validate and none of these rules,
+// validator configuration) wait for the CEN validation artefacts, which
+// are not published yet unlike the syntax bindings; the final version is
+// expected in the spring of 2027. The pre-version gives the specification
+// identifier (BT-24)
+// urn:cen.eu:en16931:2026#compliant#urn:xeinkauf.de:kosit:xrechnung_4.0
+// (its note on BT-24 spells it with #conformant#); those of the Extension
+// and of the CIUS XRechnung CVD are to be set in the final version. An
+// invoice whose identifier names EN 16931-1:2026, as a 4.0 invoice does,
+// gets EN16931-EDITION-01 from package validate and none of these rules,
 // which hold for 3.0.2 (validate.Options.Profile applies them anyway).
 //
 // # UBL

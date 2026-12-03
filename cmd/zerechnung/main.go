@@ -14,13 +14,16 @@
 //
 //	zerechnung extract [-o out.xml] invoice.pdf
 //	zerechnung info invoice.pdf
-//	zerechnung validate [-fr] [-de] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-face] [-auto] [-reject-basicwl] [-choruspro [-service-required] [-engagement-required]] [-profile p] [-hybrid] [-pdfa full|basic] [-roots roots.pem] [-json] invoice.pdf|invoice.xml
+//	zerechnung validate [-fr] [-de] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-face] [-auto] [-platform] [-reject-basicwl] [-choruspro [-service-required] [-engagement-required]] [-profile p] [-hybrid] [-pdfa full|basic] [-roots roots.pem] [-json] invoice.pdf|invoice.xml
 //	zerechnung embed -xml invoice.xml [-profile p] [-attach file]... [-require-pdfa] [-o out.pdf] input.pdf
 //	zerechnung sign -key key.pem -cert cert.pem [-reason r] [-location l] [-certify 1|2|3] [-o out.pdf] input.pdf
 //	zerechnung json invoice.pdf|invoice.xml|invoice.xml.p7m
 //	zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-face]
 //
-// validate exits with status 1 when the invoice has errors. It checks the
+// validate exits with status 1 when the invoice has errors. With -platform,
+// it validates as an approved platform of the French reform does before it
+// accepts an invoice or rejects it with a status 213 Rejetée (see
+// validate.Options.Platform). It checks the
 // signatures of a signed PDF, and with -face the signature of a Facturae
 // invoice, against the trusted roots of -roots when given. sign signs a PDF in PAdES Baseline B-B with a key and its
 // certificate chain in PEM files.
@@ -68,7 +71,7 @@ invoices and also opens a FatturaPA file signed in CAdES (.xml.p7m).
 Usage:
   zerechnung extract [-o out.xml] invoice.pdf
   zerechnung info invoice.pdf
-  zerechnung validate [-fr] [-de] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-face] [-auto] [-reject-basicwl] [-choruspro [-service-required] [-engagement-required]] [-profile p] [-hybrid] [-pdfa full|basic] [-roots roots.pem] [-json] invoice.pdf|invoice.xml
+  zerechnung validate [-fr] [-de] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-face] [-auto] [-platform] [-reject-basicwl] [-choruspro [-service-required] [-engagement-required]] [-profile p] [-hybrid] [-pdfa full|basic] [-roots roots.pem] [-json] invoice.pdf|invoice.xml
   zerechnung embed -xml invoice.xml [-profile p] [-attach file]... [-require-pdfa] [-convert-pdfa] [-o out.pdf] input.pdf
   zerechnung sign -key key.pem -cert cert.pem [-reason r] [-location l] [-contact c] [-name n] [-field f] [-certify 1|2|3] [-hash sha256|sha384|sha512] [-pss] [-o out.pdf] input.pdf
   zerechnung pdfa [-o out.pdf] input.pdf
@@ -215,6 +218,7 @@ func validateCmd(args []string, w io.Writer) (int, error) {
 	fr := fs.Bool("fr", false, "apply the French rules BR-FR and the profiles the French reform admits")
 	de := fs.Bool("de", false, "apply the German rules BR-DE (XRechnung) and the profiles the BMF accepts (BR-DE applied anyway to XRECHNUNG invoices)")
 	auto := fs.Bool("auto", false, "apply the national rules of the seller's country")
+	platform := fs.Bool("platform", false, "validate as an approved platform of the French reform (plateforme agréée) before it rejects an invoice with a status 213: the French rules whatever the other flags, the profiles MINIMUM and BASIC refused, the checks of the Factur-X attachment and of its XMP description as errors (PDF-11, PDF-17, PDF-26, PDF-27)")
 	rejectBasicWL := fs.Bool("reject-basicwl", false, "report the profile BASIC WL as an error under the French rules")
 	cpro := fs.Bool("choruspro", false, "apply the Chorus Pro checks of French B2G invoices")
 	serviceRequired := fs.Bool("service-required", false, "with -choruspro: the public buyer requires a service code (BT-10)")
@@ -236,7 +240,7 @@ func validateCmd(args []string, w io.Writer) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	opts := &validate.Options{Auto: *auto, RejectBasicWL: *rejectBasicWL, Hybrid: *hybrid}
+	opts := &validate.Options{Auto: *auto, Platform: *platform, RejectBasicWL: *rejectBasicWL, Hybrid: *hybrid}
 	if *roots != "" {
 		b, err := os.ReadFile(*roots)
 		if err != nil {

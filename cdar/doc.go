@@ -29,9 +29,10 @@
 // Deposited and Rejected build, from an invoice, the first status of its
 // life cycle that the platform of the seller emits: 200 Déposée when the
 // invoice is accepted, 213 Rejetée with the error findings of its
-// validation report (package validate) as reasons. BuildOptions.PPF builds
-// the version of the status that a platform sends to the PPF alone (profile
-// urn.cpro.gouv.fr:1p0:CDV:einvoicingF2).
+// validation report (package validate, with validate.Options.Platform) as
+// details, each with the reason that RejectReason gives it.
+// BuildOptions.PPF builds the version of the status that a platform sends
+// to the PPF alone (profile urn.cpro.gouv.fr:1p0:CDV:einvoicingF2).
 //
 // Package validate recognizes a CDAR message (validate.XML, validate.Tree):
 // it checks it against the CDAR D22B schema of France_RFE and the rules
@@ -39,6 +40,7 @@
 // and Rejected build, once written by Marshal, pass both.
 //
 // The transmission of the statuses (the network of the platforms, the
-// directory, the flows to the PPF) and the platform mode, in which a
-// platform applies the life cycle as a whole, are outside the package.
+// directory, the flows to the PPF), and what a platform needs a state for
+// to apply the life cycle as a whole (the duplicates, the sequence of the
+// statuses of an invoice), are outside the package.
 package cdar

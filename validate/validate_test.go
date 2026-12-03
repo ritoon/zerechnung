@@ -73,6 +73,11 @@ func TestRulesForAuto(t *testing.T) {
 		{"Peppol profile option", german, Options{Profile: invoice.ProfilePeppol}, Default | Peppol},
 		{"Peppol profile option, explicit rules", german, Options{Profile: invoice.ProfilePeppol, Rules: Default | ChorusPro}, Default | ChorusPro | Peppol},
 		{"French seller with Peppol", readXML(t, frenchInvoice), Options{Auto: true, Rules: Default | Peppol}, Default | Peppol | France},
+		// An approved platform applies the French rules whatever Rules and Auto.
+		{"Platform", german, Options{Platform: true}, Default | France},
+		{"Platform, explicit rules", german, Options{Platform: true, Rules: Schema}, Schema | France},
+		{"Platform with Auto", german, Options{Platform: true, Auto: true}, Default | France | GermanyProfile},
+		{"Platform, XRECHNUNG", xrechnung, Options{Platform: true}, Default | France | Germany},
 	} {
 		root, err := xmltree.Parse([]byte(c.doc))
 		if err != nil {

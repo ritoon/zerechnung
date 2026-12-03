@@ -112,14 +112,18 @@ func TestCatalogEdition(t *testing.T) {
 }
 
 // xrechnungIDs gives the specification identifiers (BT-24) an XRechnung 4.0
-// invoice may declare. XRechnung 4.0 follows EN 16931-1:2026, so its
-// identifier names that edition; the version suffix is not published yet
-// (the pre-version of 15 September 2026 is a specification document, without
-// schematrons, XSD or KoSIT validator configuration), so both the suffix of
-// XRechnung 3.0 and a 4.0 one are tried.
+// invoice may declare, as the pre-version of the specification (XRechnung
+// 4.0.0, KoSIT, 15 September 2026, not meant for productive use) publishes
+// them: the CIUS identifier of its title page, the same with "#conformant#"
+// as its note on BT-24 (section 3.34, PROCESS CONTROL) spells it, and the
+// Extension identifier of its title page, marked TBD like the CIUS XRechnung
+// CVD one (the same string there), both to be set in the final version. The
+// suffix of XRechnung 3.0 under EN 16931-1:2026 is tried too.
 var xrechnungIDs = []string{
-	strings.Replace(invoice.URNXRechnung, "en16931:2017", "en16931:2026", 1),
 	"urn:cen.eu:en16931:2026#compliant#urn:xeinkauf.de:kosit:xrechnung_4.0",
+	"urn:cen.eu:en16931:2026#conformant#urn:xeinkauf.de:kosit:xrechnung_4.0",
+	"urn:cen.eu:en16931:2026#compliant#urn:xeinkauf.de:kosit:xrechnung_4.0#conformant#urn:xeinkauf.de:kosit:extension:xrechnung_4.0",
+	strings.Replace(invoice.URNXRechnung, "en16931:2017", "en16931:2026", 1),
 }
 
 // TestXRechnung40 checks that an invoice which declares XRechnung 4.0 is not

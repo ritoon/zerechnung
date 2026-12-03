@@ -121,7 +121,7 @@ func TestRejected(t *testing.T) {
 		t.Errorf("status: %+v", st)
 	}
 	wantDetails := []Detail{
-		{ReasonCode: ReasonSemantic, Reason: "BR-CO-10 : Sum of Invoice line net amount (BT-106) = Σ Invoice line net amount (BT-131).", Sequence: 1},
+		{ReasonCode: ReasonTotal, Reason: "BR-CO-10 : Sum of Invoice line net amount (BT-106) = Σ Invoice line net amount (BT-131).", Sequence: 1},
 		{ReasonCode: ReasonSemantic, Reason: "BR-FR-05_BT-22_PMT : message <&>", Sequence: 2},
 	}
 	if !reflect.DeepEqual(st.Details, wantDetails) {
@@ -146,6 +146,109 @@ func TestRejected(t *testing.T) {
 	}
 	if _, err := Rejected(nil, rep, nil); err == nil {
 		t.Error("nil invoice")
+	}
+}
+
+// TestRejectReason checks the reason of the status 213 that each kind of
+// error gets.
+func TestRejectReason(t *testing.T) {
+	for _, c := range []struct {
+		f    validate.Finding
+		want string
+	}{
+		{validate.Finding{Rule: "CPRO-03", Source: validate.SourceChorusPro}, ReasonB2G},
+		{validate.Finding{Rule: "BR-CO-16", Source: validate.SourceChorusPro}, ReasonB2G},
+		{validate.Finding{Rule: "BR-CO-10", Source: validate.SourceEN16931}, ReasonTotal},
+		{validate.Finding{Rule: "BR-CO-14", Source: validate.SourceFacturX}, ReasonTotal},
+		{validate.Finding{Rule: "BR-CO-16", Source: validate.SourceEN16931}, ReasonTotal},
+		{validate.Finding{Rule: "BR-FREXT-CO-15", Source: validate.SourceEN16931}, ReasonTotal},
+		{validate.Finding{Rule: "BR-FXEXT-CO-16", Source: validate.SourceFacturX}, ReasonTotal},
+		{validate.Finding{Rule: "BR-CO-17", Source: validate.SourceEN16931}, ReasonCalculation},
+		{validate.Finding{Rule: "BR-S-08", Source: validate.SourceEN16931}, ReasonCalculation},
+		{validate.Finding{Rule: "BR-AE-09", Source: validate.SourceFacturX}, ReasonCalculation},
+		{validate.Finding{Rule: "BR-IC-08", Source: validate.SourceEN16931}, ReasonCalculation},
+		{validate.Finding{Rule: "BR-FREXT-Z-08ini", Source: validate.SourceEN16931}, ReasonCalculation},
+		{validate.Finding{Rule: "BR-FREXT-S-08rev", Source: validate.SourceEN16931}, ReasonCalculation},
+		{validate.Finding{Rule: "BR-FXEXT-AF-08b", Source: validate.SourceFacturX}, ReasonCalculation},
+		{validate.Finding{Rule: "BR-FXEXT-S-09b", Source: validate.SourceFacturX}, ReasonCalculation},
+		{validate.Finding{Rule: "BR-62", Source: validate.SourceEN16931}, ReasonAddress},
+		{validate.Finding{Rule: "BR-63", Source: validate.SourceFacturX}, ReasonAddress},
+		{validate.Finding{Rule: "BR-CL-25", Source: validate.SourceEN16931}, ReasonAddress},
+		{validate.Finding{Rule: "BR-FR-12_BT-49", Source: validate.SourceFR}, ReasonAddress},
+		{validate.Finding{Rule: "BR-FR-13_BT-34", Source: validate.SourceFR}, ReasonAddress},
+		{validate.Finding{Rule: "BR-FR-21_BT-49", Source: validate.SourceFR}, ReasonAddress},
+		{validate.Finding{Rule: "BR-FR-25_BT-34", Source: validate.SourceFR}, ReasonAddress},
+		// Neither totals, calculations nor addresses.
+		{validate.Finding{Rule: "BR-CO-09", Source: validate.SourceEN16931}, ReasonSemantic},
+		{validate.Finding{Rule: "BR-CO-18", Source: validate.SourceEN16931}, ReasonSemantic},
+		{validate.Finding{Rule: "BR-CL-08", Source: validate.SourceEN16931}, ReasonSemantic},
+		{validate.Finding{Rule: "BR-S-01", Source: validate.SourceEN16931}, ReasonSemantic},
+		{validate.Finding{Rule: "BR-S-10", Source: validate.SourceEN16931}, ReasonSemantic},
+		{validate.Finding{Rule: "BR-IT-080", Source: validate.SourceIT}, ReasonSemantic},
+		{validate.Finding{Rule: "BR-RO-081", Source: validate.SourceRO}, ReasonSemantic},
+		{validate.Finding{Rule: "BR-FR-CO-10_BT-29-1", Source: validate.SourceFR}, ReasonSemantic},
+		{validate.Finding{Rule: "BR-FR-CO-15_BT-29-1", Source: validate.SourceFR}, ReasonSemantic},
+		{validate.Finding{Rule: "BR-FR-23_EXT-FR-FE-12", Source: validate.SourceFR}, ReasonSemantic},
+		{validate.Finding{Rule: "BR-FR-02_BT-1", Source: validate.SourceFR}, ReasonSemantic},
+		{validate.Finding{Rule: "FR-PROFILE-01", Source: validate.SourceFR}, ReasonSemantic},
+		{validate.Finding{Rule: "XSD-UNEXPECTED", Source: validate.SourceSyntax}, ReasonSemantic},
+		{validate.Finding{Rule: "XML", Source: validate.SourceSyntax}, ReasonSemantic},
+		{validate.Finding{Rule: "PDF-11", Source: validate.SourcePDF}, ReasonSemantic},
+		{validate.Finding{Rule: "BR-", Source: validate.SourceEN16931}, ReasonSemantic},
+		{validate.Finding{}, ReasonSemantic},
+	} {
+		if got := RejectReason(c.f); got != c.want {
+			t.Errorf("%s (%s): %s, want %s", c.f.Rule, c.f.Source, got, c.want)
+		}
+	}
+}
+
+// TestRejectedPlatform builds the status 213 Rejetée of a French invoice
+// from its report under validate.Options.Platform, which fails every step of
+// the explanatory note of the FNFE-MPE, and checks that the status, with
+// every reason RejectReason gives, passes the rules BR-FR-CDV, the list of
+// the reasons of the status 213 (BR-FR-CDV-CL-09_MDT-113_213) included.
+func TestRejectedPlatform(t *testing.T) {
+	data := string(readFile(t, frenchInvoice))
+	for _, edit := range [][2]string{
+		{"<ram:TypeCode>380</ram:TypeCode>", "<ram:TypeCode>380</ram:TypeCode><ram:Unknown>x</ram:Unknown>"}, // schema: REJ_SEMAN
+		{"<ram:DuePayableAmount>292.75<", "<ram:DuePayableAmount>300.00<"},                                   // BR-CO-16: MONTANTTOTAL_ERR
+		{"<ram:TaxTotalAmount currencyID=\"EUR\">42.75<", "<ram:TaxTotalAmount currencyID=\"EUR\">40.00<"},   // BR-CO-14 and BR-CO-15: MONTANTTOTAL_ERR
+		{"<ram:ID>FA-2026-00042</ram:ID>", "<ram:ID>FA 2026 00042</ram:ID>"},                                 // BR-FR-02_BT-1: REJ_SEMAN
+		{"<ram:BuyerReference>SERVICE-ACHATS</ram:BuyerReference>", ""},                                      // CPRO-03: REJ_CONT_B2G
+	} {
+		if !strings.Contains(data, edit[0]) {
+			t.Fatalf("%q not found", edit[0])
+		}
+		data = strings.Replace(data, edit[0], edit[1], 1)
+	}
+	// The buyer has no electronic address: ADR_ERR.
+	i := strings.Index(data, "<ram:URIUniversalCommunication>")
+	i += strings.Index(data[i+1:], "<ram:URIUniversalCommunication>") + 1
+	j := strings.Index(data[i:], "</ram:URIUniversalCommunication>") + i + len("</ram:URIUniversalCommunication>")
+	data = data[:i] + data[j:]
+
+	rep := validate.XML([]byte(data), &validate.Options{Platform: true, Rules: validate.Default | validate.ChorusPro,
+		PublicBuyer: validate.PublicBuyer{ServiceCodeRequired: true}})
+	inv, err := cii.Parse([]byte(data))
+	if inv == nil {
+		t.Fatal(err)
+	}
+	for _, ppf := range []bool{false, true} {
+		m, err := Rejected(inv, rep, &BuildOptions{Time: created, Received: received, PPF: ppf})
+		if err != nil {
+			t.Fatal(err)
+		}
+		checkBuilt(t, m)
+		reasons := map[string]bool{}
+		for _, d := range m.Acknowledgements[0].Invoices[0].Details {
+			reasons[d.ReasonCode] = true
+		}
+		for _, r := range []string{ReasonSemantic, ReasonTotal, ReasonAddress, ReasonB2G} {
+			if !reasons[r] {
+				t.Errorf("PPF %v: no reason %s in %v\n%s", ppf, r, reasons, rep)
+			}
+		}
 	}
 }
 

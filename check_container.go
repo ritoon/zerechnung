@@ -40,13 +40,13 @@ var ContainerCatalog = []rules.RuleInfo{
 	{ID: "PDF-08", Severity: rules.Error, Description: "The trailer has a file identifier (/ID array of two strings, the second not empty), as PDF/A requires."},
 	{ID: "PDF-09", Severity: rules.Error, Description: "The PDF has an invoice XML attachment that can be decoded."},
 	{ID: "PDF-10", Severity: rules.Error, Description: "The invoice attachment has an invoice file name: factur-x.xml, xrechnung.xml, or the legacy ZUGFeRD names zugferd-invoice.xml and ZUGFeRD-invoice.xml."},
-	{ID: "PDF-11", Severity: rules.Warning, Description: "The invoice attachment has the name of its profile in current specifications: factur-x.xml, or xrechnung.xml for XRECHNUNG. Legacy ZUGFeRD names are reported here."},
+	{ID: "PDF-11", Severity: rules.Warning, Description: "The invoice attachment has the name of its profile in current specifications: factur-x.xml, or xrechnung.xml for XRECHNUNG. Legacy ZUGFeRD names are reported here. An error for an approved platform of the French reform (validate.Options.Platform)."},
 	{ID: "PDF-12", Severity: rules.Error, Description: "The file specification of the invoice has an /AFRelationship entry (PDF/A-3 associated file)."},
 	{ID: "PDF-13", Severity: rules.Error, Description: "The /AFRelationship of the invoice is Data, Alternative or Source."},
 	{ID: "PDF-14", Severity: rules.Warning, Description: "The /AFRelationship matches the profile: Data for MINIMUM and BASIC WL, Alternative or Source for BASIC and above. Data is not reported for BASIC and above when the French rules apply: France admits it (Factur-X 1.09, 6.2.2)."},
 	{ID: "PDF-15", Severity: rules.Error, Description: "The file specification of the invoice is listed in the /AF array of the document catalog."},
 	{ID: "PDF-16", Severity: rules.Error, Description: "The embedded file stream has an XML MIME type (/Subtype /text#2Fxml)."},
-	{ID: "PDF-17", Severity: rules.Warning, Description: "The MIME type of the embedded file is text/xml rather than application/xml."},
+	{ID: "PDF-17", Severity: rules.Warning, Description: "The MIME type of the embedded file is text/xml rather than application/xml. An error for an approved platform of the French reform (validate.Options.Platform)."},
 	{ID: "PDF-18", Severity: rules.Error, Description: "The embedded file stream has a modification date (/Params /ModDate), as PDF/A-3 requires."},
 	{ID: "PDF-19", Severity: rules.Warning, Description: "The modification date of the embedded file is a valid PDF date (D:YYYYMMDDHHmmSSOHH'mm')."},
 	{ID: "PDF-20", Severity: rules.Error, Description: "The file specification of the invoice has both a /F and a /UF file name, as PDF/A-3 requires."},
@@ -55,8 +55,8 @@ var ContainerCatalog = []rules.RuleInfo{
 	{ID: "PDF-23", Severity: rules.Error, Description: "The XMP DocumentFileName is the name of the invoice attachment."},
 	{ID: "PDF-24", Severity: rules.Error, Description: "The XMP ConformanceLevel is a known level and matches the profile of the XML (BT-24). EN 16931 is accepted for an XRECHNUNG invoice, EXTENDED for EXTENDED-CTC-FR."},
 	{ID: "PDF-25", Severity: rules.Error, Description: "The XMP metadata describes the hybrid-invoice schema and its properties in a PDF/A extension schema (pdfaExtension:schemas)."},
-	{ID: "PDF-26", Severity: rules.Warning, Description: "The XMP Version of the hybrid-invoice schema is set (\"1.0\" for Factur-X)."},
-	{ID: "PDF-27", Severity: rules.Warning, Description: "The XMP namespace matches the XML syntax: Factur-X or ZUGFeRD 2.0 for CrossIndustryInvoice, ZUGFeRD 1.0 for CrossIndustryDocument."},
+	{ID: "PDF-26", Severity: rules.Warning, Description: "The XMP Version of the hybrid-invoice schema is set (\"1.0\" for Factur-X). An error for an approved platform of the French reform (validate.Options.Platform)."},
+	{ID: "PDF-27", Severity: rules.Warning, Description: "The XMP namespace matches the XML syntax: Factur-X or ZUGFeRD 2.0 for CrossIndustryInvoice, ZUGFeRD 1.0 for CrossIndustryDocument. An error for an approved platform of the French reform (validate.Options.Platform)."},
 	{ID: "PDF-28", Severity: rules.Error, Description: "The PDF has a single invoice attachment: no other embedded file is named factur-x.xml, xrechnung.xml or zugferd-invoice.xml."},
 	{ID: "PDF-29", Severity: rules.Warning, Description: "A PDF/A-4 declaration gives the edition of ISO 19005-4 it follows (pdfaid:rev, a four-digit year: 2020)."},
 	{ID: "PDF-30", Severity: rules.Warning, Description: "The PDF version matches the declared PDF/A part: PDF 1.7 or earlier for PDF/A-3, PDF 2.0 for PDF/A-4."},
@@ -126,6 +126,17 @@ func countriesOf(set validate.RuleSet) countries {
 	}
 	return c
 }
+
+// platformContainerRules lists the checks of ContainerCatalog that are
+// warnings but for an approved platform of the French reform
+// (validate.Options.Platform), for which Check reports them as errors: what
+// the Factur-X specification requires of the invoice attachment, its name
+// factur-x.xml (PDF-11) and its MIME type text/xml (PDF-17), and of its XMP
+// description, the version of the schema (PDF-26) and its namespace
+// (PDF-27). The other warnings stay so: PDF/A requires them in some cases
+// only, which other checks report (PDF-06 and PDF-52), or no longer
+// (PDF-35), or Check cannot tell whether the pages use them (PDF-31).
+var platformContainerRules = []string{"PDF-11", "PDF-17", "PDF-26", "PDF-27"}
 
 // containerSeverity returns the severity of a rule of ContainerCatalog.
 func containerSeverity(id string) rules.Severity {
