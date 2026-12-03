@@ -171,6 +171,24 @@ EBINTERFACE_COMMIT=f7e4e4ec8778b7da2bc3468ed976a396fa8b6b29
 fetch_git_sparse "$DEST/ebinterface-standards" https://github.com/austriapro/ebinterface-standards.git "$EBINTERFACE_COMMIT" \
 	schemas/ebInterface4p3 schemas/ebInterface5p0 schemas/ebInterface6p0 schemas/ebInterface6p1
 
+# Finvoice 3.0 and 2.01 of Finanssiala (Finance Finland), page
+# www.finanssiala.fi/en/topics/finvoice-standard/, whose materials "are
+# freely usable" (FX_FINVOICE, the directory): the XML schemas, from which
+# internal/schema/finvoice_tables_gen.go and finvoice201_tables_gen.go are
+# generated (internal/schema/gen checks the same sums), the examples of
+# invoices in version 2.01 of Finanssiala, and the examples in version 3.0
+# of the application guide of Energiateollisuus for electricity invoices,
+# not copied into the repository as their licence is not stated.
+FINVOICE=https://file.finanssiala.fi/finvoice
+while read -r file url sum; do
+	fetch_file "$DEST/finvoice/$file" "$url" "$sum"
+done <<EOF
+Finvoice3.0.xsd       $FINVOICE/Finvoice3.0.xsd  03ba971b4eeb002e06e7d503a89ed58b67cf0516284b206bf25f664799d3b4c8
+Finvoice2.01.xsd      $FINVOICE/Finvoice2.01.xsd 7165e571e12dba404b77edd8b7660f9960560883e8d82a6257a140f478e9adc6
+Mallilaskut.zip       $FINVOICE/Mallilaskut.zip  480ee50f2801da85367ff8df6af877d60b4697d7c06a2831ff9bdbd1a9ab5caa
+energia-esimerkit.zip https://energia.fi/wp-content/uploads/2023/08/Sahkolasku_soveltamisohje_Finvoice3_esimerkit_2020_09-1.zip b9ac517d4a24e81c43d46f40cee74ba9b228ed8735ea19569c47bbc8f92e1796
+EOF
+
 # CIUS-PT 2.1.1 of eSPap, page Normas of www.espap.gov.pt: the examples of
 # invoices and credit notes (FX_PT), not copied into the repository as their
 # terms of use are not stated, and the schematron archive (FX_PT_SCH) that
@@ -301,6 +319,7 @@ vars=(
 	"FX_FATTURAPA_XSD=$DEST/fatturapa-xsd"
 	"FX_FACTURAE_XSD=$DEST/facturae-xsd"
 	"FX_EBINTERFACE=$DEST/ebinterface-standards/schemas"
+	"FX_FINVOICE=$DEST/finvoice"
 	"FX_PT=$DEST/cius-pt/urn_feap.gov.pt_cius-pt_examples.zip"
 	"FX_PT_SCH=$DEST/cius-pt/urn_feap.gov.pt_cius-pt_schematron.zip"
 	"FX_RO=$DEST/cius-ro"
