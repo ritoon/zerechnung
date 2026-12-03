@@ -119,6 +119,33 @@ func IsUBL(root *xmltree.Node) bool { return checkRoot(root) == nil }
 // Line.OrderReference. A line identifier NA in a line reference stands for
 // no line. In other invoices these elements are kept as extensions.
 //
+// When the specification identifier declares OIOUBL (see invoice.IsOIOUBL),
+// the document is read with the meaning that the guidelines of
+// Erhvervsstyrelsen give its elements, where it departs from the binding
+// (see invoice.Denmark). cbc:TaxExclusiveAmount, the total of the taxes
+// (guideline OIOUBL Totaler, section 3.9), is implied when it is the
+// invoice total VAT amount (BT-110) plus the taxes other than VAT, and is
+// BT-110 when the document has no tax total; BT-109, which OIOUBL does not
+// give, is the sum of the line net amounts minus the allowances plus the
+// charges. The tax scheme 63 (Moms) is the VAT, the VAT categories are read
+// as their UNTDID 5305 codes (see invoice.VATCategoryFromOIOUBL), and the
+// attributes that name an OIOUBL code list are implied. The tax totals of
+// the taxes other than VAT go to invoice.Denmark; the tax total of a line
+// goes to Line.Denmark and gives the VAT category and rate of the line
+// (BT-151, BT-152); the payment channel goes to PaymentMeans.Denmark. The
+// card type and the payment identification of an inpayment form (payment
+// means 93) or of a giro payment (50) are the remittance information
+// (BT-83), written "71#000000002026418" as the Danish rules of Peppol BIS
+// Billing 3.0 require it, and the creditor account of an inpayment form is
+// the payment account identifier (BT-84). The payment due date (BT-9) is
+// read from the means of payment, as in a credit note, the copy indicator
+// into Invoice.CopyIndicator, the identifier of the means of payment and
+// the payment terms as under the G-account extension. A credit note
+// without type code is of type 381, and the party name (cac:PartyName) of
+// a seller or buyer without registration name is its name (BT-27, BT-44).
+// The VAT in the VAT accounting currency of a tax subtotal
+// (cbc:TransactionCurrencyTaxAmount) gives BT-111.
+//
 // Nothing is dropped: the elements and attributes outside the binding are kept
 // as extensions (see invoice.Extension) in the Extensions field of the value
 // that encloses them, with paths made of the conventional cac, cbc and ext
@@ -218,6 +245,9 @@ type reader struct {
 	// CIUS-HR: the Croatian data is read into the national blocks (see
 	// croatia.go).
 	extHR bool
+	// oioubl is set when the customization identifier declares OIOUBL: the
+	// document is read with its Danish meaning (see denmark.go).
+	oioubl bool
 
 	ext  *[]invoice.Extension
 	path []string
@@ -517,9 +547,11 @@ func (r *reader) document(root *xmltree.Node) {
 	r.cur, r.taxCur = textOf(child(root, "DocumentCurrencyCode")), textOf(child(root, "TaxCurrencyCode"))
 	r.extIT = strings.Contains(textOf(child(root, "CustomizationID")), invoice.ItalianExtension)
 	r.extHR = invoice.ProfileFromURN(textOf(child(root, "CustomizationID"))) == invoice.ProfileCIUSHR
+	r.oioubl = invoice.IsOIOUBL(textOf(child(root, "CustomizationID")))
 	h := r.hold(root, &inv.Extensions)
 	var period, delivery, extHRDone, copyDone bool
-	var extensions *xmltree.Node // ext:UBLExtensions, read last under EXT-IT
+	var taxExclusive *xmltree.Node // cbc:TaxExclusiveAmount of an OIOUBL document
+	var extensions *xmltree.Node   // ext:UBLExtensions, read last under EXT-IT
 	extAt := 0
 	for _, c := range root.Children {
 		if r.extIT && extensions == nil && c.Space == NamespaceEXT && c.Name == "UBLExtensions" {
@@ -543,11 +575,15 @@ func (r *reader) document(root *xmltree.Node) {
 		case "CustomizationID":
 			setOnce(r, c, &inv.SpecificationID)
 		case "ProfileID":
+			if r.oioubl && inv.BusinessProcess == "" {
+				inv.BusinessProcess = r.oioublCode(c, "schemeID", "schemeAgencyID", oioublProfile)
+				continue
+			}
 			setOnce(r, c, &inv.BusinessProcess)
 		case "ID":
 			setOnce(r, c, &inv.Number)
 		case "CopyIndicator":
-			if !r.extHR || copyDone {
+			if !r.extHR && !r.oioubl || copyDone {
 				r.unread(c)
 				continue
 			}
@@ -572,6 +608,10 @@ func (r *reader) document(root *xmltree.Node) {
 			}
 			r.dueDate = r.date(c)
 		case "InvoiceTypeCode", "CreditNoteTypeCode":
+			if r.oioubl && inv.TypeCode == "" {
+				inv.TypeCode = r.oioublCode(c, "listID", "listAgencyID", oioublInvoiceType)
+				continue
+			}
 			setOnce(r, c, &inv.TypeCode)
 		case "Note":
 			code, content := splitNote(r.text(c))
@@ -661,6 +701,10 @@ func (r *reader) document(root *xmltree.Node) {
 		case "AllowanceCharge":
 			inv.AllowancesCharges = append(inv.AllowancesCharges, r.allowanceCharge(c, true))
 		case "TaxTotal":
+			if r.oioubl && !r.vatTaxTotal(c) {
+				r.otherTaxTotal(c)
+				continue
+			}
 			r.taxTotal(c)
 		case "WithholdingTaxTotal":
 			if !r.extIT {
@@ -669,7 +713,9 @@ func (r *reader) document(root *xmltree.Node) {
 			}
 			r.withholdingTaxTotal(c)
 		case "LegalMonetaryTotal":
-			r.totals(c)
+			if n := r.totals(c); n != nil && taxExclusive == nil {
+				taxExclusive = n
+			}
 		case "InvoiceLine", "CreditNoteLine":
 			if (c.Name == "CreditNoteLine") != r.credit {
 				r.unread(c)
@@ -688,6 +734,9 @@ func (r *reader) document(root *xmltree.Node) {
 	r.finishTerms()
 	if r.extIT {
 		r.finishItaly()
+	}
+	if r.oioubl {
+		r.finishDenmark(taxExclusive)
 	}
 	inv.Profile = invoice.DetectProfile(inv.SpecificationID)
 }
@@ -978,6 +1027,12 @@ func (r *reader) party(n *xmltree.Node, p *invoice.Party, ro role) {
 		}
 	}
 	r.release(h)
+	if r.oioubl && !byName && p.Name == "" {
+		// OIOUBL names a party in cac:PartyName (rule F-LIB022), its legal
+		// entity being optional: without cbc:RegistrationName, that is the
+		// name of the party (BT-27, BT-44), not a trading name.
+		p.Name, p.TradingName = p.TradingName, ""
+	}
 }
 
 // partyIdentification reads a party identifier (BT-29, BT-46, BT-60). The
@@ -1013,7 +1068,7 @@ func (r *reader) partyIdentification(n *xmltree.Node, p *invoice.Party, ro role)
 // the ordinary regime, being implied as package fatturapa implies it.
 func (r *reader) partyTaxScheme(n *xmltree.Node, p *invoice.Party, regime bool) {
 	scheme := child(n, "TaxScheme")
-	vat := isVAT(scheme)
+	vat := r.isVAT(scheme)
 	dst := &p.VATID
 	if !vat {
 		dst = &p.TaxRegistrationID
@@ -1048,7 +1103,13 @@ func (r *reader) partyTaxScheme(n *xmltree.Node, p *invoice.Party, regime bool) 
 
 // taxScheme reads a cac:TaxScheme: an identifier that the binding implies
 // (implied: VAT, or FC for BT-32) is not kept, anything else is.
+//
+// In OIOUBL, the VAT scheme 63 (Moms), as the schematron requires it, is
+// implied too.
 func (r *reader) taxScheme(n *xmltree.Node, implied bool) {
+	if implied && r.oioubl && oioublVATScheme(n) {
+		return
+	}
 	if !implied || len(n.Children) != 1 || len(n.Attrs) > 0 || len(n.Children[0].Attrs) > 0 {
 		r.unread(n)
 	}
@@ -1193,18 +1254,47 @@ func (r *reader) paymentMeans(n *xmltree.Node) {
 	inv.PaymentMeans = append(inv.PaymentMeans, invoice.PaymentMeans{})
 	pm := &inv.PaymentMeans[len(inv.PaymentMeans)-1]
 	h := r.hold(n, &pm.Extensions)
-	var idDone, codeDone, cardDone, payeeDone, mandateDone bool
+	var dkPay payment
+	if r.oioubl {
+		dkPay = r.oioublPayment(n)
+	}
+	var idDone, codeDone, cardDone, payeeDone, mandateDone, creditDone bool
 	for _, c := range n.Children {
 		switch {
-		case c.Name == "ID" && !idDone && r.gaccount():
+		case c.Name == "ID" && !idDone && (r.gaccount() || r.oioubl):
 			idDone = true
 			pm.ID = r.text(c)
 		case c.Name == "PaymentMeansCode" && !codeDone:
 			codeDone = true
 			pm.TypeCode = r.textAttrs(c, "name", "", "")
 			pm.Information = attr(c, "name")
-		case c.Name == "PaymentDueDate" && r.credit && r.dueDate.IsZero():
+		case c.Name == "PaymentDueDate" && (r.credit || r.oioubl) && r.dueDate.IsZero():
+			// OIOUBL gives the due date of an invoice in its means of
+			// payment too.
 			r.dueDate = r.date(c)
+		case c.Name == "PaymentDueDate" && r.oioubl && len(c.Attrs) == 0 && textOf(c) == r.dueDate.String():
+			// The same due date repeated in another means of payment.
+		case c.Name == "PaymentChannelCode" && r.oioubl && pm.Denmark == nil:
+			pm.Denmark = &invoice.DenmarkPayment{Channel: r.oioublCode(c, "listID", "listAgencyID", oioublPayChannel)}
+		case dkPay.id != nil && (c == dkPay.id || c == dkPay.instruction):
+			if !dkPay.take {
+				r.unread(c)
+				continue
+			}
+			r.text(c)
+		case c.Name == "CreditAccount" && r.oioubl && !creditDone && pm.TypeCode == "93" && pm.PayeeIBAN == "" && pm.PayeeProprietaryID == "":
+			// The creditor number of an inpayment form, the payment
+			// account of the Danish rules of Peppol (DK-R-010).
+			creditDone = true
+			r.enter(c)
+			for _, k := range c.Children {
+				if k.Name == "AccountID" && pm.PayeeProprietaryID == "" {
+					pm.PayeeProprietaryID = r.text(k)
+					continue
+				}
+				r.unread(k)
+			}
+			r.leave()
 		case c.Name == "PaymentID" && inv.RemittanceInformation == "":
 			inv.RemittanceInformation = r.text(c)
 		case c.Name == "PaymentID" && textOf(c) == inv.RemittanceInformation && len(c.Attrs) == 0:
@@ -1275,11 +1365,26 @@ func (r *reader) payeeAccount(n *xmltree.Node, pm *invoice.PaymentMeans) {
 		case c.Name == "FinancialInstitutionBranch" && !branchDone:
 			branchDone = true
 			r.enter(c)
-			done := false
+			done, instDone := false, false
 			for _, k := range c.Children {
 				if k.Name == "ID" && !done {
 					done = true
 					pm.PayeeBIC = r.text(k)
+					continue
+				}
+				if k.Name == "FinancialInstitution" && r.oioubl && !instDone && pm.PayeeBIC == "" && child(c, "ID") == nil {
+					// OIOUBL gives the BIC as UBL 2.0 did, in the
+					// financial institution of the branch.
+					instDone = true
+					r.enter(k)
+					for _, f := range k.Children {
+						if f.Name == "ID" && pm.PayeeBIC == "" {
+							pm.PayeeBIC = r.text(f)
+							continue
+						}
+						r.unread(f)
+					}
+					r.leave()
 					continue
 				}
 				r.unread(k)
@@ -1315,7 +1420,9 @@ func (r *reader) paymentTerms(n *xmltree.Node) {
 	r.terms = append(r.terms, invoice.PaymentTerms{})
 	t := &r.terms[len(r.terms)-1]
 	h := r.hold(n, &t.Extensions)
-	gaccount := r.gaccount()
+	// OIOUBL refers to the means of payment and gives the amount of the
+	// terms as the G-account extension does.
+	gaccount := r.gaccount() || r.oioubl
 	var refDone, amountDone bool
 	for _, c := range n.Children {
 		switch {
@@ -1395,6 +1502,9 @@ func (r *reader) taxCategory(n *xmltree.Node, vb *invoice.VATBreakdown, hr *invo
 	var idDone, rateDone, schemeDone bool
 	for _, c := range n.Children {
 		switch {
+		case c.Name == "ID" && !idDone && r.oioubl:
+			idDone = true
+			code = r.oioublCategory(c)
 		case c.Name == "ID" && !idDone:
 			idDone = true
 			code = r.text(c)
@@ -1413,7 +1523,7 @@ func (r *reader) taxCategory(n *xmltree.Node, vb *invoice.VATBreakdown, hr *invo
 			hr.ExemptionReason = r.text(c)
 		case c.Name == "TaxScheme" && !schemeDone:
 			schemeDone = true
-			r.taxScheme(c, isVAT(c))
+			r.taxScheme(c, r.isVAT(c))
 		default:
 			r.unread(c)
 		}
@@ -1467,6 +1577,13 @@ func (r *reader) taxSubtotal(n *xmltree.Node) invoice.VATBreakdown {
 		case c.Name == "TaxCategory" && !catDone:
 			catDone = true
 			vb.CategoryCode, vb.Rate = r.taxCategory(c, &vb, nil)
+		case c.Name == "TransactionCurrencyTaxAmount" && r.oioubl && r.taxCur != "" && r.taxCur != r.cur &&
+			attr(c, "currencyID") == r.taxCur && !r.inv.Totals.TaxTotalInTaxCurrency.IsSet():
+			// OIOUBL gives the VAT in the VAT accounting currency in the
+			// subtotal of the standard rate, the only one that may have it
+			// (rules F-INV018 and F-LIB373 of the schematron): it is the
+			// total VAT amount in accounting currency (BT-111).
+			r.inv.Totals.TaxTotalInTaxCurrency = r.decimal(c)
 		default:
 			r.unread(c)
 		}
@@ -1475,7 +1592,10 @@ func (r *reader) taxSubtotal(n *xmltree.Node) invoice.VATBreakdown {
 	return vb
 }
 
-func (r *reader) totals(n *xmltree.Node) {
+// totals reads cac:LegalMonetaryTotal. In an OIOUBL document, whose
+// cbc:TaxExclusiveAmount is the total of the taxes, it returns that element
+// without reading it (see finishDenmark).
+func (r *reader) totals(n *xmltree.Node) (taxExclusive *xmltree.Node) {
 	t := &r.inv.Totals
 	r.enter(n)
 	for _, c := range n.Children {
@@ -1484,6 +1604,10 @@ func (r *reader) totals(n *xmltree.Node) {
 		case "LineExtensionAmount":
 			dst = &t.LineTotal
 		case "TaxExclusiveAmount":
+			if r.oioubl && taxExclusive == nil {
+				taxExclusive = c
+				continue
+			}
 			dst = &t.TaxBasisTotal
 		case "TaxInclusiveAmount":
 			dst = &t.GrandTotal
@@ -1505,6 +1629,7 @@ func (r *reader) totals(n *xmltree.Node) {
 		*dst = r.decimal(c)
 	}
 	r.leave()
+	return taxExclusive
 }
 
 func (r *reader) line(n *xmltree.Node, l *invoice.Line) {
@@ -1609,6 +1734,12 @@ func (r *reader) line(n *xmltree.Node, l *invoice.Line) {
 			r.leave()
 		case "AllowanceCharge":
 			l.AllowancesCharges = append(l.AllowancesCharges, r.allowanceCharge(c, false))
+		case "TaxTotal":
+			if !r.oioubl {
+				r.unread(c)
+				continue
+			}
+			r.lineTaxTotal(c, l)
 		case "Item":
 			if itemDone {
 				r.unread(c)

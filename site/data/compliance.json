@@ -151,7 +151,7 @@
       "checks": [
         {"text": "cp_dk_peppol", "status": "yes", "rules": ["Peppol"]},
         {"text": "cp_dk_oioubl", "status": "yes", "rules": ["Denmark", "Schema"]},
-        {"text": "cp_dk_read", "status": "no"},
+        {"text": "cp_dk_read", "status": "partial"},
         {"text": "cp_dk_faktura", "status": "no"},
         {"text": "cp_dk_send", "status": "no"}
       ]
