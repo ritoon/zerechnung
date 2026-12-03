@@ -68,6 +68,9 @@ type doc struct {
 	order  map[*xmltree.Node]int
 	all    []*xmltree.Node
 	byName map[qname][]*xmltree.Node
+	// globals are the values of the global variables of the schema, which
+	// every expression sees, the bodies of the functions included.
+	globals map[string]*binding
 }
 
 type qname struct{ space, local string }
@@ -133,6 +136,10 @@ type ctx struct {
 	// absent is set in the body of a function (xsl:function), where there
 	// is no context item.
 	absent bool
+	// cur is the current node of XSLT (current()) when hasCur is set: the
+	// node that the rule checks, or the document node.
+	cur    item
+	hasCur bool
 }
 
 type binding struct {
@@ -361,6 +368,9 @@ func (e *varRef) eval(c *ctx) (seq, error) {
 		if b.name == e.name {
 			return b.val, b.err
 		}
+	}
+	if b, ok := c.d.globals[e.name]; ok {
+		return b.val, b.err
 	}
 	return nil, dynErr("unbound variable $%s", e.name)
 }

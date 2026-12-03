@@ -7,7 +7,8 @@
 // Dutch rules of NLCIUS (BR-NL), the Italian rules of the CIUS-IT (BR-IT),
 // the Portuguese rules of the CIUS-PT, the Romanian rules of the CIUS-RO
 // (BR-RO), the Slovak requirements of the eFaktúra beyond Peppol BIS
-// (SK-*) and the Croatian rules of the CIUS-HR (HR-BR).
+// (SK-*) and the Croatian rules of the CIUS-HR (HR-BR). It also checks the
+// Danish OIOUBL 2.1 invoices and credit notes against the OIOUBL schematron.
 //
 // The syntax is detected from the root element. A UBL 2.1 Invoice or
 // CreditNote is checked against the OASIS UBL 2.1 XML schema of its document
@@ -79,6 +80,17 @@
 // warnings, the elements outside the binding of EN 16931 that the CIUS-HR
 // uses (UBL-CR-001 for the extension HRFISK20Data, UBL-CR-006 for the issue
 // time…). See package internal/rules/hr.
+//
+// An OIOUBL 2.1 invoice or credit note, the Danish format of NemHandel (a
+// UBL 2.1 Invoice or CreditNote whose cbc:CustomizationID starts with
+// OIOUBL-, see dk.IsOIOUBL), is checked against the UBL 2.1 schema (the
+// Schema rule set) and against the OIOUBL schematron of Erhvervsstyrelsen
+// (release 1.17.2) whatever the rule sets, as the controls of the SDI on a
+// FatturaPA document: rules listed in the Denmark rule set, source
+// SourceDK. OIOUBL predates EN 16931 and is not a CIUS of it (its
+// cbc:TaxExclusiveAmount is the VAT amount, its VAT categories are
+// Danish): the rules of EN 16931 and the other rule sets do not apply. See
+// package internal/rules/dk.
 //
 // A ZUGFeRD 1.0 invoice (rsm:CrossIndustryDocument, see cii.IsZUGFeRD1)
 // gets a minimal structural check, part of the Schema rule set: a ZUGFeRD
@@ -161,6 +173,7 @@ import (
 	"github.com/ritoon/zerechnung/internal/rules/cdv"
 	"github.com/ritoon/zerechnung/internal/rules/choruspro"
 	"github.com/ritoon/zerechnung/internal/rules/de"
+	"github.com/ritoon/zerechnung/internal/rules/dk"
 	"github.com/ritoon/zerechnung/internal/rules/en16931"
 	"github.com/ritoon/zerechnung/internal/rules/facturx"
 	"github.com/ritoon/zerechnung/internal/rules/flux10"
@@ -216,6 +229,7 @@ const (
 	SourceRO        = rules.SourceRO
 	SourceSK        = rules.SourceSK
 	SourceHR        = rules.SourceHR
+	SourceDK        = rules.SourceDK
 	SourceSDI       = rules.SourceSDI
 	SourceSignature = rules.SourceSignature
 	SourceFacturae  = rules.SourceFacturae
@@ -241,6 +255,7 @@ const (
 	Romania                            // Romanian rules of the CIUS-RO schematron of ANAF (BR-RO, BR-DEC-RO), transposed to CII for a CII invoice, and the check of the CIF (RO-CIF-*)
 	Slovakia                           // Slovak requirements of the eFaktúra beyond Peppol BIS Billing 3.0 (SK-*): addresses, electronic addresses of scheme 0245 (DIČ), IČ DPH, IČO, legal information, date of the taxable supply, corrective invoice
 	Croatia                            // Croatian rules of the CIUS-HR schematron of the tax administration (HR-BR), the check of the OIB of the electronic addresses (HR-OIB-01) and of the UBL syntax of a CIUS-HR invoice (HR-SYNTAX-01)
+	Denmark                            // Danish rules of the OIOUBL 2.1 schematron of Erhvervsstyrelsen (F-INV, F-CRN, F-LIB and their warnings W-*), which apply to an OIOUBL invoice or credit note whatever the rule sets
 
 	// Default is the set used when Options.Rules is zero: schema, EN 16931
 	// and profile rules. Whatever the rule sets, the German rules apply to
@@ -249,7 +264,8 @@ const (
 	// to NLCIUS invoices,
 	// the Italian rules to CIUS-IT invoices, the Portuguese rules to
 	// CIUS-PT invoices, the Romanian rules to CIUS-RO invoices and the
-	// Croatian rules to CIUS-HR invoices (see RulesFor).
+	// Croatian rules to CIUS-HR invoices (see RulesFor), and the OIOUBL
+	// rules to OIOUBL invoices and credit notes.
 	Default = Schema | EN16931 | FacturX
 )
 
@@ -425,6 +441,9 @@ func Tree(root *xmltree.Node, opts *Options) *Report {
 	case root.Name == "CrossIndustryInvoice" && root.Space == rules.NSRsm:
 		doc = rules.NewDoc(root, opts.Profile)
 		doc.Hybrid = opts.Hybrid
+	case dk.IsOIOUBL(root):
+		checkOIOUBL(root, opts, r)
+		return r
 	case ubl.IsUBL(root):
 		doc = ubl.View(root, opts.Profile)
 	case cii.IsZUGFeRD1(root):
@@ -614,6 +633,7 @@ func Catalog(set RuleSet) []RuleInfo {
 	add(Romania, ro.Catalog())
 	add(Slovakia, sk.Catalog)
 	add(Croatia, hr.Catalog())
+	add(Denmark, dk.Catalog())
 	return out
 }
 

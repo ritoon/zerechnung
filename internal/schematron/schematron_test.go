@@ -470,3 +470,154 @@ func TestFunctions(t *testing.T) {
 		}
 	}
 }
+
+// TestXPathOIOUBL checks the functions that the OIOUBL schematron of
+// Erhvervsstyrelsen uses beyond the others, as Saxon-HE 12.10 evaluates
+// them: format-number() with the default decimal format, the constructors
+// xs:double() and xs:int(), local-name(), namespace-uri() and current().
+func TestXPathOIOUBL(t *testing.T) {
+	root := parse(t, `<r xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"><n>2.675</n><m>-0.00</m><x>X</x>`+
+		`<a k="1">1</a><a k="2">2</a><cbc:ID>a</cbc:ID></r>`)
+	d := newDoc(root)
+	eval := func(src string) (seq, error) {
+		e, err := compile(src, testNS)
+		if err != nil {
+			return nil, err
+		}
+		return e.eval(&ctx{d: d, it: item{k: kNode, n: root}, pos: 1, size: 1, cur: item{k: kNode, n: root.Children[3]}, hasCur: true})
+	}
+	// The values Saxon-HE 12.10 gives with the default decimal format.
+	for _, c := range []struct{ value, picture, want string }{
+		{"0", "##.00", ".00"}, {"0", "#0.00", "0.00"}, {"0.5", "##.00", ".50"},
+		{"-0.001", "##.00", "-.00"}, {"-0.001", "#0.00", "-0.00"}, {"-0.00", "0.00", "-0.00"}, {"-0.0", "#.00", "-.00"},
+		{"2.675", "0.00", "2.68"}, {"1.005", "0.00", "1.00"}, {"0.125", "##.00", ".12"}, {"0.135", "#0.00", "0.14"},
+		{"1262.5", "##.00", "1262.50"}, {"1234567.891", "#.00", "1234567.89"}, {"-12.345", "0.00", "-12.34"},
+		{"NaN", "##.00", "NaN"}, {"INF", "0.00", "Infinity"}, {"-INF", "0.00", "-Infinity"}, {"100", "#0.00", "100.00"},
+		{"0.30000000000000004", "##.00", ".30"},
+	} {
+		src := fmt.Sprintf("format-number(xs:double('%s'), '%s')", c.value, c.picture)
+		v, err := eval(src)
+		if err != nil || len(v) != 1 || v[0].s != c.want {
+			t.Errorf("%s = %v, %v; want %q", src, v, err, c.want)
+		}
+	}
+	for _, src := range []string{
+		"format-number(2.675, '0.00') = '2.68'", "format-number(2.665, '0.00') = '2.66'",
+		"format-number(5, '##.00') = '5.00'", "format-number(0.1e0 + 0.2e0, '0.00') = '0.30'",
+		"format-number(sum((xs:double('0.1'), xs:double('0.2'))), '#.##########') = '.3'",
+		"format-number(-5, '0.00') = '-5.00'", "format-number(-5, '0.00;(0.00)') = '(5.00)'",
+		"format-number(0.25, '0%') = '25%'", "format-number(1234567.5, '#,##0.00') = '1,234,567.50'",
+		"format-number((), '0.00') = 'NaN'", "format-number(n, '0.00') = '2.68'", "format-number(m, '##.00') = '-.00'",
+		"format-number (sum(a), '#0.00') = '3.00'", "format-number(7, '#') = '7'", "format-number(0, '#') = '0'",
+		// xs:int() of a boolean, a number, a string.
+		"xs:int(true()) = 1", "xs:int(count(a) = 2) = 1", "xs:int(false()) = 0", "xs:int('-12') = -12", "xs:int(2.9) = 2",
+		"xs:int(xs:double('-2.9')) = -2", "empty(xs:int(()))",
+		// xs:double() of a string, a number, a boolean.
+		"xs:double('1e2') = 100", "xs:double(' 5 ') = 5", "xs:double(n) = 2.675", "xs:double(true()) = 1",
+		"string(xs:double(m)) = '-0'", "empty(xs:double(()))", "xs:double(3) div 2 = 1.5",
+		// local-name() and namespace-uri() of elements and attributes.
+		"local-name(*[1]) = 'n'", "local-name(cbc:ID) = 'ID'", "namespace-uri(cbc:ID) = 'urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2'",
+		"namespace-uri(n) = ''", "local-name(a[1]/@k) = 'k'", "namespace-uri(a[1]/@k) = ''", "local-name(/) = ''", "local-name(()) = ''",
+		"local-name() = 'r'",
+		// current() is the node the rule checks, whatever the predicates.
+		"local-name(current()) = 'a'", "a[@k = current()/@k] = '1'", "count(a[. = string(current())]) = 1",
+	} {
+		v, err := eval(src)
+		ok, err2 := ebv(v)
+		if err != nil || err2 != nil || !ok {
+			t.Errorf("%s: %v, %v %v", src, v, err, err2)
+		}
+	}
+	for _, src := range []string{
+		"format-number(x, '0.00')", "format-number('1', '0.00')", "format-number(a, '0.00')", "format-number(1, '0.00;0.00;0')",
+		"format-number(1, 'x')", "format-number(1, '0.0.0')", "format-number(1, '0#.00')", "format-number(1, '0.#0')",
+		"xs:int('1.5')", "xs:int(x)", "xs:int(3000000000)", "xs:int(xs:double('NaN'))",
+		"xs:double('')", "xs:double(x)", "xs:double(a)", "local-name(a)", "local-name('a')",
+	} {
+		v, err := eval(src)
+		if err == nil {
+			if _, err = ebv(v); err == nil {
+				t.Errorf("%s: no error", src)
+			}
+		}
+	}
+	// current() needs a current node.
+	e, err := compile("current()", testNS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.eval(&ctx{d: d, it: item{k: kNode, n: root}, pos: 1, size: 1}); err == nil {
+		t.Error("current() without a current node: no error")
+	}
+}
+
+// TestGlobals checks that the global variables are evaluated once from the
+// document node, in order, that every pattern, rule and function sees them,
+// and that the variables of a pattern or a rule hide them. As in TestRun,
+// the assertions bear identifiers of rules of EN 16931.
+func TestGlobals(t *testing.T) {
+	root := parse(t, `<r><a>1</a><a>2</a><b>x</b></r>`)
+	s, err := CompileWithGlobals(testNS,
+		[]Let{{Name: "list", Value: "',1,2,'"}, {Name: "n", Value: "count(/r/a)"}, {Name: "both", Value: "concat($list, $n)"}},
+		[]Pattern{
+			{ID: "p1", Rules: []Rule{{Context: "a", Asserts: []Assertion{
+				{ID: "BR-01", Flag: rules.Error, Test: "contains($list, concat(',', ., ','))", Msg: "in list"},
+				{ID: "BR-02", Flag: rules.Error, Test: "$n = 3", Msg: "%s a", Values: []string{"$n"}},
+				{ID: "BR-03", Flag: rules.Error, Test: "$both = ',1,2,2'", Msg: "both"},
+				{ID: "BR-04", Flag: rules.Error, Test: "u:f() = 2", Msg: "function"},
+			}}}},
+			{ID: "p2", Lets: []Let{{Name: "n", Value: "5"}}, Rules: []Rule{{Context: "b", Lets: []Let{{Name: "list", Value: "'x'"}}, Asserts: []Assertion{
+				{ID: "BR-05", Flag: rules.Error, Test: "$n = 5 and $list = 'x'", Msg: "hidden"},
+				{ID: "BR-06", Flag: rules.Error, Test: "$missing", Msg: "unbound"},
+			}}}},
+		},
+		Function{Name: "u:f", Result: "$n"},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &rules.Report{}
+	s.Run(&rules.Checker{Report: r}, root, func(string) bool { return true })
+	var got []string
+	for _, f := range r.Findings {
+		got = append(got, f.Rule+": "+f.Message)
+	}
+	want := []string{"BR-02: 2 a", "BR-02: 2 a", "BR-06: unbound"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+	if _, err := CompileWithGlobals(testNS, []Let{{Name: "x", Value: "1 +"}}, nil); err == nil {
+		t.Error("global that does not compile: no error")
+	}
+}
+
+// TestDocumentNode checks a rule whose context is the document node: it is
+// checked once, before the elements, and reports on the root element; a
+// later rule of the same pattern still checks the elements. As in TestRun,
+// the assertions bear identifiers of rules of EN 16931.
+func TestDocumentNode(t *testing.T) {
+	root := parse(t, `<r><a>1</a></r>`)
+	s, err := Compile(testNS, []Pattern{
+		{ID: "p", Rules: []Rule{
+			{Context: "/", Lets: []Let{{Name: "n", Value: "local-name(*)"}}, Asserts: []Assertion{
+				{ID: "BR-01", Flag: rules.Error, Test: "$n = 'x'", Msg: "root %s", Values: []string{"$n"}},
+				{ID: "BR-02", Flag: rules.Error, Report: true, Test: "count(.) = 1 and not(..)", Msg: "document node"},
+				{ID: "BR-03", Flag: rules.Error, Test: "count(current() | .) = 1", Msg: "current"},
+			}},
+			{Context: "a", Asserts: []Assertion{{ID: "BR-04", Flag: rules.Error, Test: "false()", Msg: "a"}}},
+		}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &rules.Report{}
+	s.Run(&rules.Checker{Report: r}, root, func(string) bool { return true })
+	var got []string
+	for _, f := range r.Findings {
+		got = append(got, f.Rule+" "+f.Path+": "+f.Message)
+	}
+	want := []string{"BR-01 /r: root r", "BR-02 /r: document node", "BR-04 /r/a: a"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got  %q\nwant %q", got, want)
+	}
+}

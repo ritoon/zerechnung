@@ -43,6 +43,7 @@ Ce dossier mesure l'exactitude du package sur les artefacts officiels, à chaque
 | Schematron CIUS-HR et EXT-HR 2025 de la Porezna uprava (page [eRačun](https://porezna.gov.hr/fiskalizacija/bezgotovinski-racuni/eracun), document 197 : `HRUBLSchematron_13032026-2.zip`), dont `internal/rules/hr/rules_gen.go` est généré par `internal/rules/hr/gen`, qui vérifie la même somme | 13.03.2026 | SHA-256 de l'archive | `FX_HR_SCH` |
 | Schémas UBL 2.1 de la Porezna uprava avec l'extension croate `HRExtensionAggregateComponents-1` (même page, document 198 : `UBL2.1 eRačun.zip`), dont `internal/schema/gen` compile le schéma de l'extension, avec les schémas UBL de `FX_UBL_ZIP`, dans `internal/schema/ubl_tables_gen.go`, et vérifie la même somme | 15.04.2026 | SHA-256 de l'archive | `FX_HR_XSD` |
 | Exemples CIUS-HR de la Porezna uprava (même page, document 158 : `Primjeri eRacuna.zip`, 18 factures et 2 notes de crédit UBL), que leurs conditions d'utilisation, non publiées, ne permettent pas de copier dans le dépôt | CIUS-HR et EXT-HR 2025 | SHA-256 de l'archive | `FX_HR` |
+| Schematron OIOUBL 2.1 d'Erhvervsstyrelsen (dépôt [openebusiness/common](https://git.erst.dk/openebusiness/common/-/tree/master/released/oioubl) de git.erst.dk, à un commit figé : `OIOUBL_Schematron_2026-05-01_v1.17.2.ec0bcd89.zip`, avec ses feuilles XSLT compilées et ses exemples `Eksempelfiler`, que leurs conditions d'utilisation, non publiées, ne permettent pas de copier dans le dépôt), dont `internal/rules/dk/rules_gen.go` est généré par `internal/rules/dk/gen`, qui vérifie la même somme | 1.17.2 du 01.05.2026 | SHA-256 de l'archive | `FX_DK` |
 
 Le site du ministère des Finances roumain (mfinante.gov.ro) refuse les téléchargements automatisés : le schematron et les exemples CIUS-RO viennent de la copie des archives de l'ANAF que tient [phax/phive-rules](https://github.com/phax/phive-rules) (`phive-rules-cius-ro/docs`), à un commit figé (`07840eb`), chaque archive vérifiée par son SHA-256.
 
@@ -66,7 +67,7 @@ Le job *Tests sur les artefacts officiels* lance `go test ./...` avec toutes les
 
 Le job compile aussi la suite avec l'étiquette `ruletrace` : chaque binaire de test écrit alors dans `rules.txt` les règles des findings qu'il rapporte (`ZERECHNUNG_RULE_TRACE`, voir [`internal/rules/trace_ruletrace.go`](../internal/rules/trace_ruletrace.go)), et `TestRuleCoverage` ([`rulecoverage_test.go`](../rulecoverage_test.go)) vérifie ensuite que chaque règle des catalogues (`validate.Catalog` de tous les jeux de règles, `ContainerCatalog` et `SignatureCatalog`), plus `XML`, `CII` et les règles de `fatturapa.VerifySignature`, est levée par au moins un test. C'est la version dynamique des tests `TestCatalogComplete`, qui lisent les sources : une règle écrite qu'aucun test ne fait échouer peut être inatteignable, ou fausse sans qu'aucun test ne le voie.
 
-La suite lève 3 391 des 3 742 règles. Les 351 autres sont listées, par famille, dans [`testdata/rule-coverage.txt`](../testdata/rule-coverage.txt). Le test échoue sur une règle qu'aucun test ne lève et que la liste ne cite pas, comme sur une règle de la liste qu'un test lève : la liste ne peut que raccourcir. Les règles du schéma XSD, du conteneur PDF et de ses signatures (SIG-01 à SIG-14), de syntaxe CII et UBL du CEN (CII-SR, CII-DT, UBL-CR, UBL-SR et UBL-DT, voir les tests `TestSyntaxTables` de [`internal/rules/en16931`](../internal/rules/en16931/syntax_test.go) et de [`internal/rules/ubl`](../internal/rules/ubl/syntax_test.go)) et de tous les jeux nationaux (BR-FR, BR-DE, Chorus Pro, Peppol, BR-NL, BR-IT, SK, HR-BR) sont toutes levées. Les manques sont dans :
+La suite lève 3 845 des 4 345 règles. Les 500 autres sont listées, par famille, dans [`testdata/rule-coverage.txt`](../testdata/rule-coverage.txt). Le test échoue sur une règle qu'aucun test ne lève et que la liste ne cite pas, comme sur une règle de la liste qu'un test lève : la liste ne peut que raccourcir. Les règles du schéma XSD, du conteneur PDF et de ses signatures (SIG-01 à SIG-14), de syntaxe CII et UBL du CEN (CII-SR, CII-DT, UBL-CR, UBL-SR et UBL-DT, voir les tests `TestSyntaxTables` de [`internal/rules/en16931`](../internal/rules/en16931/syntax_test.go) et de [`internal/rules/ubl`](../internal/rules/ubl/syntax_test.go)) et de tous les jeux nationaux (BR-FR, BR-DE, Chorus Pro, Peppol, BR-NL, BR-IT, SK, HR-BR) sont toutes levées. Les manques sont dans :
 
 | Jeu de règles | Non levées | Familles |
 |---|---|---|
@@ -75,6 +76,7 @@ La suite lève 3 391 des 3 742 règles. Les 351 autres sont listées, par famill
 | CIUS-PT | 29 sur 369 | formats DT-CIUS-PT (26), BR-AA, UBL-SR-38 |
 | CIUS-RO | 7 sur 123 | assertions du schematron 1.0.9 qui ne peuvent pas échouer : BR-DEC-RO-13, BR-DEC-RO-15, BR-DEC-RO-23, BR-RO-A051, BR-RO-A052, BR-RO-A500, BR-RO-L1019 |
 | Statuts CDAR (BR-FR-CDV) | 6 sur 43 | assertions du schematron qui ne peuvent pas échouer : cinq testent l'élément de contexte lui-même (BR-FR-CDV-01_MDG-3, BR-FR-CDV-04_MDG-4, BR-FR-CDV-05_MDG-9, BR-FR-CDV-06_MDT-21, BR-FR-CDV-10_MDT-87), BR-FR-CDV-07_MDT-38_no contient `count(…) ge 0` |
+| OIOUBL | 149 sur 603 | assertions du schematron OIOUBL 1.17.2 qu'aucune variante de `internal/rules/dk` ne lève : surtout des éléments facultatifs absents des six documents de test (lignes d'avoir détaillées, représentant fiscal, taux de change) et des combinaisons de valeurs |
 | FatturaPA (signature) | 1 | IT-SIG-06, que seul le job d'interopérabilité des signatures lève |
 
 ```bash
@@ -344,6 +346,26 @@ Un arrêt de Saxon se traite comme pour le CIUS-PT : le package tient pour écho
 Les exemples de la Porezna uprava sont datés de 2025 et lèvent tous HR-BR-40 (date d'émission antérieure au 01.01.2026) et HR-BR-9 (OIB de l'opérateur absent ou invalide) ; 19 lèvent HR-BR-53 (identifiant de TVA d'une partie en Croatie qui n'est pas un OIB valide), et la facture de leasing HR-BR-25 (une ligne sans code KPD). Des 5 128 variantes que Saxon mène à terme, 1 623 lèvent au moins une règle : 1 932 constats, tous en erreur, chacun sur le même élément de part et d'autre, pour les 62 règles du schematron. Les 534 arrêts portent sur 33 assertions : 377 `FORG0001`, une valeur vide ou textuelle convertie en nombre ou en date (montants, taux et dates des règles HR-BR-4, HR-BR-20, HR-BR-27, HR-BR-29, HR-BR-40 à HR-BR-55…), et 157 `XPTY0004`, un élément répété dont le test attend une seule valeur ; le package lève chaque fois l'assertion.
 
 Les cas de `internal/rules/hr/cases_gen_test.go` figent en plus ce résultat dans `go test`, sans Java, pour les 62 règles du schematron ; `go test ./internal/rules/hr -run '^TestUpdateCases$' -variants DIR` les régénère à partir des rapports SVRL des variantes. Les tests de `validate/hr_test.go` vérifient les exemples de la Porezna uprava avec `FX_HR`.
+
+## Comparaison OIOUBL avec les feuilles XSLT d'Erhvervsstyrelsen
+
+L'Agence danoise des entreprises (Erhvervsstyrelsen) publie avec le schematron OIOUBL 2.1 (`FX_DK`) ses feuilles XSLT 2.0 compilées, `OIOUBL_Invoice_Schematron.xsl` et `OIOUBL_CreditNote_Schematron.xsl`. Le package reproduit le schematron dans `internal/rules/dk`, avec le même interpréteur XPath 2.0 que le CIUS-PT, le CIUS-RO et le CIUS-HR (`internal/schematron`). La comparaison n'est pas encore un job du workflow Conformité : elle a été faite en local, avec Saxon-HE 12.10 en mode répertoire, sur :
+
+- les 5 factures et avoirs OIOUBL des exemples de l'archive (`Eksempelfiler`) ;
+- les 6 documents du dépôt (`internal/rules/dk/testdata` : une facture, une facture avec les parties facultatives du document, une facture en euros avec taux de change, représentant fiscal et ligne détaillée, et l'avoir de chacune) ;
+- les 24 690 variantes de ces documents que `go test ./internal/rules/dk -run '^TestVariants$' -variants DIR` écrit, avec leur liste (`manifest.tsv`) : chacune supprime, vide ou remplace un élément ou un attribut, met un code hors liste ou une date invalide, ou insère un élément qu'une règle teste.
+
+Pour chaque variante, `go test ./internal/rules/dk -run '^TestParity$' -variants DIR` compare les règles que la feuille écrit (`Error`, l'identifiant entre crochets en tête de `Description`) à celles des constats du package. La feuille n'écrit pas de niveau : celui du package suit le préfixe de l'identifiant (W- : avertissement, sinon erreur), comme le validateur de NemHandel. Quand Saxon s'arrête sur une erreur dynamique, sa sortie est incomplète et la variante n'est pas comparée.
+
+### Résultats OIOUBL
+
+| Fichiers | Comparés | Mêmes règles | Arrêts de Saxon | Écarts |
+|---|---|---|---|---|
+| Exemples d'Erhvervsstyrelsen (`FX_DK`) | 5 | 5 (aucune règle levée) | 0 | 0 |
+| Documents du dépôt (`internal/rules/dk/testdata`) | 6 | 6 (aucune règle levée) | 0 | 0 |
+| Variantes de ces documents | 24 690 | 21 911 | 2 779 | 0 |
+
+Les variantes que Saxon mène à terme lèvent 453 des 603 règles du schematron. Les 453 cas de `internal/rules/dk/cases_gen_test.go`, chacun la variante qui lève une règle avec le moins d'autres, figent ce résultat dans `go test`, sans Java ; `go test ./internal/rules/dk -run '^TestUpdateCases$' -variants DIR` les régénère à partir des sorties de Saxon (`DIR/invoice/out`, `DIR/creditnote/out`). Les 150 autres règles y sont listées ; W-LIB223, que les variantes ne lèvent pas, l'est par `validate/dk_test.go`, qui vérifie aussi les exemples avec `FX_DK`.
 
 ## Interopérabilité des signatures FatturaPA et PAdES
 
