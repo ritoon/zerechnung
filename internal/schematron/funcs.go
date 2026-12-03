@@ -62,7 +62,137 @@ func newFuncs() map[string]function {
 		"xs:decimal":       {1, 1, fnDecimal},
 		"xs:date":          {1, 1, fnDate},
 		"number":           {0, 1, fnNumber},
+		"xs:double":        {1, 1, fnDouble},
+		"xs:int":           {1, 1, fnInt},
+		"format-number":    {2, 2, fnFormatNumber},
+		"current":          {0, 0, fnCurrent},
+		"local-name":       {0, 1, fnLocalName},
+		"namespace-uri":    {0, 1, fnNamespaceURI},
 	}
+}
+
+// fnCurrent implements current() of XSLT: the node that the rule checks,
+// whatever the context item of the predicates around the call; the
+// document node in the variables of a pattern and in the global variables.
+func fnCurrent(c *ctx, _ *call, _ []seq) (seq, error) {
+	if c.absent || !c.hasCur {
+		return nil, dynErr("current(): there is no current node")
+	}
+	return seq{c.cur}, nil
+}
+
+// nodeArg returns the node argument of a function that defaults to the
+// context item, ok false for the empty sequence.
+func nodeArg(c *ctx, a []seq, f string) (item, bool, error) {
+	if len(a) == 0 && c.absent {
+		return item{}, false, dynErr("%s(): the context item is absent", f)
+	}
+	s := ctxOrArg(c, a)
+	switch {
+	case len(s) == 0:
+		return item{}, false, nil
+	case len(s) > 1 || s[0].k != kNode:
+		return item{}, false, dynErr("%s: the argument is not a single node", f)
+	}
+	return s[0], true, nil
+}
+
+// fnLocalName implements local-name(): the local name of an element or an
+// attribute, "" for the document node, a text node or the empty sequence.
+func fnLocalName(c *ctx, _ *call, a []seq) (seq, error) {
+	it, ok, err := nodeArg(c, a, "local-name")
+	switch {
+	case err != nil:
+		return nil, err
+	case !ok, it.n == nil, it.a == textNode:
+		return strItem(""), nil
+	case it.a > 0:
+		return strItem(it.n.Attrs[it.a-1].Name), nil
+	}
+	return strItem(it.n.Name), nil
+}
+
+// fnNamespaceURI implements namespace-uri(): the namespace of an element,
+// "" for an unprefixed attribute, the document node, a text node or the
+// empty sequence. The tree does not keep the namespace of a prefixed
+// attribute, which raises an error.
+func fnNamespaceURI(c *ctx, _ *call, a []seq) (seq, error) {
+	it, ok, err := nodeArg(c, a, "namespace-uri")
+	switch {
+	case err != nil:
+		return nil, err
+	case !ok, it.n == nil, it.a == textNode:
+		return strItem(""), nil
+	case it.a > 0:
+		if it.n.Attrs[it.a-1].Prefix != "" {
+			return nil, dynErr("namespace-uri: the namespace of a prefixed attribute is not known")
+		}
+		return strItem(""), nil
+	}
+	return strItem(it.n.Space), nil
+}
+
+// fnDouble implements the constructor xs:double(): the empty sequence for
+// an empty argument, a number converted, a boolean as 1 or 0, a string or
+// untyped value cast to xs:double.
+func fnDouble(_ *ctx, c *call, a []seq) (seq, error) {
+	i, ok, err := oneAtomic(a[0], c.name)
+	if err != nil || !ok {
+		return nil, err
+	}
+	switch {
+	case i.k == kDouble:
+		return seq{i}, nil
+	case i.numeric():
+		return seq{{k: kDouble, f: toFloat(i)}}, nil
+	case i.k == kBool:
+		return seq{{k: kDouble, f: float64(boolInt(i.b))}}, nil
+	case i.k == kString, i.k == kUntyped:
+		d, err := toDouble(i)
+		if err != nil {
+			return nil, err
+		}
+		return seq{d}, nil
+	}
+	return nil, dynErr("cannot cast %s to xs:double", typeName(i))
+}
+
+// reInteger is the lexical space of xs:integer.
+var reInteger = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^[+-]?[0-9]+$`) })
+
+// fnInt implements the constructor xs:int(): the empty sequence for an
+// empty argument, a boolean as 1 or 0, a number truncated towards zero, a
+// string or untyped value that is an integer; the value must fit in 32
+// bits.
+func fnInt(_ *ctx, c *call, a []seq) (seq, error) {
+	i, ok, err := oneAtomic(a[0], c.name)
+	if err != nil || !ok {
+		return nil, err
+	}
+	var n *big.Int
+	switch i.k {
+	case kBool:
+		n = big.NewInt(int64(boolInt(i.b)))
+	case kInteger, kDecimal:
+		n = new(big.Int).Quo(i.r.Num(), i.r.Denom())
+	case kDouble:
+		if math.IsNaN(i.f) || math.IsInf(i.f, 0) {
+			return nil, dynErr("cannot cast %s to xs:int", doubleString(i.f))
+		}
+		n, _ = big.NewFloat(math.Trunc(i.f)).Int(nil)
+	case kString, kUntyped:
+		s := strings.Trim(i.s, " \t\n\r")
+		if !reInteger().MatchString(s) {
+			return nil, dynErr("cannot cast %q to xs:int", i.s)
+		}
+		n, _ = new(big.Int).SetString(strings.TrimPrefix(s, "+"), 10)
+	default:
+		return nil, dynErr("cannot cast %s to xs:int", typeName(i))
+	}
+	if !n.IsInt64() || n.Int64() < math.MinInt32 || n.Int64() > math.MaxInt32 {
+		return nil, dynErr("%s is out of the range of xs:int", n)
+	}
+	return seq{{k: kInteger, r: new(big.Rat).SetInt(n)}}, nil
 }
 
 // fnDate implements the constructor xs:date(): the empty sequence for an

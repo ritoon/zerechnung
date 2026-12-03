@@ -83,6 +83,7 @@ const (
 	SourceRO        = "BR-RO"      // Romanian rules (CIUS-RO of ANAF)
 	SourceSK        = "SK"         // Slovak requirements of the eFaktúra beyond Peppol BIS (transposition of the Finančná správa)
 	SourceHR        = "HR-BR"      // Croatian rules (CIUS-HR and EXT-HR of the Porezna uprava)
+	SourceDK        = "OIOUBL"     // Danish rules of the OIOUBL 2.1 schematron of Erhvervsstyrelsen on an OIOUBL invoice or credit note
 	SourceSDI       = "SDI"        // controls of the Italian SDI on a FatturaPA file: its signature, its name, its content
 	SourceSignature = "signature"  // signatures of a PDF (PAdES): integrity, changes after signing, certificate, time-stamps
 	SourceFacturae  = "Facturae"   // signature policy of Facturae (XAdES-EPES) on a Facturae document

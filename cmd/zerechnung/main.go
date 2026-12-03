@@ -6,8 +6,9 @@
 // syntax is detected from the root element; validate checks a FatturaPA,
 // Facturae, ebInterface or CDAR document or an e-reporting report against
 // its XML schema, a FatturaPA document against
-// the checks of the SDI on its content too, a CDAR status against the rules
-// BR-FR-CDV, a report against the rules of the PPF (schematron Flux10),
+// the checks of the SDI on its content too, an OIOUBL 2.1 invoice or credit
+// note (Denmark) against the OIOUBL schematron, a CDAR status against the
+// rules BR-FR-CDV, a report against the rules of the PPF (schematron Flux10),
 // describes the XAdES signature of a Facturae document, which
 // -face requires and checks as FACe does, and json also opens a FatturaPA
 // file signed in CAdES (.xml.p7m).
@@ -18,7 +19,7 @@
 //	zerechnung embed -xml invoice.xml [-profile p] [-attach file]... [-require-pdfa] [-o out.pdf] input.pdf
 //	zerechnung sign -key key.pem -cert cert.pem [-reason r] [-location l] [-certify 1|2|3] [-o out.pdf] input.pdf
 //	zerechnung json invoice.pdf|invoice.xml|invoice.xml.p7m
-//	zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-face]
+//	zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-dk] [-face]
 //
 // validate exits with status 1 when the invoice has errors. With -platform,
 // it validates as an approved platform of the French reform does before it
@@ -51,6 +52,7 @@ import (
 	"github.com/ritoon/zerechnung/ereporting"
 	"github.com/ritoon/zerechnung/facturae"
 	"github.com/ritoon/zerechnung/fatturapa"
+	"github.com/ritoon/zerechnung/internal/rules/dk"
 	"github.com/ritoon/zerechnung/internal/xmltree"
 	"github.com/ritoon/zerechnung/invoice"
 	"github.com/ritoon/zerechnung/ubl"
@@ -63,7 +65,8 @@ FatturaPA document, a Facturae document, an ebInterface invoice (4.3 to
 6.1), a status of the life cycle of a French invoice (CDAR) and a report of
 the French e-reporting (flux 10):
 validate checks them against their XML schema, FatturaPA against the checks
-of the SDI on its content too, a CDAR status against the rules BR-FR-CDV and
+of the SDI on its content too, an OIOUBL 2.1 invoice or credit note (Denmark)
+against the OIOUBL schematron, a CDAR status against the rules BR-FR-CDV and
 a report against the rules of the PPF (schematron Flux10), and describe the XAdES signature of a Facturae document (-face requires it
 and checks it as FACe does), json gives an array when one holds several
 invoices and also opens a FatturaPA file signed in CAdES (.xml.p7m).
@@ -76,7 +79,7 @@ Usage:
   zerechnung sign -key key.pem -cert cert.pem [-reason r] [-location l] [-contact c] [-name n] [-field f] [-certify 1|2|3] [-hash sha256|sha384|sha512] [-pss] [-o out.pdf] input.pdf
   zerechnung pdfa [-o out.pdf] input.pdf
   zerechnung json invoice.pdf|invoice.xml|invoice.xml.p7m
-  zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-face]
+  zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-dk] [-face]
 
 Profiles: minimum, basicwl, basic, en16931, extended, xrechnung, extended-ctc-fr, peppol, peppol-self-billing, nlcius, cius-it, cius-pt, cius-ro, cius-hr.
 `
@@ -315,7 +318,7 @@ func report(data []byte, opts *validate.Options, asJSON bool, w io.Writer) (int,
 		r   *validate.Report
 		err error
 	)
-	var format string            // the format of a FatturaPA (FPA12 or FPR12), Facturae (3.2, 3.2.1 or 3.2.2), ebInterface (4.3 to 6.1) or CDAR document, or of an e-reporting report
+	var format string            // the format of a FatturaPA (FPA12 or FPR12), Facturae (3.2, 3.2.1 or 3.2.2), ebInterface (4.3 to 6.1), OIOUBL or CDAR document, or of an e-reporting report
 	var signature *signatureInfo // the signature of a Facturae document
 	if isPDF(data) {
 		r, _, err = zerechnung.Check(data, opts)
@@ -331,6 +334,8 @@ func report(data []byte, opts *validate.Options, asJSON bool, w io.Writer) (int,
 			signature = facturaeSignature(data)
 		} else if perr == nil && ebinterface.IsEbInterface(root) {
 			format = "ebInterface " + ebinterface.Version(root)
+		} else if perr == nil && dk.IsOIOUBL(root) {
+			format = oioublFormat(root)
 		} else if perr == nil && cdar.IsCDAR(root) {
 			format = cdarFormat(root)
 		} else if perr == nil && ereporting.IsReport(root) {
@@ -698,6 +703,17 @@ func looksXML(data []byte) bool {
 	return len(d) > 0 && d[0] == '<'
 }
 
+// oioublFormat names the format of root, the root element of an OIOUBL
+// document: its customization identifier and its document, such as
+// "OIOUBL-2.1 Invoice".
+func oioublFormat(root *xmltree.Node) string {
+	id := "OIOUBL"
+	if c := root.Find("CustomizationID"); c != nil {
+		id = strings.TrimSpace(c.Text)
+	}
+	return id + " " + root.Name
+}
+
 // cdarFormat describes a CDAR status for the Format line of validate: its
 // syntax and the codes and labels of the statuses it holds.
 func cdarFormat(root *xmltree.Node) string {
@@ -763,6 +779,7 @@ func rulesCmd(args []string) error {
 	rou := fs.Bool("ro", false, "include the Romanian rules of the CIUS-RO")
 	svk := fs.Bool("sk", false, "include the Slovak requirements of the eFaktura")
 	cro := fs.Bool("hr", false, "include the Croatian rules of the CIUS-HR")
+	den := fs.Bool("dk", false, "include the Danish rules of the OIOUBL schematron (applied to an OIOUBL document whatever the rule sets)")
 	face := fs.Bool("face", false, "include the FACe checks of the signature of a Facturae document")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -797,6 +814,9 @@ func rulesCmd(args []string) error {
 	}
 	if *cro {
 		set |= validate.Croatia
+	}
+	if *den {
+		set |= validate.Denmark
 	}
 	if *face {
 		set |= validate.FACe

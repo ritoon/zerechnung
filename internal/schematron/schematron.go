@@ -104,7 +104,8 @@ type (
 
 // Schema is a compiled schematron.
 type Schema struct {
-	pats []cPattern
+	globals []cLet
+	pats    []cPattern
 }
 
 // Compile compiles patterns whose prefixes are those of ns, and whose
@@ -112,6 +113,17 @@ type Schema struct {
 // that does not compile, outside the subset of XPath 2.0 that the package
 // implements.
 func Compile(ns map[string]string, patterns []Pattern, fns ...Function) (*Schema, error) {
+	return CompileWithGlobals(ns, nil, patterns, fns...)
+}
+
+// CompileWithGlobals compiles patterns as Compile does, with global
+// variables: those that the stylesheet of the schematron declares at its
+// top level (the variables of the schema, and those of the patterns that a
+// skeleton of ISO Schematron makes global). They are evaluated once from
+// the document node, in order, each seeing the previous ones, and every
+// expression sees them, the variables of the patterns and of the rules
+// hiding those of the same name.
+func CompileWithGlobals(ns map[string]string, globals []Let, patterns []Pattern, fns ...Function) (*Schema, error) {
 	user, err := compileFunctions(ns, fns)
 	if err != nil {
 		return nil, err
@@ -119,6 +131,9 @@ func Compile(ns map[string]string, patterns []Pattern, fns ...Function) (*Schema
 	compile := func(src string, ns map[string]string) (expr, error) { return compileWith(src, ns, user) }
 	compileLets := func(lets []Let, ns map[string]string) ([]cLet, error) { return compileLetsWith(lets, ns, user) }
 	s := &Schema{pats: make([]cPattern, len(patterns))}
+	if s.globals, err = compileLets(globals, ns); err != nil {
+		return nil, fmt.Errorf("global %w", err)
+	}
 	for i := range patterns {
 		p := &patterns[i]
 		cp := cPattern{id: p.ID}
@@ -264,10 +279,18 @@ func compileContext(src string, ns map[string]string, user map[string]*userFunc)
 // A test whose evaluation raises an XPath error (a cast of a value that is
 // not a number, a function given several items where it allows one) counts
 // as a failed assert, or a fired report: a validator built on an XSLT
-// processor stops on such an error.
+// processor stops on such an error. A rule whose context matches the
+// document node ("/") checks it before the elements, and reports on root.
 func (s *Schema) Run(c *rules.Checker, root *xmltree.Node, keep func(id string) bool) {
 	d := newDoc(root)
-	top := &ctx{d: d, it: item{k: kNode}, pos: 1, size: 1}
+	top := &ctx{d: d, it: item{k: kNode}, pos: 1, size: 1, cur: item{k: kNode}, hasCur: true}
+	if len(s.globals) > 0 {
+		d.globals = make(map[string]*binding, len(s.globals))
+		for _, l := range s.globals {
+			v, err := l.e.eval(top)
+			d.globals[l.name] = &binding{name: l.name, val: v, err: err}
+		}
+	}
 	for pi := range s.pats {
 		p := &s.pats[pi]
 		kept := make([]bool, len(p.rules))
@@ -284,49 +307,63 @@ func (s *Schema) Run(c *rules.Checker, root *xmltree.Node, keep func(id string) 
 			continue
 		}
 		env := bindLets(top, p.lets)
-		// claim[i] is the rule, plus one, that checks d.all[i].
+		// claim[i] is the rule, plus one, that checks d.all[i]; docClaim
+		// the rule, plus one, that checks the document node.
 		claim := make([]int32, len(d.all))
+		docClaim := int32(0)
 		for ri := range p.rules {
 			nodes, err := p.rules[ri].context.eval(top)
 			if err != nil {
 				panic(fmt.Sprintf("schematron: pattern %s: context %s: %v", p.id, p.rules[ri].src, err))
 			}
 			for _, n := range nodes {
-				if n.k != kNode || n.n == nil || n.a != 0 {
-					continue
-				}
-				if i := d.order[n.n]; claim[i] == 0 {
-					claim[i] = int32(ri) + 1
+				switch {
+				case n.k != kNode || n.a != 0:
+				case n.n == nil:
+					if docClaim == 0 {
+						docClaim = int32(ri) + 1
+					}
+				default:
+					if i := d.order[n.n]; claim[i] == 0 {
+						claim[i] = int32(ri) + 1
+					}
 				}
 			}
+		}
+		if docClaim != 0 && kept[docClaim-1] {
+			s.check(c, &p.rules[docClaim-1], &ctx{d: d, it: item{k: kNode}, pos: 1, size: 1, vars: env, cur: item{k: kNode}, hasCur: true}, root, keep)
 		}
 		for i, ri := range claim {
 			if ri == 0 || !kept[ri-1] {
 				continue
 			}
-			r := &p.rules[ri-1]
 			n := d.all[i]
-			rc := &ctx{d: d, it: item{k: kNode, n: n}, pos: 1, size: 1, vars: env}
-			rc.vars = bindLets(rc, r.lets)
-			for _, a := range r.asserts {
-				if !keep(a.a.ID) {
-					continue
-				}
-				ok, err := ebvOf(a.test, rc)
-				if err == nil && ok != a.a.Report {
-					continue
-				}
-				if len(a.values) == 0 {
-					c.Fail(a.a.ID, a.a.Flag, n, "%s", a.a.Msg)
-					continue
-				}
-				args := make([]any, len(a.values))
-				for k, v := range a.values {
-					args[k] = valueOf(v, rc)
-				}
-				c.Fail(a.a.ID, a.a.Flag, n, a.a.Msg, args...)
-			}
+			s.check(c, &p.rules[ri-1], &ctx{d: d, it: item{k: kNode, n: n}, pos: 1, size: 1, vars: env, cur: item{k: kNode, n: n}, hasCur: true}, n, keep)
 		}
+	}
+}
+
+// check applies rule r to the node of rc, reporting its failed assertions
+// on n: the element checked, or the root element for the document node.
+func (s *Schema) check(c *rules.Checker, r *cRule, rc *ctx, n *xmltree.Node, keep func(id string) bool) {
+	rc.vars = bindLets(rc, r.lets)
+	for _, a := range r.asserts {
+		if !keep(a.a.ID) {
+			continue
+		}
+		ok, err := ebvOf(a.test, rc)
+		if err == nil && ok != a.a.Report {
+			continue
+		}
+		if len(a.values) == 0 {
+			c.Fail(a.a.ID, a.a.Flag, n, "%s", a.a.Msg)
+			continue
+		}
+		args := make([]any, len(a.values))
+		for k, v := range a.values {
+			args[k] = valueOf(v, rc)
+		}
+		c.Fail(a.a.ID, a.a.Flag, n, a.a.Msg, args...)
 	}
 }
 

@@ -406,6 +406,18 @@ func TestValidate(t *testing.T) {
 	if err := json.Unmarshal(body, &r); err != nil || resp.StatusCode != 200 || r.Format != "UBL" || !r.Valid {
 		t.Errorf("UBL: status %d: %s", resp.StatusCode, body)
 	}
+	oioubl, err := os.ReadFile("../../../internal/rules/dk/testdata/oioubl-invoice.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, body = e.do("POST", "/v1/validate", "application/xml", oioubl)
+	if err := json.Unmarshal(body, &r); err != nil || resp.StatusCode != 200 || r.Format != "OIOUBL" || !r.Valid {
+		t.Errorf("OIOUBL: status %d: %s", resp.StatusCode, body)
+	}
+	resp, body = e.do("POST", "/v1/validate", "application/xml", bytes.Replace(oioubl, []byte("<cbc:UBLVersionID>2.1<"), []byte("<cbc:UBLVersionID>2.2<"), 1))
+	if err := json.Unmarshal(body, &r); err != nil || resp.StatusCode != 200 || r.Valid || !strings.Contains(string(body), "F-LIB001") {
+		t.Errorf("OIOUBL of UBL 2.2: status %d: %s", resp.StatusCode, body)
+	}
 	resp, body = e.do("POST", "/v1/validate?auto=maybe", "application/xml", []byte("<x/>"))
 	if resp.StatusCode != 400 {
 		t.Errorf("bad query: %d %s", resp.StatusCode, body)

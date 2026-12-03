@@ -523,6 +523,24 @@ func TestValidateFatturaPA(t *testing.T) {
 	}
 }
 
+// TestValidateOIOUBL checks that validate names the format of an OIOUBL
+// document and reports the rules of the OIOUBL schematron, whatever the
+// rule sets, and not those of EN 16931.
+func TestValidateOIOUBL(t *testing.T) {
+	const name = "../../internal/rules/dk/testdata/oioubl-creditnote.xml"
+	var out bytes.Buffer
+	code, err := validateCmd([]string{name}, &out)
+	if err != nil || code != 0 || out.String() != "Format: OIOUBL-2.1 CreditNote\n0 error(s), 0 warning(s)\n" {
+		t.Errorf("validate %s: code %d, %v\n%s", name, code, err, out.String())
+	}
+	bad := mutated(t, name, "<cbc:UBLVersionID>2.1</cbc:UBLVersionID>", "<cbc:UBLVersionID>2.2</cbc:UBLVersionID>")
+	for _, flags := range [][]string{nil, {"-fr"}, {"-peppol"}} {
+		if code, got := runValidate(t, append(flags, bad)...); code != 1 || len(got) != 1 || !got["F-LIB001"] {
+			t.Errorf("validate %v of an OIOUBL credit note of UBL 2.2: code %d, findings %v", flags, code, got)
+		}
+	}
+}
+
 // TestFacturae reads a Facturae invoice with json, and checks it with
 // validate: the schema of its version passes, FE-02 says that the EN 16931
 // rules are not checked, and an invalid value is reported.

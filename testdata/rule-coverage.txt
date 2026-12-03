@@ -399,6 +399,167 @@ BR-RO-A052
 BR-RO-A500
 BR-RO-L1019
 
+# Danemark, OIOUBL 2.1 : assertions du schematron OIOUBL 1.17.2
+# d'Erhvervsstyrelsen (voir le paquet internal/rules/dk) qu'aucune des
+# mutations de TestVariants ne fait échouer sur les six factures et avoirs
+# fictifs de internal/rules/dk/testdata : suppression d'un élément, valeur
+# vidée ou remplacée, code hors liste, date invalide, insertion d'un élément
+# que la règle teste. Elles portent pour la plupart sur des éléments
+# facultatifs absents de ces documents ou sur des combinaisons de valeurs.
+# Saxon-HE n'en lève aucune non plus sur les 24 690 variantes. W-LIB223,
+# que les mutations ne lèvent pas, l'est par TestOIOUBLFindings
+# (validate/dk_test.go).
+# 149 règles.
+F-LIB313
+F-INV001
+F-LIB004
+F-LIB302
+F-LIB308
+F-LIB325
+F-LIB327
+F-LIB328
+F-LIB352
+F-INV002
+F-INV337
+W-LIB012
+F-LIB296
+F-LIB297
+F-LIB078
+F-LIB079
+F-LIB081
+F-LIB169
+F-LIB171
+F-LIB093
+F-LIB095
+F-LIB335
+F-INV027
+F-LIB216
+F-INV297
+F-LIB217
+F-LIB218
+W-LIB220
+F-LIB208
+F-LIB209
+F-LIB036
+F-LIB039
+F-LIB221
+F-LIB191
+F-LIB236
+F-LIB237
+F-LIB024
+F-LIB284
+F-LIB285
+F-LIB286
+F-INV045
+F-INV320
+F-INV299
+F-INV103
+F-LIB103
+F-LIB110
+F-LIB112
+F-LIB108
+F-LIB129
+F-LIB130
+F-LIB367
+F-LIB368
+F-LIB343
+F-LIB344
+F-LIB345
+F-LIB346
+F-LIB347
+F-LIB348
+F-LIB349
+F-LIB350
+F-LIB135
+F-LIB288
+F-LIB140
+F-LIB292
+F-LIB294
+F-LIB145
+F-LIB148
+F-LIB149
+F-LIB312
+F-LIB390
+F-LIB380
+F-LIB154
+F-LIB157
+F-LIB275
+F-LIB160
+F-LIB163
+W-LIB245
+F-LIB246
+F-LIB239
+F-LIB251
+F-LIB253
+F-LIB264
+F-LIB333
+F-LIB334
+F-INV132
+F-LIB303
+F-INV331
+F-INV333
+F-INV326
+F-INV344
+F-INV346
+F-INV327
+F-INV345
+F-INV347
+F-INV329
+F-INV342
+F-INV350
+F-INV155
+F-INV156
+F-INV157
+F-INV158
+F-INV159
+F-INV160
+F-INV240
+F-INV161
+F-INV162
+F-INV300
+F-LIB317
+OIOUBL-Common-GP009
+W-INV195
+F-LIB271
+F-LIB268
+F-LIB269
+F-LIB273
+F-LIB274
+F-LIB270
+F-CRN001
+F-CRN002
+F-CRN025
+F-CRN163
+F-CRN164
+F-CRN078
+F-CRN208
+F-LIB374
+F-CRN212
+F-CRN213
+F-CRN198
+F-CRN214
+F-CRN215
+F-CRN199
+F-CRN216
+F-CRN218
+F-CRN201
+F-CRN219
+F-CRN220
+F-CRN090
+F-CRN168
+F-CRN169
+F-CRN091
+F-CRN167
+F-CRN172
+F-CRN173
+F-CRN098
+F-CRN099
+F-CRN157
+F-CRN100
+F-CRN101
+F-CRN176
+W-CRN140
+
 # FatturaPA : règles de fatturapa.VerifySignature, hors des catalogues.
 # IT-SIG-06 (signature qui n'est pas CAdES ou XAdES Baseline B) n'est levée
 # que par TestForeignSignatures, avec FX_SIG_FOREIGN, dans le job

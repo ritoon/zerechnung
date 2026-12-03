@@ -227,6 +227,17 @@ fetch_file "$DEST/cius-hr/hr-ubl-schematron.zip" "$POREZNA/197" \
 fetch_file "$DEST/cius-hr/ubl21-eracun.zip" "$POREZNA/198" \
 	549ced211d2b463db0e5821ed9e604580140aa1870ee8636d207206d872c8388
 
+# OIOUBL 2.1 of Erhvervsstyrelsen: the schematron archive 1.17.2 of 1 May
+# 2026 (FX_DK, OIOUBL_Schematron_2026-05-01_v1.17.2.ec0bcd89.zip) that
+# internal/rules/dk/gen reads, which checks the same sum, from the repository
+# openebusiness/common of git.erst.dk at a pinned commit. Its directory
+# Eksempelfiler holds the examples of invoices and credit notes that the tests
+# of internal/rules/dk and validate check.
+ERST=https://git.erst.dk/openebusiness/common/-/raw/43bc563ef00845511db3176161398750b10eda6d/released/oioubl
+fetch_file "$DEST/oioubl/OIOUBL_Schematron_2026-05-01_v1.17.2.ec0bcd89.zip" \
+	"$ERST/OIOUBL_Schematron_2026-05-01_v1.17.2.ec0bcd89.zip" \
+	d8b84ac521abacebde7d15f799f2fcb6dfce01f98ca706fe3c09b7c13c5d4bff
+
 # Reference XML of the valid PDFs of the corpus (FX_CORPUS_XML), extracted by
 # pdfdetach: the attachment named factur-x.xml, xrechnung.xml or
 # zugferd-invoice.xml (any case), else the only XML attachment. Each file has
@@ -277,5 +288,6 @@ vars=(
 	"FX_HR=$DEST/cius-hr/primjeri-eracuna.zip"
 	"FX_HR_SCH=$DEST/cius-hr/hr-ubl-schematron.zip"
 	"FX_HR_XSD=$DEST/cius-hr/ubl21-eracun.zip"
+	"FX_DK=$DEST/oioubl/OIOUBL_Schematron_2026-05-01_v1.17.2.ec0bcd89.zip"
 )
 export_vars "${vars[@]}"
