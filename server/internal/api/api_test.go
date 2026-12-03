@@ -471,6 +471,42 @@ func TestValidateSlovakia(t *testing.T) {
 	}
 }
 
+// TestValidatePlatform checks the platform mode of the French reform: with
+// platform, the French rules apply as errors to the invoice of a German
+// seller, from the query of /v1/validate as from the validation field of
+// /v1/invoices; without it, they do not apply; a value that is not a
+// boolean is refused.
+func TestValidatePlatform(t *testing.T) {
+	e := newEnv(t, nil)
+	doc := testdata(t, "EN16931_Einfach.cii.xml")
+	for q, want := range map[string]bool{"": false, "?platform=false": false, "?platform=true": true, "?platform=1": true} {
+		resp, body := e.do("POST", "/v1/validate"+q, "application/xml", doc)
+		var r report
+		if err := json.Unmarshal(body, &r); err != nil || resp.StatusCode != 200 {
+			t.Fatalf("%s: status %d: %s", q, resp.StatusCode, body)
+		}
+		french, got := 0, false
+		for _, f := range r.Findings {
+			if strings.HasPrefix(f.Rule, "BR-FR-") {
+				french++
+			}
+			got = got || f.Rule == "BR-FR-12_BT-49" && f.Severity == "error"
+		}
+		if got != want || r.Valid == want || !want && french != 0 {
+			t.Errorf("validate%s: BR-FR-12_BT-49 as an error %v, want %v; valid %v, %d French findings: %s", q, got, want, r.Valid, french, body)
+		}
+	}
+	resp, body := e.do("POST", "/v1/validate?platform=oui", "application/xml", doc)
+	if resp.StatusCode != 400 || !strings.Contains(string(body), "platform") {
+		t.Errorf("platform=oui: status %d: %s", resp.StatusCode, body)
+	}
+	resp, body = e.postJSON("/v1/invoices", map[string]any{"xml": doc, "validation": map[string]any{"platform": true}})
+	p := problemOf(t, body)
+	if resp.StatusCode != http.StatusUnprocessableEntity || p.Code != "invalid_invoice" || !strings.Contains(string(body), "BR-FR-12_BT-49") {
+		t.Errorf("invoices with platform: status %d: %s", resp.StatusCode, body)
+	}
+}
+
 func TestSignAndVerify(t *testing.T) {
 	e := newEnv(t, testSigner(t))
 	resp, signed := e.do("POST", "/v1/sign?reason=Archivage", "application/pdf", testdata(t, "EN16931_Einfach.pdf"))

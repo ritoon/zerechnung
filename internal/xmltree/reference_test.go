@@ -86,6 +86,11 @@ func parseStd(data []byte) (*Node, error) {
 			}
 			stack = append(stack, scope{node: n, ns: ns})
 			n.Space = lookup(n.Prefix)
+			for i := range n.Attrs {
+				if a := &n.Attrs[i]; a.Prefix != "" {
+					a.Space = lookup(a.Prefix)
+				}
+			}
 			if n.Prefix != "" && n.Space == "" {
 				return nil, fmt.Errorf("xml: line %d: undeclared prefix %q", line, n.Prefix)
 			}

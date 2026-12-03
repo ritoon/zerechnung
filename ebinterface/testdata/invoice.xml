@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="http://www.ebinterface.at/schema/6p1/" GeneratingSystem="Handgeschrieben" DocumentType="Invoice" InvoiceCurrency="EUR" DocumentTitle="Rechnung" Language="de">
+  <InvoiceNumber>2026-0118</InvoiceNumber>
+  <InvoiceDate>2026-11-05</InvoiceDate>
+  <RelatedDocument>
+    <InvoiceNumber>2026-0100</InvoiceNumber>
+    <InvoiceDate>2026-10-15</InvoiceDate>
+    <DocumentType>InvoiceForAdvancePayment</DocumentType>
+    <Comment>Anzahlung</Comment>
+  </RelatedDocument>
+  <Delivery>
+    <DeliveryID>LS-2026-118</DeliveryID>
+    <Date>2026-11-03</Date>
+    <Address>
+      <Name>Gemeinde Musterdorf, Bauhof</Name>
+      <Street>Lagerweg 4</Street>
+      <Town>Musterdorf</Town>
+      <ZIP>3500</ZIP>
+      <Country CountryCode="AT">Österreich</Country>
+    </Address>
+  </Delivery>
+  <Biller>
+    <VATIdentificationNumber>ATU12345675</VATIdentificationNumber>
+    <FurtherIdentification IdentificationType="FN">123456a</FurtherIdentification>
+    <FurtherIdentification IdentificationType="FBG">Handelsgericht Wien</FurtherIdentification>
+    <Address>
+      <AddressIdentifier AddressIdentifierType="GLN">9110000000014</AddressIdentifier>
+      <Name>Musterbau Tischlerei GmbH</Name>
+      <Street>Hauptstraße 1</Street>
+      <POBox>12</POBox>
+      <Town>Wien</Town>
+      <ZIP>1010</ZIP>
+      <Country CountryCode="AT">Österreich</Country>
+      <Phone>+43 1 2345678</Phone>
+      <Email>rechnung@musterbau.example</Email>
+      <AdditionalInformation>2. Stock</AdditionalInformation>
+    </Address>
+    <Contact>
+      <Salutation>Herr</Salutation>
+      <Name>Max Mustermann</Name>
+      <Phone>+43 1 2345679</Phone>
+      <Email>max.mustermann@musterbau.example</Email>
+    </Contact>
+    <InvoiceRecipientsBillerID>4711</InvoiceRecipientsBillerID>
+  </Biller>
+  <InvoiceRecipient>
+    <VATIdentificationNumber>ATU87654321</VATIdentificationNumber>
+    <OrderReference>
+      <OrderID>Z01/4711</OrderID>
+      <ReferenceDate>2026-10-20</ReferenceDate>
+      <Description>Möbel für den Sitzungssaal</Description>
+    </OrderReference>
+    <Address>
+      <Name>Gemeinde Musterdorf</Name>
+      <Street>Rathausplatz 1</Street>
+      <Town>Musterdorf</Town>
+      <ZIP>3500</ZIP>
+      <Country CountryCode="AT">Österreich</Country>
+      <Email>einkauf@musterdorf.example</Email>
+    </Address>
+    <BillersInvoiceRecipientID>K-2001</BillersInvoiceRecipientID>
+    <AccountingArea>Hochbau</AccountingArea>
+  </InvoiceRecipient>
+  <Details>
+    <HeaderDescription>Wir erlauben uns, wie folgt zu verrechnen:</HeaderDescription>
+    <ItemList>
+      <ListLineItem>
+        <PositionNumber>1</PositionNumber>
+        <Description>Eichentisch</Description>
+        <Description>Massivholz, geölt</Description>
+        <ArticleNumber ArticleNumberType="BillersArticleNumber">T-100</ArticleNumber>
+        <ArticleNumber ArticleNumberType="GTIN">9123456789013</ArticleNumber>
+        <Quantity Unit="H87">2.00</Quantity>
+        <UnitPrice BaseQuantity="1">450.00</UnitPrice>
+        <ReductionAndSurchargeListLineItemDetails>
+          <ReductionListLineItem>
+            <BaseAmount>900.00</BaseAmount>
+            <Percentage>10.00</Percentage>
+            <Amount>90.00</Amount>
+            <Comment>Treuerabatt</Comment>
+          </ReductionListLineItem>
+        </ReductionAndSurchargeListLineItemDetails>
+        <AdditionalInformation Key="Farbe">natur</AdditionalInformation>
+        <TaxItem>
+          <TaxableAmount>810.00</TaxableAmount>
+          <TaxPercent TaxCategoryCode="S">20.00</TaxPercent>
+        </TaxItem>
+        <LineItemAmount>810.00</LineItemAmount>
+      </ListLineItem>
+      <ListLineItem>
+        <PositionNumber>2</PositionNumber>
+        <Description>Montage</Description>
+        <Quantity Unit="HUR">3</Quantity>
+        <UnitPrice>60.00</UnitPrice>
+        <Delivery>
+          <Period>
+            <FromDate>2026-11-02</FromDate>
+            <ToDate>2026-11-03</ToDate>
+          </Period>
+        </Delivery>
+        <Classification ClassificationSchema="STI">45421000</Classification>
+        <TaxItem>
+          <TaxableAmount>180.00</TaxableAmount>
+          <TaxPercent TaxCategoryCode="S">20.00</TaxPercent>
+        </TaxItem>
+        <LineItemAmount>180.00</LineItemAmount>
+      </ListLineItem>
+      <ListLineItem>
+        <PositionNumber>3</PositionNumber>
+        <Description>Fachbuch Holzpflege</Description>
+        <Quantity Unit="H87">1</Quantity>
+        <UnitPrice>30.00</UnitPrice>
+        <InvoiceRecipientsOrderReference>
+          <OrderID>Z01/4711</OrderID>
+          <OrderPositionNumber>3</OrderPositionNumber>
+        </InvoiceRecipientsOrderReference>
+        <TaxItem>
+          <TaxableAmount>30.00</TaxableAmount>
+          <TaxPercent TaxCategoryCode="S">10.00</TaxPercent>
+        </TaxItem>
+        <LineItemAmount>30.00</LineItemAmount>
+      </ListLineItem>
+    </ItemList>
+    <FooterDescription>Es gelten unsere Allgemeinen Geschäftsbedingungen.</FooterDescription>
+  </Details>
+  <ReductionAndSurchargeDetails>
+    <Surcharge>
+      <BaseAmount>1020.00</BaseAmount>
+      <Amount>40.00</Amount>
+      <Comment>Transport</Comment>
+      <TaxItem>
+        <TaxableAmount>40.00</TaxableAmount>
+        <TaxPercent TaxCategoryCode="S">20.00</TaxPercent>
+      </TaxItem>
+    </Surcharge>
+  </ReductionAndSurchargeDetails>
+  <Tax>
+    <TaxItem>
+      <TaxableAmount>1030.00</TaxableAmount>
+      <TaxPercent TaxCategoryCode="S">20.00</TaxPercent>
+      <TaxAmount>206.00</TaxAmount>
+    </TaxItem>
+    <TaxItem>
+      <TaxableAmount>30.00</TaxableAmount>
+      <TaxPercent TaxCategoryCode="S">10.00</TaxPercent>
+      <TaxAmount>3.00</TaxAmount>
+    </TaxItem>
+  </Tax>
+  <TotalGrossAmount>1269.00</TotalGrossAmount>
+  <PrepaidAmount>100.00</PrepaidAmount>
+  <PayableAmount>1169.00</PayableAmount>
+  <PaymentMethod>
+    <Comment>Bitte überweisen Sie den Betrag auf unser Konto.</Comment>
+    <UniversalBankTransaction>
+      <BeneficiaryAccount>
+        <BIC>ABCDATWWXXX</BIC>
+        <IBAN>AT611904300234573201</IBAN>
+        <BankAccountOwner>Musterbau Tischlerei GmbH</BankAccountOwner>
+      </BeneficiaryAccount>
+      <PaymentReference>RF18539007547034</PaymentReference>
+    </UniversalBankTransaction>
+  </PaymentMethod>
+  <PaymentConditions>
+    <DueDate>2026-12-05</DueDate>
+    <Discount>
+      <PaymentDate>2026-11-19</PaymentDate>
+      <Percentage>2.00</Percentage>
+    </Discount>
+    <Comment>Zahlbar innerhalb von 30 Tagen netto.</Comment>
+  </PaymentConditions>
+  <Comment>Vielen Dank für Ihren Auftrag.</Comment>
+</Invoice>
