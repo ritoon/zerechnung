@@ -169,6 +169,17 @@
       ]
     },
     {
+      "code": "GR",
+      "checks": [
+        {"text": "cp_gr_b2b", "status": "yes", "rules": ["Peppol", "EN16931"]},
+        {"text": "cp_gr_mark", "status": "yes", "rules": ["ubl", "Peppol"]},
+        {"text": "cp_gr_a1017", "status": "no"},
+        {"text": "cp_gr_provider", "status": "no"},
+        {"text": "cp_gr_mydata", "status": "no"},
+        {"text": "cp_gr_send", "status": "no"}
+      ]
+    },
+    {
       "code": "CH",
       "checks": [
         {"text": "cp_ch_qrcode", "status": "yes", "rules": ["qrbill.Build", "qrbill.Parse", "qrcode"]},
