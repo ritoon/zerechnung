@@ -133,6 +133,9 @@ type Invoice struct {
 	// Croatia is the national block of the Croatian CIUS and its extension
 	// (see Croatia), read and written by package ubl.
 	Croatia *Croatia
+	// Austria is the national block of the Austrian ebInterface format (see
+	// Austria), read and written by package ebinterface only.
+	Austria *Austria
 
 	// Extensions are the elements and attributes of the document that the
 	// other fields do not carry, outside the values that have Extensions of
@@ -188,8 +191,9 @@ type Party struct {
 	VATID             string // BT-31, BT-48, BT-63 VAT identifier (CII scheme VA)
 	TaxRegistrationID string // BT-32 Seller tax registration identifier (CII scheme FC)
 
-	Italy *ItalyParty // FatturaPA data of the party (package fatturapa, see Italy)
-	Spain *SpainParty // Facturae data of the party (package facturae, see Spain)
+	Italy   *ItalyParty   // FatturaPA data of the party (package fatturapa, see Italy)
+	Spain   *SpainParty   // Facturae data of the party (package facturae, see Spain)
+	Austria *AustriaParty // ebInterface data of the party (package ebinterface, see Austria)
 
 	// Extensions hold, for instance, the role code, the contacts after the
 	// first one, or the fax number of the contact (EXT, see Extension).
@@ -201,7 +205,7 @@ func (p *Party) IsZero() bool {
 	return p == nil || (len(p.IDs) == 0 && p.Name == "" && p.Description == "" &&
 		p.LegalRegistration.IsZero() && p.TradingName == "" && p.Contact == nil &&
 		p.Address.IsZero() && p.ElectronicAddress.IsZero() && p.VATID == "" && p.TaxRegistrationID == "" &&
-		p.Italy == nil && p.Spain == nil && len(p.Extensions) == 0)
+		p.Italy == nil && p.Spain == nil && p.Austria == nil && len(p.Extensions) == 0)
 }
 
 // Contact is a contact point (BG-6, BG-9).
@@ -246,13 +250,14 @@ type DocumentReference struct {
 	LineID    string // Referenced line (EXT)
 
 	Croatia *CroatiaReference // Croatian data of a preceding invoice (package ubl, see Croatia)
+	Austria *AustriaReference // ebInterface data of a preceding invoice (package ebinterface, see Austria)
 
 	Extensions []Extension // see Extension
 }
 
 // IsZero reports whether the reference holds no data.
 func (r *DocumentReference) IsZero() bool {
-	return r == nil || (r.ID == "" && r.IssueDate.IsZero() && r.TypeCode == "" && r.LineID == "" && r.Croatia == nil && len(r.Extensions) == 0)
+	return r == nil || (r.ID == "" && r.IssueDate.IsZero() && r.TypeCode == "" && r.LineID == "" && r.Croatia == nil && r.Austria == nil && len(r.Extensions) == 0)
 }
 
 // AdditionalDocument is an additional supporting document (BG-24), or in CII

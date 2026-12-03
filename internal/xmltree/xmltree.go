@@ -29,6 +29,10 @@ type Attr struct {
 	Name   string // local name
 	Prefix string
 	Value  string
+	// Space is the namespace URI of a prefixed attribute, resolved from the
+	// xmlns declarations in scope ("" for an unprefixed attribute, which is
+	// in no namespace, and for an undeclared prefix).
+	Space string
 }
 
 // MaxDepth bounds the nesting of elements accepted by Parse. CII invoices

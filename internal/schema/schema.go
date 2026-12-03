@@ -2,7 +2,8 @@
 // a CII invoice against the schema of its profile, a UBL invoice against the
 // OASIS UBL 2.1 schema of its document (Invoice or CreditNote), a FatturaPA
 // document against the FatturaPA 1.2 schema, a Facturae document against
-// the Facturae schema of its version, a status of the life cycle of a
+// the Facturae schema of its version, an ebInterface document against the
+// ebInterface schema of its version, a status of the life cycle of a
 // French invoice (CDAR message) against the CDAR D22B schema, and a report
 // of the French e-reporting (flux 10) against its schema. It checks the allowed
 // elements, their order, cardinalities, attributes, namespaces and simple
@@ -51,6 +52,12 @@
 //     format, versions 3.2, 3.2.1 and 3.2.2, against which CheckFacturae
 //     checks a Facturae document. The XML signature (ds:Signature) and the
 //     content of the Extensions elements are not checked.
+//   - ebinterface_tables_gen.go holds the schemas of the Austrian
+//     ebInterface format, versions 4.3, 5.0, 6.0 and 6.1, against which
+//     CheckEbInterface checks an ebInterface document. The attributes of 4.3
+//     are qualified, with the namespace of the document. Its XML signature
+//     (ds:Signature) and its extension elements (namespace ext) are not
+//     checked, nor is the content of the Custom elements of 5.0 and later.
 //   - cdar_tables_gen.go holds the UN/CEFACT Cross Domain Acknowledgement
 //     and Response D22B schema of the FNFE-MPE France_RFE package 1.4.0.04
 //     (CDAR/1xsd-CDAR_D22B_uncoupled), against which CheckCDAR checks a
@@ -76,11 +83,13 @@ package schema
 //go:generate go run ./gen -ubl -o ubl_tables_gen.go
 //go:generate go run ./gen -fatturapa -o fatturapa_tables_gen.go
 //go:generate go run ./gen -facturae -o facturae_tables_gen.go
+//go:generate go run ./gen -ebinterface -o ebinterface_tables_gen.go
 //go:generate go run ./gen -cdar -o cdar_tables_gen.go
 //go:generate go run ./gen -ereporting -o ereporting_tables_gen.go
 
 import (
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -109,13 +118,13 @@ const (
 // Catalog lists the rules implemented by this package.
 var Catalog = []rules.RuleInfo{
 	{ID: RuleProfile, Severity: rules.Warning, Description: "The profile (BT-24) is unknown: the structure is checked against the EXTENDED schema, the most permissive."},
-	{ID: RuleRoot, Severity: rules.Error, Description: "The root element shall be rsm:CrossIndustryInvoice (CII), Invoice or CreditNote (UBL 2.1), p:FatturaElettronica (FatturaPA), Facturae in the namespace of Facturae 3.2, 3.2.1 or 3.2.2, rsm:CrossDomainAcknowledgementAndResponse (CDAR), or Report in no namespace (French e-reporting)."},
-	{ID: RuleNamespace, Severity: rules.Error, Description: "Each element shall be in the namespace defined by the schema (rsm, ram, udt or qdt in CII and CDAR; cac, cbc or ext in UBL, hrextac in the Croatian extension; none below the root in FatturaPA and Facturae, none at all in an e-reporting report)."},
+	{ID: RuleRoot, Severity: rules.Error, Description: "The root element shall be rsm:CrossIndustryInvoice (CII), Invoice or CreditNote (UBL 2.1), p:FatturaElettronica (FatturaPA), Facturae in the namespace of Facturae 3.2, 3.2.1 or 3.2.2, Invoice in the namespace of ebInterface 4.3, 5.0, 6.0 or 6.1, rsm:CrossDomainAcknowledgementAndResponse (CDAR), or Report in no namespace (French e-reporting)."},
+	{ID: RuleNamespace, Severity: rules.Error, Description: "Each element shall be in the namespace defined by the schema (rsm, ram, udt or qdt in CII and CDAR; cac, cbc or ext in UBL, hrextac in the Croatian extension; none below the root in FatturaPA and Facturae, the namespace of the version in ebInterface, none at all in an e-reporting report)."},
 	{ID: RuleUnexpected, Severity: rules.Error, Description: "Each element shall be allowed in its parent by the schema (for CII, the schema of the profile; the CII D16B schema for XRECHNUNG, and for EN 16931 outside a Factur-X PDF)."},
 	{ID: RuleOrder, Severity: rules.Error, Description: "Child elements shall appear in the order defined by the schema."},
 	{ID: RuleMissing, Severity: rules.Error, Description: "Elements required by the schema (minOccurs > 0) shall be present."},
 	{ID: RuleCount, Severity: rules.Error, Description: "An element shall not occur more often than allowed by the schema (maxOccurs)."},
-	{ID: RuleAttribute, Severity: rules.Error, Description: "Only the attributes declared by the schema are allowed."},
+	{ID: RuleAttribute, Severity: rules.Error, Description: "Only the attributes declared by the schema are allowed, qualified when the schema qualifies them (ebInterface 4.3)."},
 	{ID: RuleAttributeMissing, Severity: rules.Error, Description: "Attributes required by the schema shall be present."},
 	{ID: RuleType, Severity: rules.Error, Description: "Element and attribute values shall match their simple type (xs:decimal, xs:double, xs:boolean, xs:base64Binary, xs:date, xs:time, xs:dateTime, xs:language, enumerations, fixed values, lengths, patterns, bounds)."},
 	{ID: RuleText, Severity: rules.Error, Description: "Elements whose content is made of elements shall not contain text."},
@@ -174,7 +183,10 @@ type ctype struct {
 	simpleName string // name of the simple type, for messages
 	first, n   uint16 // particles[first : first+n]
 	afirst, an uint16 // attributes[afirst : afirst+an]
-	profiles   uint8  // bit mask of the profiles using this type
+	// attrNS is the index in namespaces of the namespace of the attributes,
+	// when they are qualified (ebInterface 4.3); 0 = unqualified.
+	attrNS   uint8
+	profiles uint8 // bit mask of the profiles using this type
 	// alternatives[altFirst : altFirst+altN] are the choices of sequences
 	// that the generator flattened into the sequence of the type.
 	altFirst, altN uint16
@@ -216,6 +228,9 @@ type facets struct {
 	// minIncl and maxIncl are the inclusive bounds of a decimal, integer or
 	// date type ("" = none).
 	minIncl, maxIncl string
+	// fraction is fractionDigits + 1 and total is totalDigits, of a decimal
+	// type (0 = none).
+	fraction, total int
 }
 
 // tables is a compiled schema set: the Factur-X profiles or UBL 2.1.
@@ -278,6 +293,11 @@ var (
 	facturaeTables = sync.OnceValue(func() *tables {
 		t := newTables(facturaeNamespaces[:], facturaeTypes[:], facturaeParticles[:], facturaeAttributes[:], facturaeFacetTable[:], false)
 		t.alts = facturaeAlternatives[:]
+		return t
+	})
+	ebInterfaceTables = sync.OnceValue(func() *tables {
+		t := newTables(ebInterfaceNamespaces[:], ebInterfaceTypes[:], ebInterfaceParticles[:], ebInterfaceAttributes[:], ebInterfaceFacetTable[:], false)
+		t.alts = ebInterfaceAlternatives[:]
 		return t
 	})
 	cdarTables = sync.OnceValue(func() *tables {
@@ -396,6 +416,47 @@ func CheckFacturae(c *rules.Checker, root *xmltree.Node) {
 	}
 	c.Fail(RuleRoot, rules.Error, root, "the root element is %s in namespace %q, expected Facturae in the namespace of Facturae 3.2, 3.2.1 or 3.2.2 (%q)",
 		display(root), root.Space, facturaeNamespaces[facturaeRoots[len(facturaeRoots)-1].ns])
+}
+
+// EbInterfaceVersion returns the latest version of the ebInterface schemas
+// the tables were generated from ("6.1"); the tables also hold the earlier
+// versions 4.3, 5.0 and 6.0.
+func EbInterfaceVersion() string { return ebInterfaceSchemaVersion }
+
+// ebInterfaceVersions are the versions of the roots of the ebInterface
+// tables, in their order.
+var ebInterfaceVersions = [len(ebInterfaceRoots)]string{"4.3", "5.0", "6.0", "6.1"}
+
+// EbInterfaceVersions lists the namespaces of the ebInterface versions the
+// tables hold, with their version: 4.3, 5.0, 6.0 and 6.1.
+func EbInterfaceVersions() map[string]string {
+	m := make(map[string]string, len(ebInterfaceRoots))
+	for i, r := range ebInterfaceRoots {
+		m[ebInterfaceNamespaces[r.ns]] = ebInterfaceVersions[i]
+	}
+	return m
+}
+
+// CheckEbInterface validates the structure of an ebInterface document
+// against the schema of its version, given by the namespace of its root
+// element (ebInterface 4.3, 5.0, 6.0 or 6.1), and records the findings in
+// c.Report. The XML signature (ds:Signature) and the extension elements of
+// 4.3, and the content of the Custom elements of the later versions, are
+// not checked.
+func CheckEbInterface(c *rules.Checker, root *xmltree.Node) {
+	if root == nil {
+		return
+	}
+	v := validator{c: c, t: ebInterfaceTables()}
+	for i := range ebInterfaceRoots {
+		r := &ebInterfaceRoots[i]
+		if root.Name == r.name && root.Space == ebInterfaceNamespaces[r.ns] {
+			v.element(root, &ebInterfaceTypes[r.typ])
+			return
+		}
+	}
+	c.Fail(RuleRoot, rules.Error, root, "the root element is %s in namespace %q, expected Invoice in the namespace of ebInterface 4.3, 5.0, 6.0 or 6.1 (%q)",
+		display(root), root.Space, ebInterfaceNamespaces[ebInterfaceRoots[len(ebInterfaceRoots)-1].ns])
 }
 
 // CDARVersion returns the version of the CDAR schema the tables were
@@ -801,15 +862,25 @@ func (v *validator) allowedFrom(t *ctype, name string) int {
 // attributes validates the attributes of n against those of t.
 func (v *validator) attributes(n *xmltree.Node, t *ctype) {
 	as := v.t.attributes[t.afirst : t.afirst+t.an]
+	qualified := ""
+	if t.an > 0 && t.attrNS != 0 {
+		qualified = v.t.namespaces[t.attrNS]
+	}
 	for i := range n.Attrs {
 		a := &n.Attrs[i]
-		if a.Prefix != "" {
-			// xmltree does not resolve attribute namespaces: the conventional
-			// xsi prefix is trusted for the XML Schema instance attributes.
+		switch {
+		case a.Prefix != "" && qualified != "" && a.Space == qualified:
+			// A qualified attribute of the type.
+		case a.Prefix != "":
+			// The conventional xsi prefix is trusted for the XML Schema
+			// instance attributes, whatever namespace it is bound to.
 			if a.Prefix == "xsi" && (a.Name == "schemaLocation" || a.Name == "noNamespaceSchemaLocation" || a.Name == "type") {
 				continue
 			}
 			v.fail(RuleAttribute, n, "attribute %s:%s is not allowed on %s", a.Prefix, a.Name, display(n))
+			continue
+		case qualified != "":
+			v.fail(RuleAttribute, n, "attribute %s of %s shall be qualified with namespace %q", a.Name, display(n), qualified)
 			continue
 		}
 		d := -1
@@ -834,6 +905,10 @@ func (v *validator) attributes(n *xmltree.Node, t *ctype) {
 			continue
 		}
 		if _, ok := n.LookupAttr(as[j].name); !ok {
+			if qualified != "" {
+				v.fail(RuleAttributeMissing, n, "attribute %s (namespace %q) is required on %s", as[j].name, qualified, display(n))
+				continue
+			}
 			v.fail(RuleAttributeMissing, n, "attribute %s is required on %s", as[j].name, display(n))
 		}
 	}
@@ -1075,7 +1150,28 @@ func (t *tables) checkValue(s string, k simpleKind, fi uint16) string {
 	if f.maxIncl != "" && compare(s, f.maxIncl, k) > 0 {
 		return "is greater than " + f.maxIncl + ", the maximum of"
 	}
+	if k == kDecimal && (f.fraction != 0 || f.total != 0) {
+		intPart, frac := digits(s)
+		if f.fraction != 0 && frac > f.fraction-1 {
+			return "has more than " + strconv.Itoa(f.fraction-1) + " fraction digits, the maximum of"
+		}
+		if f.total != 0 && intPart+frac > f.total {
+			return "has more than " + strconv.Itoa(f.total) + " digits, the maximum of"
+		}
+	}
 	return ""
+}
+
+// digits returns the number of significant digits of the valid decimal s
+// before and after its decimal point, as the facets totalDigits and
+// fractionDigits count them: without the leading zeros of the integer part
+// and the trailing zeros of the fraction.
+func digits(s string) (intPart, frac int) {
+	s = strings.TrimLeft(s, "+-")
+	i, f, _ := strings.Cut(s, ".")
+	i = strings.TrimLeft(i, "0")
+	f = strings.TrimRight(f, "0")
+	return len(i), len(f)
 }
 
 // compare compares two valid values of kind k (decimal, integer or date):

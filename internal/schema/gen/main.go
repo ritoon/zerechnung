@@ -15,6 +15,7 @@
 //	go run ./gen -ubl [-zip UBL-2.1.zip] [-hr "UBL2.1 eRačun.zip"] [-o ubl_tables_gen.go]
 //	go run ./gen -fatturapa [-src Schema_VFPA12_v1.2.4.xsd] [-o fatturapa_tables_gen.go]
 //	go run ./gen -facturae [-src dir] [-o facturae_tables_gen.go]
+//	go run ./gen -ebinterface [-src dir] [-o ebinterface_tables_gen.go]
 //	go run ./gen -cdar [-src dir] [-o cdar_tables_gen.go]
 //	go run ./gen -ereporting [-src dir] [-o ereporting_tables_gen.go]
 //
@@ -103,6 +104,21 @@
 // xs:any processContents="strict" in the Extensions elements, compiled as
 // skip: the schemas that would define their content are those of the
 // sender.
+//
+// With -ebinterface, gen reads the schemas of the Austrian ebInterface
+// format, versions 4.3, 5.0, 6.0 and 6.1, from a local directory (-src) or
+// downloaded from the repository of AUSTRIAPRO (austriapro/
+// ebinterface-standards) at a pinned commit, checks their SHA-256 and
+// compiles them into one set, with one root per version. The schema 4.3
+// qualifies its attributes (attributeFormDefault="qualified", global
+// attributes that the types reference): they are compiled with their
+// namespace, which package schema checks. Its reference to ds:Signature
+// compiles as an element that is not checked, as for FatturaPA, and so do
+// the references to the extension elements of its namespace ext
+// (ebInterfaceExtension.xsd and the schema of the social insurance it
+// imports), whose content the schemas of the industry define: the
+// extension schemas are not read. The Custom elements of 5.0 and later
+// hold a lax wildcard.
 //
 // With -cdar, gen compiles the UN/CEFACT Cross Domain Acknowledgement and
 // Response D22B schema of the FNFE-MPE France_RFE package 1.4.0.04
@@ -217,6 +233,26 @@ const (
 	facturaeURL  = "https://www.facturae.gob.es/content/dam/facturae/formato/versiones/"
 	facturaeRoot = "Facturae"
 )
+
+// The ebInterface schemas compiled with -ebinterface, from the oldest
+// version: the files of the repository of AUSTRIAPRO at a pinned commit
+// (www.ebinterface.at publishes the same schemas up to 6.0, with CRLF line
+// ends, and no longer the 6.1 one).
+const (
+	ebInterfaceOrigin = "AUSTRIAPRO, repository austriapro/ebinterface-standards (commit f7e4e4ec8778b7da2bc3468ed976a396fa8b6b29)"
+	ebInterfaceDir    = "https://raw.githubusercontent.com/austriapro/ebinterface-standards/f7e4e4ec8778b7da2bc3468ed976a396fa8b6b29/schemas/"
+	ebInterfaceRoot   = "Invoice"
+	// nsEbInterface43Ext is the namespace of the extension elements of
+	// ebInterface 4.3, compiled as elements that are not checked.
+	nsEbInterface43Ext = "http://www.ebinterface.at/schema/4p3/extensions/ext"
+)
+
+var ebInterfaceFiles = []struct{ version, ns, name, sum string }{
+	{"4.3", "http://www.ebinterface.at/schema/4p3/", "ebInterface4p3/Invoice.xsd", "1ebfdaced88b015f87226e18c7408985c2c9c9641404eec181c5523ed6844030"},
+	{"5.0", "http://www.ebinterface.at/schema/5p0/", "ebInterface5p0/Invoice.xsd", "91ed6bf954e5c47c10fb4518f7b6b65a810e410b64fb44df5acede92e70a0a12"},
+	{"6.0", "http://www.ebinterface.at/schema/6p0/", "ebInterface6p0/Invoice.xsd", "cb66860e9ffba3bfa9e6a5001c3a87010504fe1d3ea9387d7cbfac806486cc49"},
+	{"6.1", "http://www.ebinterface.at/schema/6p1/", "ebInterface6p1/Invoice.xsd", "8c736ca0953c5b0128210bc75dfa1b8b96e9743e856b5d339eaf825c137fab7c"},
+}
 
 // The XML schemas of the French e-reporting (flux 10) compiled with
 // -ereporting, from the FNFE-MPE France_RFE package 1.4.0.04: the files of
@@ -362,6 +398,12 @@ var prefixes = map[string]string{
 	"http://www.facturae.es/Facturae/2014/v3.2.1/Facturae":            "fe321",
 	"http://www.facturae.gob.es/formato/Versiones/Facturaev3_2_2.xml": "fe322",
 
+	"http://www.ebinterface.at/schema/4p3/": "eb43",
+	"http://www.ebinterface.at/schema/5p0/": "eb50",
+	"http://www.ebinterface.at/schema/6p0/": "eb60",
+	"http://www.ebinterface.at/schema/6p1/": "eb61",
+	nsEbInterface43Ext:                      "eb43ext",
+
 	"report":      "rep",
 	"transaction": "trs",
 	"payment":     "pay",
@@ -377,6 +419,7 @@ func main() {
 	srcPath := flag.String("src", "", "with -cii: the KoSIT archive (D16B) or a directory holding the schema files; with -fatturapa: the schema file; with -facturae and -ereporting: a directory holding the schema files (downloaded when empty)")
 	fpa := flag.Bool("fatturapa", false, "compile the FatturaPA "+fpaVersion+" schema")
 	facturae := flag.Bool("facturae", false, "compile the Facturae 3.2, 3.2.1 and 3.2.2 schemas")
+	ebInterface := flag.Bool("ebinterface", false, "compile the ebInterface 4.3, 5.0, 6.0 and 6.1 schemas")
 	cdar := flag.Bool("cdar", false, "compile the UN/CEFACT CDAR D22B schema of the French life cycle statuses")
 	ereporting := flag.Bool("ereporting", false, "compile the schemas of the French e-reporting (flux 10)")
 	flag.Usage = func() {
@@ -385,6 +428,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "       gen -ubl [-zip "+ublArchive+"] [-hr \""+hrArchive+"\"] [-o ubl_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -fatturapa [-src "+fpaFile+"] [-o fatturapa_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -facturae [-src dir] [-o facturae_tables_gen.go]")
+		fmt.Fprintln(os.Stderr, "       gen -ebinterface [-src dir] [-o ebinterface_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -cdar [-src dir] [-o cdar_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -ereporting [-src dir] [-o ereporting_tables_gen.go]")
 		flag.PrintDefaults()
@@ -394,14 +438,19 @@ func main() {
 		src []byte
 		err error
 	)
-	others := *ereporting || *cdar // a schema set compiled on its own
+	others := *ereporting || *cdar || *ebInterface // a schema set compiled on its own
 	switch {
-	case *cdar && !*ereporting && !*facturae && !*fpa && *cii == "" && !*ubl && *zipPath == "" && *hrPath == "" && flag.NArg() == 0:
+	case *ebInterface && !*cdar && !*ereporting && !*facturae && !*fpa && *cii == "" && !*ubl && *zipPath == "" && *hrPath == "" && flag.NArg() == 0:
+		if *out == "" {
+			*out = "ebinterface_tables_gen.go"
+		}
+		src, err = generateEbInterface(*srcPath)
+	case *cdar && !*ebInterface && !*ereporting && !*facturae && !*fpa && *cii == "" && !*ubl && *zipPath == "" && *hrPath == "" && flag.NArg() == 0:
 		if *out == "" {
 			*out = "cdar_tables_gen.go"
 		}
 		src, err = generateCDAR(*srcPath)
-	case *ereporting && !*cdar && !*facturae && !*fpa && *cii == "" && !*ubl && *zipPath == "" && *hrPath == "" && flag.NArg() == 0:
+	case *ereporting && !*ebInterface && !*cdar && !*facturae && !*fpa && *cii == "" && !*ubl && *zipPath == "" && *hrPath == "" && flag.NArg() == 0:
 		if *out == "" {
 			*out = "ereporting_tables_gen.go"
 		}
@@ -735,6 +784,48 @@ func compileFacturae(fsys fs.FS) ([]byte, error) {
 	})
 }
 
+// generateEbInterface compiles the ebInterface schemas, read from the
+// directory src (one subdirectory per version, as in the repository of
+// AUSTRIAPRO) or downloaded when src is empty; every file must have the
+// SHA-256 recorded in ebInterfaceFiles.
+func generateEbInterface(src string) ([]byte, error) {
+	set := ciiSet{dir: ebInterfaceDir}
+	for _, f := range ebInterfaceFiles {
+		set.files = append(set.files, pinnedFile{f.name, f.sum})
+	}
+	fsys, err := ciiFiles(set, src)
+	if err != nil {
+		return nil, fmt.Errorf("ebInterface: %w", err)
+	}
+	return compileEbInterface(fsys)
+}
+
+// compileEbInterface compiles the ebInterface schemas of ebInterfaceFiles,
+// read from fsys, into one schema set with one root per version. The
+// XML signature of 4.3 (ds:Signature) and its extension elements (namespace
+// ext) are elements whose content is not checked, their schemas being never
+// read.
+func compileEbInterface(fsys fs.FS) ([]byte, error) {
+	c := newCompiler(true)
+	c.skip = map[string]bool{nsDS: true, nsEbInterface43Ext: true}
+	docs := make([]rootDoc, len(ebInterfaceFiles))
+	versions := make([]string, len(ebInterfaceFiles))
+	for i, f := range ebInterfaceFiles {
+		docs[i] = rootDoc{f.name, f.ns, ebInterfaceRoot}
+		versions[i] = f.version
+	}
+	if err := c.compileSingle(fsys, docs, nil); err != nil {
+		return nil, fmt.Errorf("ebInterface: %w", err)
+	}
+	return c.emit(ebInterfaceFiles[len(ebInterfaceFiles)-1].version, &setInfo{
+		prefix:  "ebInterface",
+		title:   "ebInterface " + strings.Join(versions, ", "),
+		source:  "Source: " + ebInterfaceOrigin + ",\n// " + ebInterfaceDir + "<file> (SHA-256 of the first 8 bytes below):",
+		schemas: "latest ebInterface schema",
+		roots:   "the root element of each version: " + strings.Join(versions, ", "),
+	})
+}
+
 // generateEReporting compiles the e-reporting schemas, read from the
 // directory src or downloaded from the France_RFE repository when src is
 // empty; every file must have the SHA-256 recorded in ereportingFiles.
@@ -888,6 +979,7 @@ type schemaDoc struct {
 	ns                map[string]string // prefixes declared on xs:schema
 	imports           map[string]string // namespace: path of the imported schema (lazy imports)
 	qualifiedElements bool
+	qualifiedAttrs    bool // attributeFormDefault="qualified"
 }
 
 type qname struct{ space, local string }
@@ -917,12 +1009,13 @@ type profileSchemas struct {
 	complex  map[qname]decl
 	simple   map[qname]decl
 	elements map[qname]decl
-	files    []*schemaDoc // in reading order
+	attrs    map[qname]decl // global attribute declarations
+	files    []*schemaDoc   // in reading order
 }
 
 func newSchemas(fsys fs.FS, lazy bool) *profileSchemas {
 	return &profileSchemas{fsys: fsys, lazy: lazy, docs: map[string]*schemaDoc{},
-		complex: map[qname]decl{}, simple: map[qname]decl{}, elements: map[qname]decl{}}
+		complex: map[qname]decl{}, simple: map[qname]decl{}, elements: map[qname]decl{}, attrs: map[qname]decl{}}
 }
 
 func (ps *profileSchemas) load(name string) (*schemaDoc, error) {
@@ -943,9 +1036,7 @@ func (ps *profileSchemas) load(name string) (*schemaDoc, error) {
 	}
 	doc := &schemaDoc{path: name, data: data, tns: root.attr("targetNamespace"), ns: map[string]string{}, imports: map[string]string{}}
 	doc.qualifiedElements = root.attr("elementFormDefault") == "qualified"
-	if f := root.attr("attributeFormDefault"); f == "qualified" {
-		return nil, fmt.Errorf("%s: attributeFormDefault=qualified is not supported", name)
-	}
+	doc.qualifiedAttrs = root.attr("attributeFormDefault") == "qualified"
 	for _, a := range root.Attrs {
 		switch {
 		case a.Name.Space == "xmlns":
@@ -990,6 +1081,10 @@ func (ps *profileSchemas) load(name string) (*schemaDoc, error) {
 			}
 		case c.is("element"):
 			if err := define(ps.elements, qn, decl{doc, c}); err != nil {
+				return nil, err
+			}
+		case c.is("attribute"):
+			if err := define(ps.attrs, qn, decl{doc, c}); err != nil {
 				return nil, err
 			}
 		case c.is("annotation"):
@@ -1087,10 +1182,14 @@ type gFacets struct {
 	min, max         int // lengths; -1 = none
 	collapse         bool
 	minIncl, maxIncl string // inclusive bounds; "" = none
+	// fraction is fractionDigits + 1 and total is totalDigits, for a
+	// decimal type; 0 = none.
+	fraction, total int
 }
 
 func (f *gFacets) empty() bool {
-	return f == nil || (len(f.enum) == 0 && len(f.pattern) == 0 && f.min < 0 && f.max < 0 && f.minIncl == "" && f.maxIncl == "")
+	return f == nil || (len(f.enum) == 0 && len(f.pattern) == 0 && f.min < 0 && f.max < 0 && f.minIncl == "" && f.maxIncl == "" &&
+		f.fraction == 0 && f.total == 0)
 }
 
 func (f *gFacets) key() string {
@@ -1100,6 +1199,9 @@ func (f *gFacets) key() string {
 	k := fmt.Sprintf("%q/%q/%d/%d/%t", f.enum, f.pattern, f.min, f.max, f.collapse)
 	if f.minIncl != "" || f.maxIncl != "" {
 		k += fmt.Sprintf("/%q/%q", f.minIncl, f.maxIncl)
+	}
+	if f.fraction != 0 || f.total != 0 {
+		k += fmt.Sprintf("/digits:%d:%d", f.fraction, f.total)
 	}
 	return k
 }
@@ -1136,6 +1238,7 @@ type gPart struct {
 
 type gAttr struct {
 	name     string
+	ns       string // namespace of a qualified attribute, "" for none
 	simple   gSimple
 	required bool
 }
@@ -1264,7 +1367,7 @@ func (pc *profileCompiler) intern(t *gType) *gType {
 		fmt.Fprintf(&b, "|any:%s", t.other)
 	}
 	for _, a := range t.attrs {
-		fmt.Fprintf(&b, "|@%s:%s:%s:%s:%t", a.name, a.simple.kind, a.simple.name, a.simple.facets.key(), a.required)
+		fmt.Fprintf(&b, "|@%s{%s}:%s:%s:%s:%t", a.name, a.ns, a.simple.kind, a.simple.name, a.simple.facets.key(), a.required)
 	}
 	for _, p := range t.parts {
 		fmt.Fprintf(&b, "|%s{%s}#%d:%d:%d", p.name, p.ns, p.typ.id, p.min, p.max)
@@ -1556,7 +1659,7 @@ func (pc *profileCompiler) plainComplexExtension(doc *schemaDoc, n *xnode) (qnam
 	}
 	for _, a := range ext.Children {
 		if !a.is("annotation") {
-			return qname{}, fmt.Errorf("complex content extension of %s that adds content is not supported", ext.attr("base"))
+			return qname{}, nil // an extension that adds content (see complexExtension)
 		}
 	}
 	base, err := pc.ref(doc, ext.attr("base"))
@@ -1605,6 +1708,13 @@ func (pc *profileCompiler) complexBody(doc *schemaDoc, n *xnode, t *gType) error
 			if err := pc.group(doc, c, t); err != nil {
 				return fmt.Errorf("%s: %w", name, err)
 			}
+		case c.is("complexContent"):
+			if t.content != contentEmpty || len(t.parts) > 0 || len(t.attrs) > 0 {
+				return fmt.Errorf("%s: complex content after other content", name)
+			}
+			if err := pc.complexExtension(doc, c, t); err != nil {
+				return fmt.Errorf("%s: %w", name, err)
+			}
 		case c.is("simpleContent"):
 			if t.content != contentEmpty || len(t.attrs) > 0 {
 				return fmt.Errorf("%s: simple content after other content", name)
@@ -1624,6 +1734,92 @@ func (pc *profileCompiler) complexBody(doc *schemaDoc, n *xnode, t *gType) error
 			}
 		default:
 			return fmt.Errorf("%s: unsupported xs:%s", name, c.XMLName.Local)
+		}
+	}
+	return nil
+}
+
+// complexExtension compiles the complex content extension n into t: the
+// particles and the attributes of its base, a named complex type whose
+// content is a sequence, followed by the particles of the sequence and the
+// attributes that the extension adds (the party types of ebInterface,
+// which extend AbstractPartyType).
+func (pc *profileCompiler) complexExtension(doc *schemaDoc, n *xnode, t *gType) error {
+	if err := n.checkAttrs("mixed"); err != nil {
+		return err
+	}
+	if n.attr("mixed") == "true" {
+		return errors.New("mixed content is not supported")
+	}
+	var ext *xnode
+	for _, e := range n.Children {
+		switch {
+		case e.is("annotation"):
+		case e.is("extension") && ext == nil:
+			ext = e
+		default:
+			return fmt.Errorf("unsupported complex content xs:%s", e.XMLName.Local)
+		}
+	}
+	if ext == nil {
+		return errors.New("complex content without extension")
+	}
+	if err := ext.checkAttrs("base"); err != nil {
+		return err
+	}
+	base, err := pc.ref(doc, ext.attr("base"))
+	if err != nil {
+		return err
+	}
+	if _, ok := pc.ps.complex[base]; !ok {
+		return fmt.Errorf("complex content extension of %s, which is not a complex type", base)
+	}
+	bt, err := pc.typeByName(base)
+	if err != nil {
+		return err
+	}
+	if (bt.content != contentElements && bt.content != contentEmpty) || bt.choice || len(bt.alts) > 0 {
+		return fmt.Errorf("complex content extension of %s, whose content is not a sequence of elements, is not supported", base)
+	}
+	t.content = bt.content
+	t.parts = append([]gPart(nil), bt.parts...)
+	t.attrs = append([]gAttr(nil), bt.attrs...)
+	seq := false
+	for _, c := range ext.Children {
+		switch {
+		case c.is("annotation"):
+		case c.is("sequence") && !seq:
+			seq = true
+			et := &gType{name: t.name, content: contentEmpty, min: 1, max: 1}
+			if err := pc.group(doc, c, et); err != nil {
+				return err
+			}
+			if len(et.alts) > 0 || et.content == contentAny {
+				return fmt.Errorf("extension of %s: nested choices and wildcards are not supported", base)
+			}
+			for _, p := range et.parts {
+				for _, q := range t.parts {
+					if q.name == p.name && q.ns == p.ns {
+						return fmt.Errorf("element %s declared twice", p.name)
+					}
+				}
+				t.parts = append(t.parts, p)
+			}
+			if len(t.parts) > 0 {
+				t.content = contentElements
+			}
+		case c.is("attribute"):
+			a, err := pc.attribute(doc, c)
+			if err != nil {
+				return err
+			}
+			if a != nil {
+				if err := addAttr(t, *a); err != nil {
+					return err
+				}
+			}
+		default:
+			return fmt.Errorf("unsupported xs:%s in a complex content extension", c.XMLName.Local)
 		}
 	}
 	return nil
@@ -1649,6 +1845,14 @@ func (pc *profileCompiler) group(doc *schemaDoc, g *xnode, t *gType) error {
 	t.choice = g.is("choice")
 	if !t.choice && (min != 1 || max != 1) {
 		return errors.New("repeated or optional sequences are not supported")
+	}
+	if !t.choice && pc.c.single {
+		if ch, err := pc.soleChoice(doc, g); err != nil || ch != nil {
+			if err != nil {
+				return err
+			}
+			return pc.group(doc, ch, t)
+		}
 	}
 	t.min, t.max = min, max
 	seen := map[string]bool{}
@@ -1697,6 +1901,49 @@ func (pc *profileCompiler) group(doc *schemaDoc, g *xnode, t *gType) error {
 		t.content = contentElements
 	}
 	return nil
+}
+
+// soleChoice returns the choice that the sequence g amounts to, or nil: a
+// sequence that holds a single choice is that choice (the
+// ReductionAndSurchargeDetails of ebInterface 5.0 and later). In ebInterface
+// 4.3 the sequence holds, after the repeated choice, an optional element of
+// a namespace whose schema is not read (ext:ReductionAndSurchargeDetailsExtension):
+// it becomes an alternative of the choice, which then accepts it among the
+// reductions and surcharges, and more than once, where the schema only
+// accepts it once at the end.
+func (pc *profileCompiler) soleChoice(doc *schemaDoc, g *xnode) (*xnode, error) {
+	var ch *xnode
+	var rest []*xnode
+	for _, c := range g.Children {
+		switch {
+		case c.is("annotation"):
+		case c.is("choice") && ch == nil && len(rest) == 0:
+			ch = c
+		default:
+			rest = append(rest, c)
+		}
+	}
+	if ch == nil {
+		return nil, nil
+	}
+	if len(rest) == 0 {
+		return ch, nil
+	}
+	if _, max, err := occurs(ch); err != nil || max == 1 {
+		return nil, err
+	}
+	for _, c := range rest {
+		if !c.is("element") || c.attr("ref") == "" || c.attr("minOccurs") != "0" || c.attr("maxOccurs") != "" {
+			return nil, nil
+		}
+		q, err := doc.resolve(c.attr("ref"))
+		if err != nil || !pc.c.skip[q.space] {
+			return nil, err
+		}
+	}
+	merged := *ch
+	merged.Children = append(append([]*xnode(nil), ch.Children...), rest...)
+	return &merged, nil
 }
 
 // nestedChoice flattens into the sequence of t a choice it holds, whose
@@ -1919,26 +2166,93 @@ func (pc *profileCompiler) simpleRestriction(doc *schemaDoc, n *xnode, t *gType)
 
 // attribute compiles an attribute declaration; prohibited attributes give nil.
 func (pc *profileCompiler) attribute(doc *schemaDoc, n *xnode) (*gAttr, error) {
-	if n.attr("ref") != "" {
-		return nil, errors.New("attribute references are not supported")
+	if ref := n.attr("ref"); ref != "" {
+		return pc.attributeRef(doc, n, ref)
 	}
+	a, err := pc.attributeDecl(doc, n, "use", "form")
+	if err != nil || a == nil {
+		return a, err
+	}
+	switch n.attr("form") {
+	case "qualified":
+		a.ns = doc.tns
+	case "":
+		if doc.qualifiedAttrs {
+			a.ns = doc.tns
+		}
+	case "unqualified":
+	default:
+		return nil, fmt.Errorf("attribute %s: unsupported form %q", a.name, n.attr("form"))
+	}
+	if a.ns != "" {
+		pc.addNamespace(a.ns)
+	}
+	return a, nil
+}
+
+// attributeRef compiles n, a reference to the global attribute ref: the
+// declaration gives its name, its type and a fixed value, the reference
+// its use. A global attribute is qualified, with the target namespace of
+// its schema (ebInterface 4.3).
+func (pc *profileCompiler) attributeRef(doc *schemaDoc, n *xnode, ref string) (*gAttr, error) {
+	if err := n.checkAttrs("ref", "use"); err != nil {
+		return nil, fmt.Errorf("attribute %s: %w", ref, err)
+	}
+	q, err := pc.ref(doc, ref)
+	if err != nil {
+		return nil, err
+	}
+	d, ok := pc.ps.attrs[q]
+	if !ok {
+		return nil, fmt.Errorf("attribute reference to %s, which is not declared", q)
+	}
+	if d.node.attr("use") != "" {
+		return nil, fmt.Errorf("global attribute %s with a use", q)
+	}
+	a, err := pc.attributeDecl(d.doc, d.node)
+	if err != nil {
+		return nil, err
+	}
+	if a.required, err = attributeUse(n, a.name); err != nil || n.attr("use") == "prohibited" {
+		return nil, err
+	}
+	if a.ns = q.space; a.ns != "" {
+		pc.addNamespace(a.ns)
+	}
+	return a, nil
+}
+
+// attributeUse reports whether the attribute declaration or reference n
+// requires the attribute name; a prohibited attribute is not required.
+func attributeUse(n *xnode, name string) (bool, error) {
+	switch n.attr("use") {
+	case "required":
+		return true, nil
+	case "", "optional", "prohibited":
+		return false, nil
+	}
+	return false, fmt.Errorf("attribute %s: unsupported use %q", name, n.attr("use"))
+}
+
+// attributeDecl compiles the attribute declaration n, local or global,
+// whose attributes may also be those of extra. It returns nil for a
+// prohibited attribute.
+func (pc *profileCompiler) attributeDecl(doc *schemaDoc, n *xnode, extra ...string) (*gAttr, error) {
 	name := n.attr("name")
 	if name == "" {
 		return nil, errors.New("attribute without name")
 	}
 	// default does not change validation; fixed restricts the value.
-	if err := n.checkAttrs("name", "type", "use", "default", "fixed"); err != nil {
+	if err := n.checkAttrs(append([]string{"name", "type", "default", "fixed"}, extra...)...); err != nil {
 		return nil, fmt.Errorf("attribute %s: %w", name, err)
 	}
 	a := &gAttr{name: name, simple: gSimple{name: "xs:anySimpleType", kind: kString}}
-	switch n.attr("use") {
-	case "required":
-		a.required = true
-	case "prohibited":
+	var err error
+	if a.required, err = attributeUse(n, name); err != nil {
+		return nil, err
+	}
+	if n.attr("use") == "prohibited" {
 		return nil, nil
-	case "", "optional":
-	default:
-		return nil, fmt.Errorf("attribute %s: unsupported use %q", name, n.attr("use"))
 	}
 	if typ := n.attr("type"); typ != "" {
 		q, err := pc.ref(doc, typ)
@@ -2081,6 +2395,19 @@ func (pc *profileCompiler) simpleType(doc *schemaDoc, n *xnode, name string) (gS
 					}
 				case fc.is("whiteSpace"):
 					f.collapse = v == "collapse"
+				case fc.is("fractionDigits"), fc.is("totalDigits"):
+					if bs.kind != "kDecimal" {
+						return gSimple{}, fmt.Errorf("%s: %s on %s, which is not xs:decimal, is not supported", name, fc.XMLName.Local, bs.name)
+					}
+					d, err := strconv.Atoi(v)
+					if err != nil || d < 0 || fc.is("totalDigits") && d == 0 {
+						return gSimple{}, fmt.Errorf("%s: bad %s %q", name, fc.XMLName.Local, v)
+					}
+					if fc.is("fractionDigits") {
+						f.fraction = d + 1
+					} else {
+						f.total = d
+					}
 				default:
 					return gSimple{}, fmt.Errorf("%s: unsupported facet xs:%s", name, fc.XMLName.Local)
 				}
@@ -2308,6 +2635,14 @@ func (c *compiler) emit(version string, info *setInfo) ([]byte, error) {
 		}
 		if len(t.attrs) > 0 {
 			fmt.Fprintf(&b, ", afirst: %d, an: %d", firstAttr, len(t.attrs))
+			for _, a := range t.attrs[1:] {
+				if a.ns != t.attrs[0].ns {
+					return nil, fmt.Errorf("%s: qualified and unqualified attributes, or attributes of several namespaces, are not supported", t.name)
+				}
+			}
+			if ns := t.attrs[0].ns; ns != "" {
+				fmt.Fprintf(&b, ", attrNS: %d", nsIndex[ns])
+			}
 		}
 		if len(t.alts) > 0 {
 			fmt.Fprintf(&b, ", altFirst: %d, altN: %d", nAlts, len(t.alts))
@@ -2347,6 +2682,12 @@ func (c *compiler) emit(version string, info *setInfo) ([]byte, error) {
 		}
 		if f.maxIncl != "" {
 			fmt.Fprintf(&b, ", maxIncl: %q", f.maxIncl)
+		}
+		if f.fraction != 0 {
+			fmt.Fprintf(&b, ", fraction: %d", f.fraction)
+		}
+		if f.total != 0 {
+			fmt.Fprintf(&b, ", total: %d", f.total)
 		}
 		b.WriteString("},\n")
 	}

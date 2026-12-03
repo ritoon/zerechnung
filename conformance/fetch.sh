@@ -162,6 +162,15 @@ Facturaev3_2_1.xml  f0f24f27729db91fdd90b715a5dc16f2d779612b4e9e9f193c2903f0e67d
 Facturaev3_2_2.xml  b4bbcd587f5fb0a8a906336cca09b0a40d06ffaa78c6a62f6e438c4e6ea86e07
 EOF
 
+# ebInterface 4.3, 5.0, 6.0 and 6.1 of AUSTRIAPRO, repository
+# ebinterface-standards (FX_EBINTERFACE): the XML schemas, from which
+# internal/schema/ebinterface_tables_gen.go is generated, and the official
+# examples, not copied into the repository as the repository states no
+# licence.
+EBINTERFACE_COMMIT=f7e4e4ec8778b7da2bc3468ed976a396fa8b6b29
+fetch_git_sparse "$DEST/ebinterface-standards" https://github.com/austriapro/ebinterface-standards.git "$EBINTERFACE_COMMIT" \
+	schemas/ebInterface4p3 schemas/ebInterface5p0 schemas/ebInterface6p0 schemas/ebInterface6p1
+
 # CIUS-PT 2.1.1 of eSPap, page Normas of www.espap.gov.pt: the examples of
 # invoices and credit notes (FX_PT), not copied into the repository as their
 # terms of use are not stated, and the schematron archive (FX_PT_SCH) that
@@ -260,6 +269,7 @@ vars=(
 	"FX_FATTURAPA=$DEST/fatturapa"
 	"FX_FATTURAPA_XSD=$DEST/fatturapa-xsd"
 	"FX_FACTURAE_XSD=$DEST/facturae-xsd"
+	"FX_EBINTERFACE=$DEST/ebinterface-standards/schemas"
 	"FX_PT=$DEST/cius-pt/urn_feap.gov.pt_cius-pt_examples.zip"
 	"FX_PT_SCH=$DEST/cius-pt/urn_feap.gov.pt_cius-pt_schematron.zip"
 	"FX_RO=$DEST/cius-ro"
