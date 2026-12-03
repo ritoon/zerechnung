@@ -19,8 +19,10 @@ import (
 	"github.com/ritoon/zerechnung"
 	"github.com/ritoon/zerechnung/cdar"
 	"github.com/ritoon/zerechnung/cii"
+	"github.com/ritoon/zerechnung/ebinterface"
 	"github.com/ritoon/zerechnung/facturae"
 	"github.com/ritoon/zerechnung/fatturapa"
+	"github.com/ritoon/zerechnung/finvoice"
 	"github.com/ritoon/zerechnung/internal/rules/dk"
 	"github.com/ritoon/zerechnung/internal/xmltree"
 	"github.com/ritoon/zerechnung/invoice"
@@ -467,7 +469,9 @@ func (s *Server) validate(w http.ResponseWriter, r *http.Request) {
 
 // xmlFormat names the syntax of an XML invoice, or of a CDAR status. An
 // OIOUBL document, a UBL one, is named OIOUBL: the OIOUBL schematron
-// applies to it, not the rules of EN 16931.
+// applies to it, not the rules of EN 16931. The national syntaxes outside
+// EN 16931 (FatturaPA, Facturae, ebInterface, Finvoice) come with their
+// version.
 func xmlFormat(data []byte) string {
 	root, err := xmltree.Parse(data)
 	switch {
@@ -479,6 +483,10 @@ func xmlFormat(data []byte) string {
 		return strings.TrimSpace("FatturaPA " + root.Attr("versione"))
 	case facturae.IsFacturae(root):
 		return "Facturae " + facturae.Version(root)
+	case ebinterface.IsEbInterface(root):
+		return "ebInterface " + ebinterface.Version(root)
+	case finvoice.IsFinvoice(root):
+		return "Finvoice " + finvoice.Version(root)
 	case dk.IsOIOUBL(root):
 		return "OIOUBL"
 	case ubl.IsUBL(root):
