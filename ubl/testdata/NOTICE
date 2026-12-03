@@ -1,0 +1,17 @@
+spfe-aeat.ubl.xml est l'exemple de facture UBL de la solution publique de
+facturation électronique de l'Agence fiscale espagnole (Agencia Estatal de
+Administración Tributaria, AEAT), publié sur son portail des développeurs
+(https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/Facturacion-electronica/factura.xml,
+dernière mise à jour du 2026-10-20, SHA-256
+d4bbdf58012a5b29e91c4efb3105483c0e07785fb2472192049aa6c4ee2d5099). Il est
+reproduit sans modification. L'avis légal du site de l'AEAT
+(https://sede.agenciatributaria.gob.es/Sede/condiciones-uso-sede-electronica/aviso-legal/utilizacion-informacion-contenida-web-aeat.html,
+page mise à jour le 2022-02-03) autorise la reproduction, la modification et
+la distribution de ses contenus, sans dénaturer l'information, en citant leur
+source et la date de leur dernière mise à jour. Source : Agencia Estatal de
+Administración Tributaria. Ses parties sont fictives.
+
+spfe.ubl.xml est une facture rectificative fictive, écrite pour les tests de
+ce dépôt (licence MIT) : elle porte chaque élément espagnol BT-ES et BG-ES de
+l'annexe I de l'Orden HAC/1028/2026 que l'UBL 2.1 peut porter. Ses NIF sont
+fictifs ; son IBAN est l'exemple courant des documentations bancaires.

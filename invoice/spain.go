@@ -10,8 +10,23 @@ import (
 // 3.2.2) that the EN 16931 fields of the model do not carry. It is the
 // national block of the invoice; Party.Spain, Line.Spain, VATBreakdown.Spain,
 // PaymentMeans.Spain and AdditionalDocument.Spain hold the Facturae data of
-// these values. Package facturae reads and writes these blocks; packages cii
-// and ubl do not carry them (see NationalData).
+// these values. Package facturae reads and writes these blocks; package cii
+// does not carry them (see NationalData).
+//
+// The national blocks also hold the Spanish data of the UBL invoices of the
+// public solution of electronic invoicing of the AEAT (annex I of Orden
+// HAC/1028/2026, see SPFEExtension): the business terms BT-ES and the groups
+// BG-ES that EN 16931 does not have, and the values that annex I gives to
+// some EN 16931 terms (the entries of BG-24 and BG-32 it qualifies). Package
+// ubl reads and writes them in an invoice whose specification identifier
+// declares the public solution; a field whose meaning is that of a Facturae
+// field is shared: the third party that issues the invoice (ThirdParty,
+// BG-ES-1) and the taxes withheld (Withholdings, BG-ES-4). The copy
+// indicator (BT-ES-1) is Invoice.CopyIndicator. The other fields of the
+// annex are PaymentDate, QR, QRType, Authorizations and Rectification in
+// this block, AllowanceCharge.Spain (BG-ES-2, BT-ES-22) and the Regimes and
+// Property of Line.Spain (BT-ES-23, BT-ES-24); package facturae does not
+// write them.
 //
 // The Facturae data that EN 16931 carries goes to the other fields of the
 // model (package facturae documents the correspondence): the invoice number
@@ -40,7 +55,11 @@ type Spain struct {
 	IssuerType string
 	// ThirdParty is the third party that issues the invoice on behalf of
 	// the seller (ThirdParty): its tax identification number (VATID or
-	// Spain.TaxID), its name and its address.
+	// Spain.TaxID), its name and its address. In the UBL of the AEAT, it
+	// is the group BG-ES-1 (cac:ServiceProviderParty of the seller, of
+	// service type FacturaciónPorTercero, BT-ES-5): its name (BT-ES-3) and
+	// its NIF (BT-ES-4), TaxRegistrationID for a NIF (tax scheme LOC) or
+	// VATID for another identifier (tax scheme VAT).
 	ThirdParty *Party
 	// BatchID is the BatchIdentifier when it is not the seller's tax
 	// identification number followed by the invoice number (BT-1).
@@ -80,7 +99,12 @@ type Spain struct {
 	Taxes []SpainTax
 	// Withholdings are the taxes withheld (TaxesWithheld): the personal
 	// income tax (IRPF, type 04) of a professional, for example. They are
-	// deducted from the invoice total (InvoiceTotal).
+	// deducted from the invoice total (InvoiceTotal). In the UBL of the
+	// AEAT, they are the withholdings applied (BG-ES-4, the
+	// cac:TaxSubtotal of cac:WithholdingTaxTotal, whose amount is their
+	// sum, BT-ES-17): the base (BT-ES-18), the amount (BT-ES-19), the rate
+	// (BT-ES-20) and the concept (BT-ES-21, SpainTax.Concept); the UBL of
+	// the AEAT has no tax type.
 	Withholdings []SpainTax
 
 	// Invoice totals (InvoiceTotals) beyond EN 16931.
@@ -107,6 +131,113 @@ type Spain struct {
 	// Additional data (AdditionalData).
 
 	RelatedInvoice string // RelatedInvoice
+
+	// UBL of the public solution of the AEAT (annex I of Orden
+	// HAC/1028/2026).
+
+	// PaymentDate is the effective date of payment of an invoice paid on
+	// or before its issue date (BT-ES-2, cac:PrepaidPayment/cbc:PaidDate).
+	PaymentDate Date
+	// QR is the content of the QR code of the invoice (BT-ES-25, the
+	// cbc:UUID of the BG-24 QR FISCAL): the URL of the service of
+	// verification of the AEAT for a VERI*FACTU invoice, which package
+	// verifactu builds (verifactu.QR) and checks (verifactu.ParseQR), or
+	// that of a TicketBAI invoice. QRType is the type of the code (BT-123):
+	// VERIFACTU or TICKETBAI.
+	QR     string
+	QRType string
+	// Authorizations are the invoicing authorizations granted to the
+	// seller by the tax administration (BG-24 AUTORIZACIÓN DE
+	// FACTURACIÓN).
+	Authorizations []InvoicingAuthorization
+	// Rectification holds the type, the mode and the corrected amounts of
+	// a corrective invoice (BG-24 TIPO DE FACTURA RECTIFICATIVA, MODALIDAD
+	// DE FACTURA RECTIFICATIVA and IMPORTES RECTIFICADOS). Corrective holds
+	// the Facturae data of a corrective invoice, whose codes differ.
+	Rectification *Rectification
+}
+
+// InvoicingAuthorization is an invoicing authorization granted to the seller
+// (BG-24 AUTORIZACIÓN DE FACTURACIÓN of the UBL of the AEAT, an
+// AdditionalDocumentReference whose cbc:ID is
+// urn:aeat:names:specification:schema:AUT).
+type InvoicingAuthorization struct {
+	Reference   string // BT-ES-26 reference number of the authorization (cbc:UUID)
+	Description string // BT-123 description of the authorization (cbc:DocumentDescription)
+}
+
+// Rectification holds the data of a corrective invoice of the UBL of the
+// AEAT that the preceding invoice reference (BG-3) does not carry: three
+// groups BG-24, AdditionalDocumentReference elements whose cbc:ID is
+// urn:aeat:names:specification:schema: followed by RECT:TIPO,
+// RECT:MODALIDAD and RECT:IMPORTES. Its codes are those of the corrective
+// invoices of VERI*FACTU (see package verifactu).
+type Rectification struct {
+	// Type is the type of the corrective invoice (BT-ES-27, list L2.A): R1
+	// (error founded in law and article 80 One, Two and Six of the VAT
+	// law), R2 (article 80.3), R3 (article 80.4) or R4 (the other cases).
+	// TypeDescription is its description (BT-123).
+	Type            string
+	TypeDescription string
+	// Mode is the mode of the correction (BT-ES-28, list L2.B): I (by
+	// differences) or S (by substitution). ModeDescription is its
+	// description (BT-123).
+	Mode            string
+	ModeDescription string
+	// Amounts are the amounts of the corrected invoice (IMPORTES
+	// RECTIFICADOS, three at most), given when a correction by
+	// substitution is a single invoice with the right amounts.
+	Amounts []RectifiedAmount
+}
+
+// RectifiedAmount is an amount of the corrected invoice (BG-24 IMPORTES
+// RECTIFICADOS of the UBL of the AEAT).
+type RectifiedAmount struct {
+	// Code says which amount it is (BT-ES-29, list L2.C): Base (the taxable
+	// base), Cuota (the VAT) or CuotaRecargo (the equivalence surcharge).
+	Code string
+	// Amount is the amount (BT-123, cbc:DocumentDescription).
+	Amount Decimal
+}
+
+// SpainChargeTax is a tax other than VAT invoiced as a charge, in the UBL of
+// the AEAT: the tax of a document level charge (BG-ES-2, the
+// cac:TaxTotal of the charge) or the type of tax of a line charge (BT-ES-22,
+// the cac:TaxCategory of the charge, which has no other field).
+type SpainChargeTax struct {
+	// Type is the code of the tax (BT-ES-9, BT-ES-22, list L9): IEH
+	// (hydrocarbons), IEE (electricity), IMPTAS, RESTO…
+	Type        string
+	TaxableBase Decimal // BT-ES-6 base of the tax
+	Rate        Decimal // BT-ES-7 rate of the tax
+	// Amount is the amount of the tax (BT-ES-8), which annex I writes
+	// twice: in the cac:TaxTotal of the charge and in its cac:TaxSubtotal.
+	Amount Decimal
+}
+
+// SpainRegime is a key of the regime of an invoice line in the UBL of the
+// AEAT (BG-32 CLAVE DE RÉGIMEN: a cac:AdditionalItemProperty named
+// urn:aeat:names:specification:schema:lin:REGI).
+type SpainRegime struct {
+	// Tax is the national tax the line is subject to (BT-ES-24,
+	// cbc:ValueQualifier): IVA, IGIC or IPSI.
+	Tax string
+	// Code is the key of the regime (BT-161), in list L3A for IVA, L3B for
+	// IGIC and L3C for IPSI: 01 for the general regime, 02 for an export,
+	// 07 for cash accounting…
+	Code string
+}
+
+// SpainProperty is the property an invoice line relates to in the UBL of
+// the AEAT (BG-32 REFERENCIA CATASTRAL: a cac:AdditionalItemProperty named
+// urn:aeat:names:specification:schema:lin:RCAT).
+type SpainProperty struct {
+	Reference string // BT-161 cadastral reference of the property
+	// Situation is the situation of the property (BT-ES-23,
+	// cbc:ValueQualifier, list L6): 01 (with a cadastral reference, outside
+	// the Basque Country and Navarre), 02 (in the Basque Country or
+	// Navarre), 03 (without cadastral reference) or 04 (abroad).
+	Situation string
 }
 
 // Corrective holds the data of a corrective invoice (Corrective). The number
@@ -153,6 +284,12 @@ type SpainTax struct {
 	// Output holds the special taxable base and the equivalence surcharge
 	// of a tax of TaxesOutputs.
 	Output *SpainVAT
+	// Concept is the concept of a withholding of the UBL of the AEAT
+	// (BT-ES-21, list L5): 01 to 07 for the cases of article 75 of the
+	// regulation of the personal income tax (01 for professional
+	// activities), 08 to 10 for those of article 60 of the regulation of the
+	// corporate tax, 11 for the others.
+	Concept string
 }
 
 // Subsidy is a subsidy deducted from the invoice total (Subsidy).
@@ -310,6 +447,13 @@ type SpainLine struct {
 	SpecialEvent       string
 	SpecialEventReason string
 	TransactionDate    Date // TransactionDate
+
+	// Regimes are the keys of the regime of the line in the UBL of the
+	// AEAT (BG-32 CLAVE DE RÉGIMEN, one or two, which annex I requires on
+	// every line); Property is the property it relates to (BG-32
+	// REFERENCIA CATASTRAL). Package facturae does not write them.
+	Regimes  []SpainRegime
+	Property *SpainProperty
 }
 
 // SpainVAT holds the Facturae data of a tax of TaxesOutputs that EN 16931
@@ -660,9 +804,20 @@ func (inv *Invoice) nationalSpain(out []string) []string {
 			add(p.role+".Spain", p.party.Spain)
 		}
 	}
+	for i := range inv.AllowancesCharges {
+		if s := inv.AllowancesCharges[i].Spain; s != nil {
+			add("AllowancesCharges["+strconv.Itoa(i)+"].Spain", s)
+		}
+	}
 	for i := range inv.Lines {
-		if s := inv.Lines[i].Spain; s != nil {
+		l := &inv.Lines[i]
+		if s := l.Spain; s != nil {
 			add("Lines["+strconv.Itoa(i)+"].Spain", s)
+		}
+		for j := range l.AllowancesCharges {
+			if s := l.AllowancesCharges[j].Spain; s != nil {
+				add("Lines["+strconv.Itoa(i)+"].AllowancesCharges["+strconv.Itoa(j)+"].Spain", s)
+			}
 		}
 	}
 	for i := range inv.VATBreakdown {

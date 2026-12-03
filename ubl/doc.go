@@ -28,5 +28,13 @@
 // invoice.URNCIUSHR) are read and written too: the UBL extension
 // HRFISK20Data and the elements outside the binding that the Croatian
 // specification uses go to the national blocks invoice.Croatia,
-// DocumentReference.Croatia, AllowanceCharge.Croatia and Line.Croatia.
+// DocumentReference.Croatia, AllowanceCharge.Croatia and Line.Croatia. So are
+// the invoices of the public solution of electronic invoicing of the Spanish
+// tax agency (invoice.URNSPFE): the Spanish business terms BT-ES and groups
+// BG-ES of annex I of Orden HAC/1028/2026 go to invoice.Spain,
+// AllowanceCharge.Spain and Line.Spain, the QR code of a VERI*FACTU invoice
+// being the URL that package verifactu builds and checks. Marshal writes them
+// in UBL 2.1, which leaves out the charges collected on behalf of a third
+// party that only UBL 2.5 carries; the business rules of the AEAT, still a
+// draft, and the check of the NIF are not applied.
 package ubl

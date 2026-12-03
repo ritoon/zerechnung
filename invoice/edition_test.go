@@ -66,4 +66,12 @@ func TestEdition(t *testing.T) {
 	if got := DetectProfile("urn:cen.eu:en16931:2026"); got != ProfileEN16931 {
 		t.Errorf("DetectProfile(2026) = %s, want %s", got, ProfileEN16931)
 	}
+	// The identifier of the public solution of the AEAT ends with
+	// "extended" but is no Factur-X EXTENDED identifier.
+	if got := DetectProfile(URNSPFE); got != ProfileEN16931 {
+		t.Errorf("DetectProfile(%s) = %s, want %s", URNSPFE, got, ProfileEN16931)
+	}
+	if got := EditionOf(URNSPFE); got != Edition2026 {
+		t.Errorf("EditionOf(%s) = %s, want %s", URNSPFE, got, Edition2026)
+	}
 }

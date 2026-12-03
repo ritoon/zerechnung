@@ -37,10 +37,14 @@ type LossError struct {
 	// entry in Invoice.Unmodeled. The data of the national blocks that UBL
 	// does not carry (the FatturaPA data of invoice.Italy, the Facturae data
 	// of invoice.Spain, the Croatian data of invoice.Croatia when the
-	// identifier written is not the one of the CIUS-HR) follows, as listed
-	// by invoice.Invoice.NationalData: "EXT Italy.Withholdings". A domestic
-	// Italian invoice carries part of the FatturaPA data (see Marshal); a
-	// field carried in part only is reported.
+	// identifier written is not the one of the CIUS-HR, the Spanish data of
+	// annex I of Orden HAC/1028/2026 when it does not declare the public
+	// solution of the AEAT) follows, as listed by
+	// invoice.Invoice.NationalData: "EXT Italy.Withholdings". A domestic
+	// Italian invoice and an invoice of the public solution of the AEAT
+	// carry part of the national data (see Marshal); a field carried in part
+	// only is reported, or the part of it that is not carried
+	// ("EXT Spain.ThirdParty.Address").
 	Terms []string
 }
 
@@ -116,6 +120,20 @@ func IsCreditNote(typeCode string) bool {
 // purchase order, despatch advice and receiving advice of each line, with
 // the line identifier NA when the referenced line is not given.
 //
+// When the specification identifier written declares the public solution of
+// electronic invoicing of the Spanish tax agency (see invoice.SPFEExtension),
+// the Spanish data of annex I of Orden HAC/1028/2026 is written too, as Parse
+// reads it, in UBL 2.1: the copy indicator, always; the business process
+// type invoice.ProcessSPFE when BT-23 is empty; the QR code, the invoicing
+// authorizations and the data of a corrective invoice in
+// cac:AdditionalDocumentReference elements; the NIF of the seller (BT-32)
+// and of the buyer (Party.TaxRegistrationID) in the local tax scheme; the
+// name and the tax identifiers of the third party that issues the invoice;
+// the payment date and the withholdings, which a credit note cannot carry;
+// the tax other than VAT of each charge, of which a line charge carries only
+// the type; the keys of the regime and the cadastral reference of each
+// line. The rest of the national blocks has no place in UBL.
+//
 // Mandatory elements of the binding are always written, empty when the
 // invoice has no value for them, so that a validator reports the missing
 // value. Amounts are written with the number of decimals they hold.
@@ -147,6 +165,9 @@ func Marshal(inv *invoice.Invoice, opts *MarshalOptions) ([]byte, error) {
 	w.gaccount = strings.Contains(spec, invoice.GAccountExtension)
 	w.italy = strings.Contains(spec, invoice.ItalianExtension)
 	w.croatia = invoice.ProfileFromURN(spec) == invoice.ProfileCIUSHR
+	if w.spfe = strings.Contains(spec, invoice.SPFEExtension); w.spfe {
+		w.sp = inv.Spain
+	}
 	w.document(inv, spec)
 	if o.Indent {
 		w.b = append(w.b, '\n')
@@ -228,7 +249,7 @@ func (w *writer) document(inv *invoice.Invoice, spec string) {
 	}
 
 	w.loseIf(inv.TestIndicator, "EXT TestIndicator")
-	w.loseIf(inv.CopyIndicator && !w.croatia, "EXT CopyIndicator")
+	w.loseIf(inv.CopyIndicator && !w.croatia && !w.spfe, "EXT CopyIndicator")
 	w.loseText(inv.Language, "EXT Language")
 
 	var terms *invoice.PaymentTerms
@@ -238,13 +259,15 @@ func (w *writer) document(inv *invoice.Invoice, spec string) {
 
 	w.leafReq("cbc:CustomizationID", spec)
 	process := inv.BusinessProcess
-	if process == "" {
+	if process == "" && w.spfe {
+		process = invoice.ProcessSPFE
+	} else if process == "" {
 		process = defaultProcess(invoice.ProfileFromURN(spec))
 	}
 	w.leaf("cbc:ProfileID", process)
 	w.leafReq("cbc:ID", inv.Number)
-	if w.croatia && inv.CopyIndicator {
-		w.leafReq("cbc:CopyIndicator", "true")
+	if w.croatia && inv.CopyIndicator || w.spfe {
+		w.leafReq("cbc:CopyIndicator", strconv.FormatBool(inv.CopyIndicator))
 	}
 	if inv.IssueDate.IsZero() {
 		w.leafReq("cbc:IssueDate", "")
@@ -343,6 +366,9 @@ func (w *writer) document(inv *invoice.Invoice, spec string) {
 		}
 		w.additionalDocument(d)
 	}
+	if w.spfe {
+		w.spainDocuments()
+	}
 	if w.credit {
 		if inv.ProjectReference != "" {
 			w.start("cac:AdditionalDocumentReference")
@@ -401,11 +427,17 @@ func (w *writer) document(inv *invoice.Invoice, spec string) {
 	}
 	w.paymentMeans(inv, terms)
 	w.paymentTerms(inv, terms)
+	if w.spfe {
+		w.prepaidPayment()
+	}
 	for i := range inv.AllowancesCharges {
 		ac := &inv.AllowancesCharges[i]
 		w.allowanceCharge(ac, true)
 		if w.croatia && ac.Croatia != nil {
 			w.carryAll("AllowancesCharges["+strconv.Itoa(i)+"].Croatia", ac.Croatia)
+		}
+		if w.spfe && ac.Spain != nil {
+			w.carryChargeTax(ac.Spain, true, "AllowancesCharges["+strconv.Itoa(i)+"].Spain")
 		}
 	}
 	for i := range inv.LogisticsCharges {
@@ -418,6 +450,8 @@ func (w *writer) document(inv *invoice.Invoice, spec string) {
 	w.taxTotals(inv)
 	if w.italy && w.it != nil && len(w.it.Withholdings) > 0 && !w.credit {
 		w.withholdings(w.it.Withholdings)
+	} else if w.spfe {
+		w.spainWithholdings()
 	}
 	w.totals(&inv.Totals)
 
@@ -429,6 +463,9 @@ func (w *writer) document(inv *invoice.Invoice, spec string) {
 		w.line(lineName, l)
 		if w.croatia && l.Croatia != nil {
 			w.carryAll("Lines["+strconv.Itoa(i)+"].Croatia", l.Croatia)
+		}
+		if w.spfe {
+			w.carryLineSpain(i, l)
 		}
 	}
 	w.depth--
@@ -598,9 +635,12 @@ func (w *writer) party(name string, p *invoice.Party, ro role, sepa string) {
 		}
 	}
 	if p.TaxRegistrationID != "" {
-		if ro == roleSeller {
+		switch {
+		case w.spfe && main:
+			w.localTaxScheme(p.TaxRegistrationID)
+		case ro == roleSeller:
 			w.taxScheme(p.TaxRegistrationID, "FC", "")
-		} else {
+		default:
 			w.lose(terms[fFC])
 		}
 	}
@@ -648,6 +688,9 @@ func (w *writer) party(name string, p *invoice.Party, ro role, sepa string) {
 	}
 	if ro == roleSeller && w.italy {
 		w.sellerItaly(p)
+	}
+	if ro == roleSeller && w.sp != nil && w.sp.ThirdParty != nil {
+		w.thirdParty()
 	}
 	w.end(name)
 }
@@ -894,6 +937,9 @@ func (w *writer) allowanceCharge(ac *invoice.AllowanceCharge, vat bool) {
 	} else if ac.VATCategoryCode != "" || ac.VATRate.IsSet() {
 		w.lose("EXT Line.AllowanceCharge.VAT")
 	}
+	if w.spfe && ac.Spain != nil {
+		w.chargeTax(ac.Spain, vat)
+	}
 	w.end("cac:AllowanceCharge")
 }
 
@@ -1076,6 +1122,9 @@ func (w *writer) item(l *invoice.Line) {
 		w.leafReq("cbc:Value", a.Value)
 		w.end("cac:AdditionalItemProperty")
 		w.loseText(a.TypeCode, "EXT Item.Attributes.TypeCode")
+	}
+	if w.spfe && l.Spain != nil {
+		w.spainProperties(l.Spain)
 	}
 	w.end("cac:Item")
 	w.loseIf(len(it.ReferencedProducts) > 0, "EXT Item.ReferencedProducts")

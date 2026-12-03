@@ -119,6 +119,29 @@ func IsUBL(root *xmltree.Node) bool { return checkRoot(root) == nil }
 // Line.OrderReference. A line identifier NA in a line reference stands for
 // no line. In other invoices these elements are kept as extensions.
 //
+// When the specification identifier declares the public solution of
+// electronic invoicing of the Spanish tax agency (see invoice.SPFEExtension),
+// the Spanish business terms of annex I of Orden HAC/1028/2026 go to the
+// national blocks (see invoice.Spain): the copy indicator (BT-ES-1) to
+// Invoice.CopyIndicator; the payment date (BT-ES-2, cac:PrepaidPayment), the
+// third party that issues the invoice (BG-ES-1, the cac:ServiceProviderParty
+// of the seller of service type FacturaciónPorTercero), the withholdings
+// (BT-ES-17, BG-ES-4, cac:WithholdingTaxTotal), the QR code, the invoicing
+// authorizations and the data of a corrective invoice (BT-ES-25 to BT-ES-29,
+// the cac:AdditionalDocumentReference elements whose cbc:ID is one of list
+// L10) to invoice.Spain; the tax other than VAT of a charge (BG-ES-2, the
+// cac:TaxTotal of a document level charge, BT-ES-22, the cac:TaxCategory of
+// a line charge) to AllowanceCharge.Spain; the keys of the regime and the
+// cadastral reference of a line (BT-ES-23, BT-ES-24, the
+// cac:AdditionalItemProperty elements named REGI and RCAT) to Line.Spain.
+// The codes of lists L8 and L10 are read with or without their qualifier
+// (urn:aeat:names:specification:schema:), a NIF in the local tax scheme
+// (cac:TaxScheme LOC, schemeID FC) goes to Party.TaxRegistrationID, whatever
+// the role, and the amounts that the annex writes twice (BT-ES-8, BT-ES-17)
+// are not kept when they agree. The charges collected on behalf of a third
+// party (cac:CollectionInvoiceLine, UBL 2.5) are kept as extensions, and so
+// are these elements in other invoices.
+//
 // Nothing is dropped: the elements and attributes outside the binding are kept
 // as extensions (see invoice.Extension) in the Extensions field of the value
 // that encloses them, with paths made of the conventional cac, cbc and ext
@@ -218,6 +241,11 @@ type reader struct {
 	// CIUS-HR: the Croatian data is read into the national blocks (see
 	// croatia.go).
 	extHR bool
+	// spfe is set when the specification identifier declares the public
+	// solution of electronic invoicing of the AEAT: the Spanish data of
+	// annex I of Orden HAC/1028/2026 is read into the national blocks (see
+	// spain.go).
+	spfe bool
 
 	ext  *[]invoice.Extension
 	path []string
@@ -517,6 +545,7 @@ func (r *reader) document(root *xmltree.Node) {
 	r.cur, r.taxCur = textOf(child(root, "DocumentCurrencyCode")), textOf(child(root, "TaxCurrencyCode"))
 	r.extIT = strings.Contains(textOf(child(root, "CustomizationID")), invoice.ItalianExtension)
 	r.extHR = invoice.ProfileFromURN(textOf(child(root, "CustomizationID"))) == invoice.ProfileCIUSHR
+	r.spfe = strings.Contains(textOf(child(root, "CustomizationID")), invoice.SPFEExtension)
 	h := r.hold(root, &inv.Extensions)
 	var period, delivery, extHRDone, copyDone bool
 	var extensions *xmltree.Node // ext:UBLExtensions, read last under EXT-IT
@@ -547,7 +576,7 @@ func (r *reader) document(root *xmltree.Node) {
 		case "ID":
 			setOnce(r, c, &inv.Number)
 		case "CopyIndicator":
-			if !r.extHR || copyDone {
+			if !r.extHR && !r.spfe || copyDone {
 				r.unread(c)
 				continue
 			}
@@ -624,7 +653,9 @@ func (r *reader) document(root *xmltree.Node) {
 				inv.AdditionalDocuments = append(inv.AdditionalDocuments, invoice.AdditionalDocument{ID: id, TypeCode: "50"})
 			}
 		case "AdditionalDocumentReference":
-			r.additionalDocument(c)
+			if !r.spfe || !r.spainDocument(c) {
+				r.additionalDocument(c)
+			}
 		case "AccountingSupplierParty":
 			r.roleParty(c, &inv.Seller, roleSeller)
 		case "AccountingCustomerParty":
@@ -658,16 +689,21 @@ func (r *reader) document(root *xmltree.Node) {
 			r.paymentMeans(c)
 		case "PaymentTerms":
 			r.paymentTerms(c)
+		case "PrepaidPayment":
+			if !r.spfe || r.credit || !r.prepaidPayment(c) {
+				r.unread(c)
+			}
 		case "AllowanceCharge":
 			inv.AllowancesCharges = append(inv.AllowancesCharges, r.allowanceCharge(c, true))
 		case "TaxTotal":
 			r.taxTotal(c)
 		case "WithholdingTaxTotal":
-			if !r.extIT {
+			switch {
+			case r.extIT:
+				r.withholdingTaxTotal(c)
+			case !r.spfe || r.credit || !r.spainWithholdings(c):
 				r.unread(c)
-				continue
 			}
-			r.withholdingTaxTotal(c)
 		case "LegalMonetaryTotal":
 			r.totals(c)
 		case "InvoiceLine", "CreditNoteLine":
@@ -970,7 +1006,14 @@ func (r *reader) party(n *xmltree.Node, p *invoice.Party, ro role) {
 				r.unread(c)
 			}
 		case "ServiceProviderParty":
-			if ro != roleSeller || !r.extIT || !r.intermediary(c) {
+			switch {
+			case ro != roleSeller:
+				r.unread(c)
+			case r.extIT:
+				if !r.intermediary(c) {
+					r.unread(c)
+				}
+			case !r.spfe || !r.thirdParty(c):
 				r.unread(c)
 			}
 		default:
@@ -1022,10 +1065,16 @@ func (r *reader) partyTaxScheme(n *xmltree.Node, p *invoice.Party, regime bool) 
 		r.unread(n)
 		return
 	}
+	// The NIF of the UBL of the AEAT is in the local tax scheme LOC, with
+	// the schemeID FC: both are implied.
+	local := r.spfe && !vat && textOf(child(scheme, "ID")) == schemeLOC
 	r.enter(n)
 	var idDone, schemeDone, levelDone bool
 	for _, c := range n.Children {
 		switch {
+		case c.Name == "CompanyID" && !idDone && local && attr(c, "schemeID") == "FC":
+			idDone = true
+			*dst = r.textAttrs(c, "schemeID", "", "")
 		case c.Name == "CompanyID" && !idDone:
 			idDone = true
 			*dst = r.text(c)
@@ -1038,7 +1087,7 @@ func (r *reader) partyTaxScheme(n *xmltree.Node, p *invoice.Party, regime bool) 
 			schemeDone = true
 			// FC, the scheme of a tax registration in CII, is the one
 			// Marshal writes for BT-32: it is implied as VAT is.
-			r.taxScheme(c, vat || strings.EqualFold(textOf(child(c, "ID")), "FC"))
+			r.taxScheme(c, vat || local || strings.EqualFold(textOf(child(c, "ID")), "FC"))
 		default:
 			r.unread(c)
 		}
@@ -1377,6 +1426,14 @@ func (r *reader) allowanceCharge(n *xmltree.Node, vat bool) invoice.AllowanceCha
 			if hr != nil && *hr != (invoice.CroatiaTax{}) {
 				ac.Croatia = hr
 			}
+		case c.Name == "TaxTotal" && vat && r.spfe && ac.Spain == nil:
+			if !r.chargeTaxTotal(c, &ac) {
+				r.unread(c)
+			}
+		case c.Name == "TaxCategory" && !vat && r.spfe && ac.Spain == nil:
+			if !r.lineChargeTax(c, &ac) {
+				r.unread(c)
+			}
 		default:
 			r.unread(c)
 		}
@@ -1678,6 +1735,7 @@ func (r *reader) item(n *xmltree.Node, l *invoice.Line) {
 				lc := lineCroatia(l)
 				lc.Category, lc.ExemptionReason, lc.ExemptionReasonCode = hr.Category, hr.ExemptionReason, hr.ExemptionReasonCode
 			}
+		case c.Name == "AdditionalItemProperty" && r.spfe && r.spainProperty(c, l):
 		case c.Name == "AdditionalItemProperty":
 			var a invoice.ItemAttribute
 			h := r.hold(c, &a.Extensions)
