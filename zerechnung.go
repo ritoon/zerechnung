@@ -36,6 +36,7 @@ package zerechnung
 import (
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/ritoon/zerechnung/cii"
 	"github.com/ritoon/zerechnung/internal/rules"
@@ -183,6 +184,12 @@ func Create(pdf []byte, inv *invoice.Invoice, opts *CreateOptions) ([]byte, erro
 // opts.Trust: the findings of SignatureCatalog follow those of the
 // container.
 //
+// With opts.Platform, the PDF is checked as an approved platform of the
+// French reform checks it (see validate.Options.Platform): the checks of
+// what the Factur-X specification requires of the invoice attachment and
+// its XMP description, warnings otherwise, are errors: PDF-11, PDF-17,
+// PDF-26 and PDF-27.
+//
 // opts.PDFA selects the PDF/A checks of the container. The default,
 // validate.PDFAFull, reads the content streams of the pages and the font
 // programs they use, which takes most of the time and memory of a check;
@@ -232,6 +239,13 @@ func checkTree(pdf []byte, opts *validate.Options, fonts *fontCache) (checked, e
 		return countriesOf(validate.RulesFor(rules.NewDoc(t, opts.Profile), opts))
 	})
 	findings := k.findings
+	if opts.Platform {
+		for i := range findings {
+			if slices.Contains(platformContainerRules, findings[i].Rule) {
+				findings[i].Severity = validate.Error
+			}
+		}
+	}
 	if err != nil && att == nil && len(findings) == 0 {
 		return checked{}, err
 	}

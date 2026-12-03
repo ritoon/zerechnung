@@ -25,12 +25,13 @@ var oioublDocuments = []string{
 }
 
 // TestOIOUBL checks the OIOUBL documents of internal/rules/dk, valid
-// against the UBL 2.1 schema and the OIOUBL schematron, with any rule sets:
-// no finding, the rules of EN 16931 and the national rules do not apply.
+// against the UBL 2.1 schema and the OIOUBL schematron, with any rule sets
+// or options: no finding, the rules of EN 16931 and the national rules do
+// not apply, nor the French rules of the platform mode.
 func TestOIOUBL(t *testing.T) {
 	for _, file := range oioublDocuments {
 		doc := []byte(readXML(t, file))
-		for _, opts := range []*Options{nil, {Auto: true}, {Rules: ^RuleSet(0)}, {Rules: Schema}, {Rules: EN16931}} {
+		for _, opts := range []*Options{nil, {Auto: true}, {Platform: true}, {Rules: ^RuleSet(0)}, {Rules: Schema}, {Rules: EN16931}} {
 			if r := XML(doc, opts); len(r.Findings) > 0 {
 				t.Errorf("%s (%+v):\n%s", file, opts, r)
 			}

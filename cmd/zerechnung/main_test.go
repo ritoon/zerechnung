@@ -17,6 +17,7 @@ import (
 	"github.com/ritoon/zerechnung/facturae"
 	"github.com/ritoon/zerechnung/fatturapa"
 	"github.com/ritoon/zerechnung/internal/sigtest"
+	"github.com/ritoon/zerechnung/invoice"
 )
 
 // mutated writes to a temporary file the invoice name with old replaced by
@@ -143,6 +144,44 @@ func TestValidatePDFAOption(t *testing.T) {
 	}
 	if _, err := validateCmd([]string{"-pdfa", "none", pdf}, &bytes.Buffer{}); err == nil {
 		t.Error("validate -pdfa none: no error")
+	}
+}
+
+// TestValidatePlatformOption checks that -platform applies the French rules
+// whatever the other flags, and refuses the profile BASIC, which -fr only
+// reports as a warning.
+func TestValidatePlatformOption(t *testing.T) {
+	const (
+		german = "../../testdata/EN16931_Einfach.cii.xml"
+		french = "../../internal/rules/fr/testdata/en16931.xml"
+	)
+	for _, c := range []struct {
+		flags []string
+		code  int
+		want  bool
+	}{
+		{nil, 0, false},
+		{[]string{"-auto"}, 0, false},
+		{[]string{"-platform"}, 1, true},
+		{[]string{"-platform", "-de"}, 1, true},
+	} {
+		code, got := runValidate(t, append(c.flags, german)...)
+		if code != c.code || got["BR-FR-12_BT-49"] != c.want {
+			t.Errorf("validate %v on a German invoice: exit %d, BR-FR-12_BT-49 %v; want %d, %v", c.flags, code, got["BR-FR-12_BT-49"], c.code, c.want)
+		}
+	}
+	if code, got := runValidate(t, "-platform", french); code != 0 || len(got) != 0 {
+		t.Errorf("validate -platform on the French invoice: exit %d, %v", code, got)
+	}
+	basic := mutated(t, french, "<ram:ID>urn:cen.eu:en16931:2017</ram:ID>", "<ram:ID>"+invoice.URNBasic+"</ram:ID>")
+	for flag, want := range map[string]string{"-fr": "warning", "-platform": "error"} {
+		var out bytes.Buffer
+		if _, err := validateCmd([]string{flag, basic}, &out); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out.String(), want+" [BR-FR] FR-PROFILE-02:") {
+			t.Errorf("validate %s on a BASIC invoice: FR-PROFILE-02 is not an %s\n%s", flag, want, out.String())
+		}
 	}
 }
 
