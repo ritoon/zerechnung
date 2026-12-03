@@ -17,8 +17,9 @@ import (
 // parseStd parses an XML document with encoding/xml.
 //
 // DOCTYPE declarations are ignored and no entity other than the five
-// predefined ones is expanded. Documents declared in ISO-8859-1 or
-// windows-1252 are converted to UTF-8; other non-UTF-8 encodings are refused.
+// predefined ones is expanded. Documents declared in ISO-8859-1,
+// ISO-8859-15 or windows-1252 are converted to UTF-8; other non-UTF-8
+// encodings are refused.
 func parseStd(data []byte) (*Node, error) {
 	data = bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))
 	d := xml.NewDecoder(bytes.NewReader(data))
@@ -139,12 +140,13 @@ func charsetReaderStd(label string, input io.Reader) (io.Reader, error) {
 	switch strings.ToLower(label) {
 	case "utf-8", "utf8", "us-ascii", "ascii":
 		return input, nil
-	case "iso-8859-1", "iso8859-1", "latin1", "latin-1", "l1", "windows-1252", "cp1252":
+	case "iso-8859-1", "iso8859-1", "latin1", "latin-1", "l1", "windows-1252", "cp1252",
+		"iso-8859-15", "iso8859-15", "latin9", "latin-9", "l9":
 		data, err := io.ReadAll(input)
 		if err != nil {
 			return nil, err
 		}
-		cp1252 := strings.HasSuffix(strings.ToLower(label), "1252")
+		cp1252, latin9 := latinVariant(label)
 		out := make([]byte, 0, len(data)+len(data)/8)
 		for _, b := range data {
 			r := rune(b)
@@ -152,6 +154,8 @@ func charsetReaderStd(label string, input io.Reader) (io.Reader, error) {
 				if m := win1252[b-0x80]; m != 0 {
 					r = m
 				}
+			} else if latin9 {
+				r = latin9Rune(b)
 			}
 			out = utf8.AppendRune(out, r)
 		}
