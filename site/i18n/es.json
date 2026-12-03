@@ -320,6 +320,8 @@
     "cp_hu_send": "Comunicación a la NAV por su API (manageInvoice), y el eÁFA",
     "cp_ie_intro": "Los compradores públicos aceptan facturas EN 16931 y Peppol desde 2019. Revenue prevé la factura electrónica entre empresas, con declaración en tiempo real, a partir del 1 de noviembre de 2028, empezando por las grandes empresas.",
     "cp_ie_b2g": "Peppol BIS Billing 3.0 y EN 16931 para los compradores públicos",
+    "cp_ie_lgma": "Facturas a las autoridades locales: la CIUS de la administración local irlandesa (versión 1.5 de la LGMA) más allá de Peppol BIS, con el número de pedido, las direcciones postales, los abonos de tipo 381 y los elementos que desaconseja",
+    "cp_ie_cius": "CIUS del NSSO (administración central), no publicada; códigos de centro de los ETB (BT-19) y los demás requisitos de cada servicio compartido; CIUS de la administración local para las facturas de electricidad y teléfono",
     "cp_ie_b2b": "Facturas electrónicas B2B a partir de 2028: se aplican EN 16931 y Peppol; las especificaciones irlandesas aún no se han publicado",
     "cp_ie_report": "Declaración en tiempo real a Revenue, a partir de 2028",
     "cp_ch_intro": "Desde el 1 de octubre de 2022, la factura QR de SIX sustituye a los boletos de pago: la sección de pago de la factura lleva un Swiss QR Code con la cuenta, el importe, la referencia y las partes. No es una factura EN 16931: los formatos estructurados (swissDIGIN, Factur-X/ZUGFeRD, Peppol BIS) son voluntarios, y la administración federal exige la factura electrónica por encima de 5000 CHF desde 2016.",

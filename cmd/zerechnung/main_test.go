@@ -301,6 +301,39 @@ func TestValidateSKOption(t *testing.T) {
 	}
 }
 
+// TestValidateLGMAOption checks that -lgma applies the rules of the CIUS
+// of the Irish local government, and -auto not: the invoice to an Irish
+// local authority that gives a buyer reference instead of the purchase
+// order number breaks BR-IE-2 under them only.
+func TestValidateLGMAOption(t *testing.T) {
+	const orderRef = "<cac:OrderReference>\n    <cbc:ID>PO-2026-004417</cbc:ID>\n  </cac:OrderReference>\n"
+	data, err := os.ReadFile("../../internal/rules/ie/testdata/ie.ubl.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(data, []byte(orderRef)) {
+		t.Fatal("no BT-13")
+	}
+	file := filepath.Join(t.TempDir(), "ie.xml")
+	if err := os.WriteFile(file, bytes.Replace(data, []byte(orderRef), []byte("<cbc:BuyerReference>4417</cbc:BuyerReference>\n"), 1), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		flags []string
+		want  bool
+	}{
+		{nil, false},
+		{[]string{"-peppol"}, false},
+		{[]string{"-auto"}, false},
+		{[]string{"-lgma"}, true},
+	} {
+		_, got := runValidate(t, append(c.flags, file)...)
+		if got["BR-IE-2"] != c.want {
+			t.Errorf("validate %v on an Irish invoice without BT-13: BR-IE-2 reported %v, want %v", c.flags, got["BR-IE-2"], c.want)
+		}
+	}
+}
+
 // TestValidateHROption checks that -hr applies the Croatian rules to an
 // invoice that does not declare the CIUS-HR (HR-SYNTAX-01 for a CII
 // invoice), and that they are not applied otherwise.
