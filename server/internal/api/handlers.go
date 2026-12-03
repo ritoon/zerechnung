@@ -19,8 +19,10 @@ import (
 	"github.com/ritoon/zerechnung"
 	"github.com/ritoon/zerechnung/cdar"
 	"github.com/ritoon/zerechnung/cii"
+	"github.com/ritoon/zerechnung/ebinterface"
 	"github.com/ritoon/zerechnung/facturae"
 	"github.com/ritoon/zerechnung/fatturapa"
+	"github.com/ritoon/zerechnung/finvoice"
 	"github.com/ritoon/zerechnung/internal/rules/dk"
 	"github.com/ritoon/zerechnung/internal/xmltree"
 	"github.com/ritoon/zerechnung/invoice"
@@ -816,6 +818,10 @@ func parseInvoices(data []byte) ([]*invoice.Invoice, error) {
 		return fatturapa.ParseAll(data)
 	case perr == nil && facturae.IsFacturae(root):
 		return facturae.ParseAll(data)
+	case perr == nil && ebinterface.IsEbInterface(root):
+		inv, err = ebinterface.Parse(data)
+	case perr == nil && finvoice.IsFinvoice(root):
+		inv, err = finvoice.Parse(data)
 	case perr == nil && ubl.IsUBL(root):
 		inv, err = ubl.Parse(data)
 	default:

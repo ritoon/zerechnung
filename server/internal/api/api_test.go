@@ -642,6 +642,37 @@ func TestExtract(t *testing.T) {
 	}
 }
 
+// TestExtractNational checks that /v1/extract?format=json reads the
+// national syntaxes outside EN 16931 with their own parser, national block
+// included, and without a warning on a valid document.
+func TestExtractNational(t *testing.T) {
+	e := newEnv(t, nil)
+	for _, c := range []struct {
+		file, number string
+		national     func(*invoice.Invoice) bool
+	}{
+		{"finvoice/testdata/invoice.xml", "2026-0412", func(inv *invoice.Invoice) bool { return inv.Finland != nil }},
+		{"ebinterface/testdata/invoice.xml", "2026-0118", func(inv *invoice.Invoice) bool { return inv.Austria != nil }},
+	} {
+		doc, err := os.ReadFile("../../../" + c.file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, body := e.do("POST", "/v1/extract?format=json", "application/xml", doc)
+		var inv invoice.Invoice
+		if err := json.Unmarshal(body, &inv); err != nil || resp.StatusCode != 200 || inv.Number != c.number {
+			t.Errorf("%s: number %q, want %q: status %d: %.300s", c.file, inv.Number, c.number, resp.StatusCode, body)
+			continue
+		}
+		if !c.national(&inv) {
+			t.Errorf("%s: no national block", c.file)
+		}
+		if w := resp.Header.Get("Warning"); w != "" {
+			t.Errorf("%s: warning %s", c.file, w)
+		}
+	}
+}
+
 func TestWriteXML(t *testing.T) {
 	e := newEnv(t, nil)
 	for _, format := range []string{"cii", "ubl", "fatturapa", "facturae"} {
