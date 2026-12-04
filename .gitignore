@@ -1,0 +1,19 @@
+# Binaries that `go build` writes at the root: the command
+# (./cmd/zerechnung) and the generators of the schema tables and rule
+# catalogs (./internal/.../gen).
+/zerechnung
+/zerechnung.exe
+/gen
+/gen.exe
+
+# Test binaries and benchmark outputs of the PGO profile (CONTRIBUTING.md).
+/*.test
+/off.txt
+/on.txt
+
+# Local tool output.
+/out/
+
+# Copies of the skills that other agents write for themselves; the skills
+# live in .claude/skills/.
+/.agents/
