@@ -19,6 +19,7 @@ import (
 	"github.com/ritoon/zerechnung"
 	"github.com/ritoon/zerechnung/cdar"
 	"github.com/ritoon/zerechnung/cii"
+	"github.com/ritoon/zerechnung/earve"
 	"github.com/ritoon/zerechnung/ebinterface"
 	"github.com/ritoon/zerechnung/eslog"
 	"github.com/ritoon/zerechnung/facturae"
@@ -27,6 +28,7 @@ import (
 	"github.com/ritoon/zerechnung/internal/rules/dk"
 	"github.com/ritoon/zerechnung/internal/xmltree"
 	"github.com/ritoon/zerechnung/invoice"
+	"github.com/ritoon/zerechnung/onlineszamla"
 	"github.com/ritoon/zerechnung/server/internal/metrics"
 	"github.com/ritoon/zerechnung/server/internal/pades"
 	"github.com/ritoon/zerechnung/server/internal/render"
@@ -472,8 +474,8 @@ func (s *Server) validate(w http.ResponseWriter, r *http.Request) {
 // xmlFormat names the syntax of an XML invoice, or of a CDAR status. An
 // OIOUBL document, a UBL one, is named OIOUBL: the OIOUBL schematron
 // applies to it, not the rules of EN 16931. The national syntaxes outside
-// EN 16931 (FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG)
-// come with their version.
+// EN 16931 (FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG,
+// e-arve, Online Számla) come with their version.
 func xmlFormat(data []byte) string {
 	root, err := xmltree.Parse(data)
 	switch {
@@ -493,6 +495,10 @@ func xmlFormat(data []byte) string {
 		return "TEAPPSXML " + teappsxml.Version
 	case eslog.IsESLOG(root):
 		return "e-SLOG " + eslog.SchemaVersion
+	case earve.IsEArve(root):
+		return strings.TrimSpace("e-arve " + earve.Version(root))
+	case onlineszamla.IsInvoiceData(root):
+		return "Online Számla " + onlineszamla.SchemaVersion
 	case dk.IsOIOUBL(root):
 		return "OIOUBL"
 	case ubl.IsUBL(root):
@@ -838,6 +844,10 @@ func parseInvoices(data []byte) ([]*invoice.Invoice, error) {
 		inv, err = eslog.Parse(data)
 	case perr == nil && teappsxml.IsTEAPPSXML(root):
 		return teappsxml.ParseAll(data)
+	case perr == nil && earve.IsEArve(root):
+		return earve.ParseAll(data)
+	case perr == nil && onlineszamla.IsInvoiceData(root):
+		return onlineszamla.ParseAll(data)
 	case perr == nil && ubl.IsUBL(root):
 		inv, err = ubl.Parse(data)
 	default:
