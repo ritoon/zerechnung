@@ -180,7 +180,7 @@ func TestParse30(t *testing.T) {
 		"line 0":             "1 2 C62 450.00 450.00 900.00 S25.5 LIS-100 Ohjelmistolisenssi, vuosi",
 		"line 1":             `3.5 HUR 80.00 252.00 Asennustyö "Asennus asiakkaan tiloissa 1.12.2026"`,
 		"line 1 discount":    `false 28.00 280.00 10 "Kanta-asiakasalennus"`,
-		"vat":                "[{S 25.5 1152.00 293.76   <nil> <nil> []}]",
+		"vat":                "[{S 25.5 1152.00 293.76   <nil> <nil> <nil> []}]",
 		"totals":             "1152.00 1152.00 293.76 1445.76 1445.76",
 		"means":              `58 FI2112345600000785 NDEAFIHH "SEPA-tilisiirto"`,
 		"remittance (BT-83)": "RF18539007547034",

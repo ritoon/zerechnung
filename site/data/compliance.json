@@ -13,7 +13,7 @@
     {"code": "FR", "eu": true, "b2g": "since 2017", "b2b": "since 2026", "cover": [["Factur-X", "yes"], ["UBL", "yes"], ["CII", "yes"], ["E-reporting", "partial"]]},
     {"code": "DE", "eu": true, "b2g": "since 2020", "b2b": "from 2027", "cover": [["XRechnung 3.0.2", "yes"], ["ZUGFeRD", "yes"], ["XRechnung 4.0", "no"]]},
     {"code": "GR", "eu": true, "b2g": "since 2023", "b2b": "since 2026", "cover": [["Peppol BIS 3.0", "yes"], ["myDATA", "no"]]},
-    {"code": "HU", "eu": true, "b2g": "reception 2019", "b2b": "none", "cover": [["EN 16931", "yes"], ["Online Számla", "no"]]},
+    {"code": "HU", "eu": true, "b2g": "reception 2019", "b2b": "none", "cover": [["EN 16931", "yes"], ["Online Számla", "yes"]]},
     {"code": "IE", "eu": true, "b2g": "reception 2019", "b2b": "from 2028", "cover": [["Peppol BIS 3.0", "yes"], ["EN 16931", "yes"], ["CIUS LGMA", "yes"]]},
     {"code": "IT", "eu": true, "b2g": "since 2014", "b2b": "since 2019", "cover": [["FatturaPA", "yes"], ["CIUS-IT", "yes"]]},
     {"code": "LV", "eu": true, "b2g": "since 2025", "b2b": "from 2028", "cover": [["Peppol BIS 3.0", "yes"]]},
@@ -156,6 +156,16 @@
         {"text": "cp_dk_read", "status": "partial"},
         {"text": "cp_dk_faktura", "status": "no"},
         {"text": "cp_dk_send", "status": "no"}
+      ]
+    },
+    {
+      "code": "HU",
+      "checks": [
+        {"text": "cp_hu_en16931", "status": "yes", "rules": ["EN16931"]},
+        {"text": "cp_hu_osz", "status": "yes", "rules": ["onlineszamla", "Schema"]},
+        {"text": "cp_hu_read", "status": "yes", "rules": ["onlineszamla.Parse", "onlineszamla.Marshal"]},
+        {"text": "cp_hu_nav", "status": "no"},
+        {"text": "cp_hu_send", "status": "no"}
       ]
     },
     {

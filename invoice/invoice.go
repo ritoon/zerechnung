@@ -145,6 +145,10 @@ type Invoice struct {
 	// Finland is the national block of the Finnish Finvoice format (see
 	// Finland), read and written by package finvoice only.
 	Finland *Finland
+	// Hungary is the national block of the invoice data of the Hungarian
+	// Online Számla system (see Hungary), read and written by package
+	// onlineszamla only.
+	Hungary *Hungary
 
 	// Extensions are the elements and attributes of the document that the
 	// other fields do not carry, outside the values that have Extensions of
@@ -203,6 +207,7 @@ type Party struct {
 	Italy   *ItalyParty   // FatturaPA data of the party (package fatturapa, see Italy)
 	Spain   *SpainParty   // Facturae data of the party (package facturae, see Spain)
 	Austria *AustriaParty // ebInterface data of the party (package ebinterface, see Austria)
+	Hungary *HungaryParty // Online Számla data of the party (package onlineszamla, see Hungary)
 	Estonia *EstoniaParty // e-arve data of the party (package earve, see Estonia)
 
 	// Extensions hold, for instance, the role code, the contacts after the
@@ -215,7 +220,7 @@ func (p *Party) IsZero() bool {
 	return p == nil || (len(p.IDs) == 0 && p.Name == "" && p.Description == "" &&
 		p.LegalRegistration.IsZero() && p.TradingName == "" && p.Contact == nil &&
 		p.Address.IsZero() && p.ElectronicAddress.IsZero() && p.VATID == "" && p.TaxRegistrationID == "" &&
-		p.Italy == nil && p.Spain == nil && p.Austria == nil && p.Estonia == nil && len(p.Extensions) == 0)
+		p.Italy == nil && p.Spain == nil && p.Austria == nil && p.Estonia == nil && p.Hungary == nil && len(p.Extensions) == 0)
 }
 
 // Contact is a contact point (BG-6, BG-9).
@@ -447,6 +452,9 @@ type VATBreakdown struct {
 
 	Italy *ItalyVAT // FatturaPA data of the VAT summary (package fatturapa, see Italy)
 	Spain *SpainVAT // Facturae data of the tax (package facturae, see Spain)
+	// Hungary is the Online Számla data of the VAT rate (package
+	// onlineszamla, see Hungary).
+	Hungary *HungaryVAT
 
 	Extensions []Extension // see Extension
 }
@@ -519,6 +527,7 @@ type Line struct {
 	Spain   *SpainLine   // Facturae data of the line (package facturae, see Spain)
 	Croatia *CroatiaLine // Croatian data of the line (package ubl, see Croatia)
 	Denmark *DenmarkLine // OIOUBL data of the line (package ubl, see Denmark)
+	Hungary *HungaryLine // Online Számla data of the line (package onlineszamla, see Hungary)
 
 	// Extensions are the elements and attributes of the line that the
 	// other fields do not carry, such as the brand name of the item or the

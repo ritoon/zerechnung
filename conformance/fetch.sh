@@ -276,6 +276,24 @@ fetch_file "$DEST/ticketbai/araba-esquemas-1_2_2.zip" \
 	"$ARABA/Version+1.2.2.zip/76fbe33b-aab5-26a9-d14c-37931c8ae67b" \
 	2f0a9600e809b849fed3c2aaf91673f772e3bece5087ed56a8cff1d3b309f3c9
 
+# Online Számla 3.0 of the NAV (Hungarian tax administration), repositories
+# nav-gov-hu/Online-Invoice and nav-gov-hu/Common, under the MIT licence: the
+# XML schemas of the invoice data (FX_ONLINESZAMLA_XSD), from which
+# internal/schema/onlineszamla_tables_gen.go is generated with the same sums,
+# and the examples of invoice data (FX_ONLINESZAMLA), some of them copied
+# into onlineszamla/testdata.
+ONLINESZAMLA_COMMIT=cc7a775d6dce361311e409abb9934eb755f2749c
+NAV_COMMON_COMMIT=1f37f991fd9fb606b29aac9d8e367d52616e3d69
+NAV_RAW=https://raw.githubusercontent.com/nav-gov-hu
+while read -r name path sum; do
+	fetch_file "$DEST/onlineszamla-xsd/$name" "$NAV_RAW/$path" "$sum"
+done <<EOF
+invoiceData.xsd  Online-Invoice/$ONLINESZAMLA_COMMIT/src/schemas/nav/gov/hu/OSA/invoiceData.xsd  e9053b21904c406adb8fce87cb83361f888247e6cd6409eac4aa651de7a86c1d
+invoiceBase.xsd  Online-Invoice/$ONLINESZAMLA_COMMIT/src/schemas/nav/gov/hu/OSA/invoiceBase.xsd  49362a6ede64afcfeba1c5c3726f6216e3a8cd1dbad0c071b85811759ad4acc9
+common.xsd       Common/$NAV_COMMON_COMMIT/src/schemas/nav/gov/hu/NTCA/common.xsd                9b323063773718c0bbd9ce3cb22e30e6fac409fb3b6327e39d59e7aab9759541
+EOF
+fetch_git_sparse "$DEST/online-invoice" https://github.com/nav-gov-hu/Online-Invoice.git "$ONLINESZAMLA_COMMIT" "sample/Data sample"
+
 # e-arve, the Estonian e-invoice of ITL (FX_EARVE, the directory): the schema
 # of version 1.2.EN of 28.08.2018, from which
 # internal/schema/earve_tables_gen.go is generated, and the archive of the
@@ -340,6 +358,8 @@ vars=(
 	"FX_HR_XSD=$DEST/cius-hr/ubl21-eracun.zip"
 	"FX_DK=$DEST/oioubl/OIOUBL_Schematron_2026-05-01_v1.17.2.ec0bcd89.zip"
 	"FX_TBAI=$DEST/ticketbai"
+	"FX_ONLINESZAMLA=$DEST/online-invoice/sample/Data sample"
+	"FX_ONLINESZAMLA_XSD=$DEST/onlineszamla-xsd"
 	"FX_EARVE=$DEST/earve"
 )
 export_vars "${vars[@]}"
