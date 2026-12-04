@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/ritoon/zerechnung"
+	"github.com/ritoon/zerechnung/earve"
 	"github.com/ritoon/zerechnung/facturae"
 	"github.com/ritoon/zerechnung/invoice"
 	"github.com/ritoon/zerechnung/server/internal/auth"
@@ -453,6 +454,8 @@ func TestValidateFormat(t *testing.T) {
 		{"teappsxml/testdata/invoice.xml", "TEAPPSXML 3.0"},
 		{"ebinterface/testdata/invoice.xml", "ebInterface 6.1"},
 		{"ebinterface/testdata/invoice-4p3.xml", "ebInterface 4.3"},
+		{"earve/testdata/invoice.xml", "e-arve 1.2.EN"},
+		{"onlineszamla/testdata/belfoldi-devizas-szamla.xml", "Online Számla 3.0"},
 	} {
 		doc, err := os.ReadFile("../../../" + c.file)
 		if err != nil {
@@ -463,6 +466,20 @@ func TestValidateFormat(t *testing.T) {
 		if err := json.Unmarshal(body, &r); err != nil || resp.StatusCode != 200 || r.Format != c.want {
 			t.Errorf("%s: format %q, want %q: status %d: %.300s", c.file, r.Format, c.want, resp.StatusCode, body)
 		}
+	}
+	// An e-arve file is named with the version that its header gives.
+	doc, err := os.ReadFile("../../../earve/testdata/invoice.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const v12EN = "<Version>1.2.EN</Version>"
+	if !bytes.Contains(doc, []byte(v12EN)) {
+		t.Fatal("no version 1.2.EN")
+	}
+	resp, body := e.do("POST", "/v1/validate", "application/xml", bytes.Replace(doc, []byte(v12EN), []byte("<Version>1.2</Version>"), 1))
+	var r report
+	if err := json.Unmarshal(body, &r); err != nil || resp.StatusCode != 200 || r.Format != "e-arve 1.2" {
+		t.Errorf("e-arve 1.2: format %q: status %d: %.300s", r.Format, resp.StatusCode, body)
 	}
 }
 
@@ -678,6 +695,8 @@ func TestExtractNational(t *testing.T) {
 		{"finvoice/testdata/invoice.xml", "2026-0412", func(inv *invoice.Invoice) bool { return inv.Finland != nil }},
 		{"teappsxml/testdata/credit-note.xml", "2026-0431", func(inv *invoice.Invoice) bool { return inv.Finland != nil && inv.Finland.TEAPPSXML != nil }},
 		{"ebinterface/testdata/invoice.xml", "2026-0118", func(inv *invoice.Invoice) bool { return inv.Austria != nil }},
+		{"earve/testdata/invoice.xml", "2026-0042", func(inv *invoice.Invoice) bool { return inv.Estonia != nil }},
+		{"onlineszamla/testdata/belfoldi-devizas-szamla.xml", "2021/00345", func(inv *invoice.Invoice) bool { return inv.Hungary != nil }},
 	} {
 		doc, err := os.ReadFile("../../../" + c.file)
 		if err != nil {
@@ -694,6 +713,61 @@ func TestExtractNational(t *testing.T) {
 		}
 		if w := resp.Header.Get("Warning"); w != "" {
 			t.Errorf("%s: warning %s", c.file, w)
+		}
+	}
+}
+
+// TestExtractSeveral checks that /v1/extract?format=json gives an array
+// for a national document that holds several invoices: an e-arve file of
+// two invoices, and Online Számla data that modify three invoices.
+func TestExtractSeveral(t *testing.T) {
+	e := newEnv(t, nil)
+	var invs []*invoice.Invoice
+	for _, f := range []string{"invoice.xml", "credit-note.xml"} {
+		doc, err := os.ReadFile("../../../earve/testdata/" + f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		inv, err := earve.Parse(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		invs = append(invs, inv)
+	}
+	invs[1].TestIndicator = invs[0].TestIndicator
+	file, err := earve.MarshalAll(invs, &earve.MarshalOptions{Strict: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	batch, err := os.ReadFile("../../../onlineszamla/testdata/tobb-szamla-modositasa-egy-okirattal.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name string
+		doc  []byte
+		want []string // the numbers of the invoices, then of the preceding ones
+	}{
+		{"e-arve", file, []string{"2026-0042", "2026-0051/2026-0042"}},
+		{"Online Számla", batch, []string{"SZ00004/SZ00001", "SZ00004/SZ00002", "SZ00004/SZ00003"}},
+	} {
+		resp, body := e.do("POST", "/v1/extract?format=json", "application/xml", c.doc)
+		var got []*invoice.Invoice
+		if err := json.Unmarshal(body, &got); err != nil || resp.StatusCode != 200 || len(got) != len(c.want) {
+			t.Errorf("%s: %d invoices, want %d: status %d: %.300s", c.name, len(got), len(c.want), resp.StatusCode, body)
+			continue
+		}
+		for i, inv := range got {
+			n := inv.Number
+			if len(inv.PrecedingInvoices) > 0 {
+				n += "/" + inv.PrecedingInvoices[0].ID
+			}
+			if n != c.want[i] {
+				t.Errorf("%s: invoice %d is %q, want %q", c.name, i, n, c.want[i])
+			}
+		}
+		if w := resp.Header.Get("Warning"); w != "" {
+			t.Errorf("%s: warning %s", c.name, w)
 		}
 	}
 }
