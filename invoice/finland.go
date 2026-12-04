@@ -7,7 +7,9 @@ import "reflect"
 // fields of the model do not carry: the Finvoice type of the document, the
 // transmission details of the message and the payment instruction (EPI).
 // It is the national block of the invoice. Package finvoice reads and
-// writes it; the other packages do not carry it (see NationalData).
+// writes it, and package teappsxml the part that TEAPPSXML 3.0 shares with
+// Finvoice and its own data (see FinlandTEAPPSXML); the other packages do
+// not carry it (see NationalData).
 //
 // The Finvoice data that EN 16931 carries goes to the other fields of the
 // model, as the column EN16931 of the Finvoice 3.0 data list of Finanssiala
@@ -45,6 +47,39 @@ type Finland struct {
 	// Epi holds the data of the payment instruction (EpiDetails) that
 	// finvoice.Marshal does not derive from the EN 16931 fields.
 	Epi FinlandEpi
+
+	// TEAPPSXML holds the data of a TEAPPSXML 3.0 document, the format of
+	// Tieto, that teappsxml.Marshal does not derive from the EN 16931
+	// fields. finvoice.Marshal does not carry it.
+	TEAPPSXML *FinlandTEAPPSXML
+}
+
+// FinlandTEAPPSXML holds the data of a TEAPPSXML 3.0 document (root
+// INVOICE_CENTER) that neither the EN 16931 fields of the model nor the
+// Finvoice data of the block carry, and that teappsxml.Marshal does not
+// derive. Package teappsxml also reads into the block the data that the
+// correlation table of Tieto shares with Finvoice: the subject of the
+// document (HEADER/SUBJECT, Finland.InvoiceTypeText), the operators of the
+// seller and of the buyer (PAYEE/INTERMEDIATOR and RECEIVER/INTERMEDIATOR,
+// Finland.Message) and the identifier of the payment instruction
+// (HEADER/PAYMENT_INSTRUCTION_IDENTIFIER, Finland.Epi.InstructionID).
+type FinlandTEAPPSXML struct {
+	// InvoiceType is the TEAPPSXML type of the document (HEADER/INVOICE_TYPE,
+	// two digits, such as 06 for an interest invoice) when it is not the one
+	// that teappsxml.Marshal derives from the invoice type code (BT-3): 01
+	// for a credit note, 00 otherwise.
+	InvoiceType string
+	// SenderID is the e-invoice address of the sender of the batch
+	// (CONTENT_FRAME/NET_SERVICE_ID) when it is not the electronic address
+	// of the seller (BT-34).
+	SenderID string
+	// BlockID is the identifier of the batch (CONTENT_FRAME/BLOCK_ID) when
+	// it is not the invoice number (BT-1).
+	BlockID string
+	// TimeStamp is the time of the batch (CONTENT_FRAME/TIMESTAMP, as
+	// written: yyyymmddhhmmss followed by optional fractions of a second)
+	// when it is not the issue date (BT-2) at midnight.
+	TimeStamp string
 }
 
 // FinlandMessage holds the transmission details of a Finvoice message
