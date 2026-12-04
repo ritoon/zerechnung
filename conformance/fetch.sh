@@ -294,6 +294,17 @@ common.xsd       Common/$NAV_COMMON_COMMIT/src/schemas/nav/gov/hu/NTCA/common.xs
 EOF
 fetch_git_sparse "$DEST/online-invoice" https://github.com/nav-gov-hu/Online-Invoice.git "$ONLINESZAMLA_COMMIT" "sample/Data sample"
 
+# e-arve, the Estonian e-invoice of ITL (FX_EARVE, the directory): the schema
+# of version 1.2.EN of 28.08.2018, from which
+# internal/schema/earve_tables_gen.go is generated, and the archive of the
+# examples of version 1.2, which the tests of package earve read. Not copied
+# into the repository: ITL states no licence for them.
+ITL=https://wp.itl.ee/files
+fetch_file "$DEST/earve/e-invoice_ver1.2.EN.xsd" "$ITL/IoB/uued/e-invoice_ver1.2.EN.xsd" \
+	f62932cd7ad2ebe28f7403d1ecaab13e95dcceb5c8f36993cbaeb5ccafec73c7
+fetch_file "$DEST/earve/EE_einvoice_1.2.zip" "$ITL/EE_einvoice_1.2.zip" \
+	3b28246c95368f78126160cc3ec5023ef5e8c9343b35fb051a0450fb412f49c3
+
 # Reference XML of the valid PDFs of the corpus (FX_CORPUS_XML), extracted by
 # pdfdetach: the attachment named factur-x.xml, xrechnung.xml or
 # zugferd-invoice.xml (any case), else the only XML attachment. Each file has
@@ -349,5 +360,6 @@ vars=(
 	"FX_TBAI=$DEST/ticketbai"
 	"FX_ONLINESZAMLA=$DEST/online-invoice/sample/Data sample"
 	"FX_ONLINESZAMLA_XSD=$DEST/onlineszamla-xsd"
+	"FX_EARVE=$DEST/earve"
 )
 export_vars "${vars[@]}"

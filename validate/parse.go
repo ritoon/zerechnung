@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"github.com/ritoon/zerechnung/cii"
+	"github.com/ritoon/zerechnung/earve"
 	"github.com/ritoon/zerechnung/ebinterface"
 	"github.com/ritoon/zerechnung/facturae"
 	"github.com/ritoon/zerechnung/fatturapa"
@@ -18,14 +19,14 @@ import (
 
 // ErrNotInvoice is returned by Parse for an XML document whose root element
 // is not that of an invoice of a syntax it reads.
-var ErrNotInvoice = errors.New("validate: not a CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice or Online Számla invoice")
+var ErrNotInvoice = errors.New("validate: not a CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, e-arve or Online Számla invoice")
 
 // Parse reads and validates an invoice, parsing the XML once instead of
 // twice for a Parse function followed by XML. The report is the one XML
 // returns. The invoice and the error are those of the Parse function of
 // the syntax of the document: cii.Parse for a CII invoice (ZUGFeRD 1.0
 // included), ubl.Parse, fatturapa.Parse, facturae.Parse, ebinterface.Parse,
-// finvoice.Parse or onlineszamla.Parse; as with them,
+// finvoice.Parse, earve.Parse or onlineszamla.Parse; as with them,
 // an invoice with values that cannot be read comes with an *IssuesError of
 // its package, which lists them. An XML that cannot be parsed, or whose
 // root element is none of these, gives no invoice, an error (ErrNotInvoice
@@ -98,6 +99,21 @@ func readTree(root *xmltree.Node) (*invoice.Invoice, error) {
 			return inv, &finvoice.IssuesError{Issues: issues}
 		}
 		return inv, nil
+	case earve.IsEArve(root):
+		// As earve.Parse: the first invoice of the file.
+		invs, issues := earve.ParseTree(root)
+		if len(invs) > 1 {
+			issues = append(issues, earve.Issue{Message: "the file holds " + strconv.Itoa(len(invs)) +
+				" invoices; only the first is read, ParseAll reads them all"})
+		}
+		var err error
+		if len(issues) > 0 {
+			err = &earve.IssuesError{Issues: issues}
+		}
+		if len(invs) == 0 {
+			return nil, err
+		}
+		return invs[0], err
 	case onlineszamla.IsInvoiceData(root):
 		// As onlineszamla.Parse: the first invoice of a batch modification
 		// (batchInvoice).

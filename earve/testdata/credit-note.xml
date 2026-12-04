@@ -1,0 +1,340 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<E_Invoice>
+  <Header>
+    <Test>YES</Test>
+    <Date>2026-12-02</Date>
+    <FileId>2026-0051</FileId>
+    <Version>1.2.EN</Version>
+  </Header>
+  <Invoice invoiceId="2026-0051" serviceId="KL-4471" regNumber="10000002" channelId="OPERATOR" languageId="et" presentment="YES" sellerRegnumber="10000001">
+    <InvoiceParties>
+      <SellerParty>
+        <Name>Näidis Kaubandus OÜ</Name>
+        <RegNumber>10000001</RegNumber>
+        <VATRegNumber>EE100000001</VATRegNumber>
+        <ContactData>
+          <ContactName>Mari Maasikas</ContactName>
+          <PhoneNumber>+372 5555 0001</PhoneNumber>
+          <E-mailAddress>arved@naidis.example</E-mailAddress>
+          <MailAddress>
+            <PostalAddress1>Pikk tn 1</PostalAddress1>
+            <City>Tallinn</City>
+            <PostalCode>10123</PostalCode>
+            <Country>Eesti</Country>
+            <Extension extensionId="MailAddressEN">
+              <InformationContent>Additional address information for EN invoice.</InformationContent>
+              <CustomContent>
+                <MailAddressEN>
+                  <CountryCode>EE</CountryCode>
+                </MailAddressEN>
+              </CustomContent>
+            </Extension>
+          </MailAddress>
+        </ContactData>
+        <Extension extensionId="PartyEN">
+          <InformationContent>Additional party information for EN invoice.</InformationContent>
+          <CustomContent>
+            <PartyEN>
+              <PartyElectronicAddress schemeId="0191">10000001</PartyElectronicAddress>
+            </PartyEN>
+          </CustomContent>
+        </Extension>
+      </SellerParty>
+      <BuyerParty>
+        <Name>Katse Ostja AS</Name>
+        <RegNumber>10000002</RegNumber>
+        <VATRegNumber>EE100000002</VATRegNumber>
+        <ContactData>
+          <ContactName>Jaan Tamm</ContactName>
+          <MailAddress>
+            <PostalAddress1>Lai tn 2</PostalAddress1>
+            <City>Tartu</City>
+            <PostalCode>51004</PostalCode>
+            <Country>Eesti</Country>
+            <Extension extensionId="MailAddressEN">
+              <InformationContent>Additional address information for EN invoice.</InformationContent>
+              <CustomContent>
+                <MailAddressEN>
+                  <CountryCode>EE</CountryCode>
+                </MailAddressEN>
+              </CustomContent>
+            </Extension>
+          </MailAddress>
+        </ContactData>
+        <Extension extensionId="PartyEN">
+          <InformationContent>Additional party information for EN invoice.</InformationContent>
+          <CustomContent>
+            <PartyEN>
+              <PartyElectronicAddress schemeId="0191">10000002</PartyElectronicAddress>
+            </PartyEN>
+          </CustomContent>
+        </Extension>
+      </BuyerParty>
+      <DeliveryParty>
+        <Name>Katse Ostja AS ladu</Name>
+        <ContactData>
+          <MailAddress>
+            <PostalAddress1>Ladu tee 5</PostalAddress1>
+            <City>Tartu</City>
+            <PostalCode>50106</PostalCode>
+            <Extension extensionId="MailAddressEN">
+              <InformationContent>Additional address information for EN invoice.</InformationContent>
+              <CustomContent>
+                <MailAddressEN>
+                  <CountryCode>EE</CountryCode>
+                </MailAddressEN>
+              </CustomContent>
+            </Extension>
+          </MailAddress>
+        </ContactData>
+      </DeliveryParty>
+      <FactorParty>
+        <GLN>4740000000025</GLN>
+        <Name>Faktooring AS</Name>
+        <RegNumber>10000003</RegNumber>
+      </FactorParty>
+    </InvoiceParties>
+    <InvoiceInformation>
+      <Type type="CRE">
+        <SourceInvoice>2026-0042</SourceInvoice>
+      </Type>
+      <DocumentName>Kreeditarve</DocumentName>
+      <InvoiceNumber>2026-0051</InvoiceNumber>
+      <InvoiceContentCode>OST-17</InvoiceContentCode>
+      <InvoiceContentText>Tagastatud kaup ja koolitus</InvoiceContentText>
+      <InvoiceDate>2026-12-02</InvoiceDate>
+      <Extension extensionId="InvoiceInformationEN">
+        <InformationContent>Additional EN invoice information.</InformationContent>
+        <CustomContent>
+          <InvoiceInformationEN>
+            <InvoiceTypeCode>381</InvoiceTypeCode>
+            <VATPointDate>
+              <VATPointDateCode>3</VATPointDateCode>
+            </VATPointDate>
+            <ProjectRef>PRJ-12</ProjectRef>
+            <ObjectId schemeId="AWQ">LEP-2026-7</ObjectId>
+            <TenderRef>HANGE-3</TenderRef>
+            <PrecedingInvoice>
+              <Number>2026-0042</Number>
+              <Date>2026-11-30</Date>
+            </PrecedingInvoice>
+            <AdditionalDocument>
+              <Number>AKT-51</Number>
+              <Name>Tagastusakt</Name>
+              <File>
+                <Filename>akt.csv</Filename>
+                <FileMimeCode>text/csv</FileMimeCode>
+                <BinaryObject>cmlkYTtrb2d1cwpLb250b3JpdG9vbDsxCg==</BinaryObject>
+              </File>
+            </AdditionalDocument>
+            <ProcessControl>
+              <BusinessProcessType>urn:fdc:peppol.eu:2017:poacc:billing:01:1.0</BusinessProcessType>
+              <SpecificationId>urn:cen.eu:en16931:2017</SpecificationId>
+            </ProcessControl>
+            <InvoiceNote>
+              <SubjectCode>AAI</SubjectCode>
+              <Note>Kreeditarve arvele 2026-0042.</Note>
+            </InvoiceNote>
+          </InvoiceInformationEN>
+        </CustomContent>
+      </Extension>
+      <Extension extensionId="PaymentInfoEN">
+        <InformationContent>Additional payment information for EN invoice.</InformationContent>
+        <CustomContent>
+          <PaymentInfoEN>
+            <PaymentMethodCode>58</PaymentMethodCode>
+            <PaymentAccountName>Näidis Kaubandus OÜ</PaymentAccountName>
+          </PaymentInfoEN>
+        </CustomContent>
+      </Extension>
+    </InvoiceInformation>
+    <InvoiceSumGroup>
+      <InvoiceSum>320.00</InvoiceSum>
+      <Addition addCode="DSC">
+        <AddContent>Hüvitis</AddContent>
+        <AddRate>5.00</AddRate>
+        <AddSum>6.00</AddSum>
+      </Addition>
+      <VAT vatId="TAX">
+        <SumBeforeVAT>114.00</SumBeforeVAT>
+        <VATRate>24.00</VATRate>
+        <VATSum>27.36</VATSum>
+        <Reference extensionId="VATEN">
+          <InformationContent>Additional VAT information for EN invoice.</InformationContent>
+          <CustomContent>
+            <VATEN>
+              <CategoryCode>S</CategoryCode>
+            </VATEN>
+          </CustomContent>
+        </Reference>
+      </VAT>
+      <VAT vatId="TAXEX">
+        <SumBeforeVAT>200.00</SumBeforeVAT>
+        <VATRate>0.00</VATRate>
+        <VATSum>0.00</VATSum>
+        <Reference extensionId="VATEN">
+          <InformationContent>Additional VAT information for EN invoice.</InformationContent>
+          <CustomContent>
+            <VATEN>
+              <CategoryCode>E</CategoryCode>
+              <ExemptionReasonCode>VATEX-EU-132-1I</ExemptionReasonCode>
+              <ExemptionReasonText>Maksuvaba koolitusteenus</ExemptionReasonText>
+            </VATEN>
+          </CustomContent>
+        </Reference>
+      </VAT>
+      <TotalVATSum>27.36</TotalVATSum>
+      <TotalSum>341.36</TotalSum>
+      <TotalToPay>341.36</TotalToPay>
+      <Currency>EUR</Currency>
+      <Accounting>
+        <JournalEntry>
+          <GeneralLedger>4106</GeneralLedger>
+        </JournalEntry>
+      </Accounting>
+      <Extension extensionId="AdditionEN">
+        <InformationContent>Allowance and charge information for EN invoice.</InformationContent>
+        <CustomContent>
+          <AdditionEN addCode="DSC">
+            <AddContent>Hüvitis</AddContent>
+            <AddContentCode>95</AddContentCode>
+            <AddBaseSum>120.00</AddBaseSum>
+            <AddRate>5.00</AddRate>
+            <AddSum>6.00</AddSum>
+            <VAT vatId="TAX">
+              <VATRate>24.00</VATRate>
+              <VATSum>1.44</VATSum>
+              <Reference extensionId="VATEN">
+                <InformationContent>Additional VAT information for EN invoice.</InformationContent>
+                <CustomContent>
+                  <VATEN>
+                    <CategoryCode>S</CategoryCode>
+                  </VATEN>
+                </CustomContent>
+              </Reference>
+            </VAT>
+          </AdditionEN>
+        </CustomContent>
+      </Extension>
+      <Extension extensionId="InvoiceSumGroupEN">
+        <InformationContent>Additional document level information for EN invoice.</InformationContent>
+        <CustomContent>
+          <InvoiceSumGroupEN>
+            <AllowanceSum>6.00</AllowanceSum>
+            <InvoiceTotalSumWithoutVAT>314.00</InvoiceTotalSumWithoutVAT>
+          </InvoiceSumGroupEN>
+        </CustomContent>
+      </Extension>
+    </InvoiceSumGroup>
+    <InvoiceItem>
+      <InvoiceItemGroup>
+        <ItemEntry>
+          <RowNo>1</RowNo>
+          <SellerProductId>K-100</SellerProductId>
+          <TaricCode>94013000</TaricCode>
+          <Accounting>
+            <JournalEntry>
+              <GeneralLedger>4106-1</GeneralLedger>
+            </JournalEntry>
+          </Accounting>
+          <Description>Kontoritool</Description>
+          <EAN>4740000000018</EAN>
+          <ItemReserve extensionId="ItemEntryEN">
+            <InformationContent>Additional item entry information for EN invoice.</InformationContent>
+            <CustomContent>
+              <ItemEntryEN>
+                <InfoText>Tagastatud kaup</InfoText>
+                <ObjectId schemeId="AUJ">SN-88812</ObjectId>
+                <ItemClassification schemeId="STI" schemeVersionId="20.0601">56101501</ItemClassification>
+                <ItemCountryOfOrigin>EE</ItemCountryOfOrigin>
+                <ItemPriceInfo>
+                  <ItemDiscountSum>5.00</ItemDiscountSum>
+                  <ItemGrossPrice>125.00</ItemGrossPrice>
+                </ItemPriceInfo>
+                <PurchaseOrderLineRef>3</PurchaseOrderLineRef>
+              </ItemEntryEN>
+            </CustomContent>
+          </ItemReserve>
+          <ItemReserve extensionId="AttributeEN">
+            <InformationName>Värv</InformationName>
+            <InformationContent>must</InformationContent>
+          </ItemReserve>
+          <ItemDetailInfo>
+            <ItemUnit>H87</ItemUnit>
+            <ItemAmount>1</ItemAmount>
+            <ItemPrice>120.00</ItemPrice>
+          </ItemDetailInfo>
+          <ItemSum>120.00</ItemSum>
+          <VAT vatId="TAX">
+            <SumBeforeVAT>120.00</SumBeforeVAT>
+            <VATRate>24.00</VATRate>
+            <VATSum>28.80</VATSum>
+            <Reference extensionId="VATEN">
+              <InformationContent>Additional VAT information for EN invoice.</InformationContent>
+              <CustomContent>
+                <VATEN>
+                  <CategoryCode>S</CategoryCode>
+                </VATEN>
+              </CustomContent>
+            </Reference>
+          </VAT>
+          <ItemTotal>148.80</ItemTotal>
+        </ItemEntry>
+        <ItemEntry>
+          <RowNo>2</RowNo>
+          <Description>Koolitus</Description>
+          <ItemReserve extensionId="ItemEntryEN">
+            <InformationContent>Additional item entry information for EN invoice.</InformationContent>
+            <CustomContent>
+              <ItemEntryEN>
+                <ItemDetailedDescription>Tööohutuse koolitus, 1 päev</ItemDetailedDescription>
+                <Period>
+                  <StartDate>2026-11-20</StartDate>
+                  <EndDate>2026-11-20</EndDate>
+                </Period>
+                <ItemPriceInfo></ItemPriceInfo>
+              </ItemEntryEN>
+            </CustomContent>
+          </ItemReserve>
+          <ItemDetailInfo>
+            <ItemUnit>DAY</ItemUnit>
+            <ItemAmount>1</ItemAmount>
+            <ItemPrice>200.00</ItemPrice>
+          </ItemDetailInfo>
+          <ItemSum>200.00</ItemSum>
+          <VAT vatId="TAXEX">
+            <SumBeforeVAT>200.00</SumBeforeVAT>
+            <VATRate>0.00</VATRate>
+            <VATSum>0.00</VATSum>
+            <Reference extensionId="VATEN">
+              <InformationContent>Additional VAT information for EN invoice.</InformationContent>
+              <CustomContent>
+                <VATEN>
+                  <CategoryCode>E</CategoryCode>
+                </VATEN>
+              </CustomContent>
+            </Reference>
+          </VAT>
+          <ItemTotal>200.00</ItemTotal>
+        </ItemEntry>
+      </InvoiceItemGroup>
+    </InvoiceItem>
+    <PaymentInfo>
+      <Currency>EUR</Currency>
+      <PaymentDescription>Kreeditarve 2026-0051</PaymentDescription>
+      <Payable>NO</Payable>
+      <PaymentTotalSum>341.36</PaymentTotalSum>
+      <PayerName>Katse Ostja AS</PayerName>
+      <PaymentId>2026-0051</PaymentId>
+      <PayToAccount>EE289900000000001234</PayToAccount>
+      <PayToName>Faktooring AS</PayToName>
+      <PayToBIC>NAIDEE2X</PayToBIC>
+      <DirectDebitPayeeContractNumber>EE00ZZZ10000001</DirectDebitPayeeContractNumber>
+      <DirectDebitPayerNumber>88001</DirectDebitPayerNumber>
+    </PaymentInfo>
+  </Invoice>
+  <Footer>
+    <TotalNumberInvoices>1</TotalNumberInvoices>
+    <TotalAmount>341.36</TotalAmount>
+  </Footer>
+</E_Invoice>
