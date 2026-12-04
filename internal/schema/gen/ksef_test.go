@@ -184,7 +184,9 @@ func TestGenerateKSeF(t *testing.T) {
 		// and an element repeated up to 1000 times.
 		`minIncl: "2025-09-01T00:00:00Z", maxIncl: "2050-01-01T23:59:59Z"}`,
 		`{enum: []string{"1", "2"}, minLen: -1, maxLen: -1, collapse: false, minIncl: "-128", maxIncl: "127"}`,
-		`{patterns: []string{"(?:\\d{9})|(?:\\d{14})"}`,
+		`{patterns: []string{"\\d{9}"}, `,
+		`{patterns: []string{"\\d{14}"}, `,
+		`union: []uint16{`,
 		`{"WZ", 1, `,
 		`, 0, 1000}, `,
 		// The groups of the root type: the root model lists its groups only
@@ -220,13 +222,6 @@ func TestUnsupportedKSeF(t *testing.T) {
 		elemA = `<xsd:element name="A" type="xsd:string"/>`
 		elemB = `<xsd:element name="B" type="xsd:string"/>`
 	)
-	member := func(base, facets string) string {
-		return `<xsd:simpleType><xsd:restriction base="xsd:` + base + `">` + facets + `</xsd:restriction></xsd:simpleType>`
-	}
-	union := func(attrs, members string) string {
-		return `<xsd:simpleType name="TBad"><xsd:union` + attrs + `>` + members + `</xsd:union></xsd:simpleType>`
-	}
-	const useBad = `<xsd:element name="Bad" type="etd:TBad" minOccurs="0"/>`
 	for _, tc := range []struct{ name, root, types, err string }{
 		{"repeated nested sequence", `<xsd:sequence minOccurs="0" maxOccurs="2">` + elemA + `</xsd:sequence>`, "", "repeated xs:sequence"},
 		{"repeated nested choice", `<xsd:choice maxOccurs="unbounded">` + elemA + elemB + `</xsd:choice>`, "", "repeated xs:choice"},
@@ -234,10 +229,6 @@ func TestUnsupportedKSeF(t *testing.T) {
 		{"name used twice", `<xsd:choice minOccurs="0"><xsd:element name="P_16" type="xsd:string"/>` + elemB + `</xsd:choice>`, "", "P_16 used twice"},
 		{"empty nested group", `<xsd:sequence minOccurs="0"/>`, "", "empty xs:sequence"},
 		{"wildcard in a nested group", `<xsd:sequence minOccurs="0"><xsd:any/></xsd:sequence>`, "", "xs:any in a content model whose groups nest"},
-		{"union member with other facets", useBad, union("", member("token", `<xsd:pattern value="\d"/><xsd:maxLength value="3"/>`)+member("token", `<xsd:pattern value="a"/>`)), "other facets than a single pattern"},
-		{"union members of different kinds", useBad, union("", member("token", `<xsd:pattern value="\d"/>`)+member("decimal", `<xsd:pattern value="1"/>`)), "different kinds"},
-		{"union of named members", useBad, union(` memberTypes="xsd:string xsd:token"`, ""), "only anonymous member types"},
-		{"union of one member", useBad, union("", member("token", `<xsd:pattern value="\d"/>`)), "fewer than two"},
 		{"bad dateTime bound", `<xsd:element name="D"><xsd:simpleType><xsd:restriction base="xsd:dateTime"><xsd:minInclusive value="2025-09-01"/></xsd:restriction></xsd:simpleType></xsd:element>`, "", "not a kDateTime value"},
 		{"extension of a type whose groups nest", `<xsd:element name="E"><xsd:complexType><xsd:complexContent><xsd:extension base="tns:TPodmiot2"><xsd:sequence>` + elemA + `</xsd:sequence></xsd:extension></xsd:complexContent></xsd:complexType></xsd:element>`, "", "whose content is not a sequence of elements"},
 	} {

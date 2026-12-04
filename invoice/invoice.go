@@ -142,13 +142,17 @@ type Invoice struct {
 	// Estonia is the national block of the Estonian e-invoice (e-arve, see
 	// Estonia), read and written by package earve only.
 	Estonia *Estonia
-	// Finland is the national block of the Finnish Finvoice format (see
-	// Finland), read and written by package finvoice only.
+	// Finland is the national block of the Finnish Finvoice and TEAPPSXML
+	// formats (see Finland), read and written by packages finvoice and
+	// teappsxml only.
 	Finland *Finland
 	// Hungary is the national block of the invoice data of the Hungarian
 	// Online Számla system (see Hungary), read and written by package
 	// onlineszamla only.
 	Hungary *Hungary
+	// Slovenia is the national block of the Slovenian e-SLOG 2.0 format
+	// (see Slovenia), read and written by package eslog only.
+	Slovenia *Slovenia
 	// Poland is the national block of the Polish structured invoice FA(3)
 	// of the KSeF (see Poland), read and written by package ksef only.
 	Poland *Poland
@@ -537,6 +541,10 @@ type Line struct {
 	Denmark *DenmarkLine // OIOUBL data of the line (package ubl, see Denmark)
 	Hungary *HungaryLine // Online Számla data of the line (package onlineszamla, see Hungary)
 	Poland  *PolandLine  // FA(3) data of the line (package ksef, see Poland)
+
+	// Slovenia is the e-SLOG national extension of the line (package
+	// eslog, see Slovenia).
+	Slovenia *SloveniaLine
 
 	// Extensions are the elements and attributes of the line that the
 	// other fields do not carry, such as the brand name of the item or the

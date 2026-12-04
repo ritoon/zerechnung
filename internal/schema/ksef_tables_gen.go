@@ -26,108 +26,108 @@ var ksefTypes = [...]ctype{
 	{name: "etd:TKodKraju", content: contentSimple, simple: kString, facets: 2},                                                                   // 1
 	{name: "etd:TNrKRS", content: contentSimple, simple: kString, facets: 3},                                                                      // 2
 	{name: "etd:TNrNIP", content: contentSimple, simple: kString, facets: 4},                                                                      // 3
-	{name: "etd:TNrREGON", content: contentSimple, simple: kString, facets: 5},                                                                    // 4
-	{name: "etd:TTekstowy", content: contentSimple, simple: kString, facets: 6},                                                                   // 5
-	{name: "etd:TWybor1", content: contentSimple, simple: kInteger, facets: 7, simpleName: "etd:TWybor1"},                                         // 6
-	{name: "etd:TWybor1_2", content: contentSimple, simple: kInteger, facets: 8, simpleName: "etd:TWybor1_2"},                                     // 7
-	{name: "fa3:SWIFT_Type", content: contentSimple, simple: kString, facets: 9},                                                                  // 8
+	{name: "etd:TNrREGON", content: contentSimple, simple: kString, facets: 7},                                                                    // 4
+	{name: "etd:TTekstowy", content: contentSimple, simple: kString, facets: 8},                                                                   // 5
+	{name: "etd:TWybor1", content: contentSimple, simple: kInteger, facets: 9, simpleName: "etd:TWybor1"},                                         // 6
+	{name: "etd:TWybor1_2", content: contentSimple, simple: kInteger, facets: 10, simpleName: "etd:TWybor1_2"},                                    // 7
+	{name: "fa3:SWIFT_Type", content: contentSimple, simple: kString, facets: 11},                                                                 // 8
 	{name: "fa3:TAdres", content: contentElements, first: 0, n: 4},                                                                                // 9
-	{name: "fa3:TData", content: contentSimple, simple: kDate, facets: 10, simpleName: "fa3:TData"},                                               // 10
-	{name: "fa3:TDataCzas", content: contentSimple, simple: kDateTime, facets: 11, simpleName: "fa3:TDataCzas"},                                   // 11
-	{name: "fa3:TDataT", content: contentSimple, simple: kDate, facets: 12, simpleName: "fa3:TDataT"},                                             // 12
-	{name: "fa3:TDataU", content: contentSimple, simple: kDate, facets: 13, simpleName: "fa3:TDataU"},                                             // 13
-	{name: "fa3:TFormaPlatnosci", content: contentSimple, simple: kInteger, facets: 14, simpleName: "fa3:TFormaPlatnosci"},                        // 14
-	{name: "fa3:TGLN", content: contentSimple, simple: kString, facets: 15},                                                                       // 15
-	{name: "fa3:TGTU", content: contentSimple, simple: kString, facets: 16},                                                                       // 16
-	{name: "fa3:TIlosci", content: contentSimple, simple: kDecimal, facets: 17, simpleName: "fa3:TIlosci"},                                        // 17
+	{name: "fa3:TData", content: contentSimple, simple: kDate, facets: 12, simpleName: "fa3:TData"},                                               // 10
+	{name: "fa3:TDataCzas", content: contentSimple, simple: kDateTime, facets: 13, simpleName: "fa3:TDataCzas"},                                   // 11
+	{name: "fa3:TDataT", content: contentSimple, simple: kDate, facets: 14, simpleName: "fa3:TDataT"},                                             // 12
+	{name: "fa3:TDataU", content: contentSimple, simple: kDate, facets: 15, simpleName: "fa3:TDataU"},                                             // 13
+	{name: "fa3:TFormaPlatnosci", content: contentSimple, simple: kInteger, facets: 16, simpleName: "fa3:TFormaPlatnosci"},                        // 14
+	{name: "fa3:TGLN", content: contentSimple, simple: kString, facets: 17},                                                                       // 15
+	{name: "fa3:TGTU", content: contentSimple, simple: kString, facets: 18},                                                                       // 16
+	{name: "fa3:TIlosci", content: contentSimple, simple: kDecimal, facets: 19, simpleName: "fa3:TIlosci"},                                        // 17
 	{name: "fa3:TKluczWartosc", content: contentElements, first: 4, n: 3},                                                                         // 18
-	{name: "fa3:TKodWaluty", content: contentSimple, simple: kString, facets: 18},                                                                 // 19
-	{name: "fa3:TKodyKrajowUE", content: contentSimple, simple: kString, facets: 19},                                                              // 20
-	{name: "fa3:TKodyKrajowUE", content: contentSimple, simple: kString, facets: 20, def: "PL"},                                                   // 21
-	{name: "fa3:TKwotowy", content: contentSimple, simple: kDecimal, facets: 21, simpleName: "fa3:TKwotowy"},                                      // 22
-	{name: "fa3:TKwotowy2", content: contentSimple, simple: kDecimal, facets: 22, simpleName: "fa3:TKwotowy2"},                                    // 23
-	{name: "fa3:TLadunek", content: contentSimple, simple: kInteger, facets: 23, simpleName: "fa3:TLadunek"},                                      // 24
-	{name: "fa3:TNIPIdWew", content: contentSimple, simple: kString, facets: 24},                                                                  // 25
+	{name: "fa3:TKodWaluty", content: contentSimple, simple: kString, facets: 20},                                                                 // 19
+	{name: "fa3:TKodyKrajowUE", content: contentSimple, simple: kString, facets: 21},                                                              // 20
+	{name: "fa3:TKodyKrajowUE", content: contentSimple, simple: kString, facets: 22, def: "PL"},                                                   // 21
+	{name: "fa3:TKwotowy", content: contentSimple, simple: kDecimal, facets: 23, simpleName: "fa3:TKwotowy"},                                      // 22
+	{name: "fa3:TKwotowy2", content: contentSimple, simple: kDecimal, facets: 24, simpleName: "fa3:TKwotowy2"},                                    // 23
+	{name: "fa3:TLadunek", content: contentSimple, simple: kInteger, facets: 25, simpleName: "fa3:TLadunek"},                                      // 24
+	{name: "fa3:TNIPIdWew", content: contentSimple, simple: kString, facets: 26},                                                                  // 25
 	{name: "fa3:TNaglowek", content: contentElements, first: 7, n: 4},                                                                             // 26
-	{name: "fa3:TNaturalny", content: contentSimple, simple: kInteger, facets: 25, simpleName: "fa3:TNaturalny"},                                  // 27
-	{name: "fa3:TNrRB", content: contentSimple, simple: kString, facets: 26},                                                                      // 28
-	{name: "fa3:TNrVatUE", content: contentSimple, simple: kString, facets: 27},                                                                   // 29
-	{name: "fa3:TNumerKSeF", content: contentSimple, simple: kString, facets: 28},                                                                 // 30
-	{name: "fa3:TNumerTelefonu", content: contentSimple, simple: kString, facets: 29},                                                             // 31
-	{name: "fa3:TOznaczenieProcedury", content: contentSimple, simple: kString, facets: 30},                                                       // 32
-	{name: "fa3:TOznaczenieProceduryZ", content: contentSimple, simple: kString, facets: 31},                                                      // 33
+	{name: "fa3:TNaturalny", content: contentSimple, simple: kInteger, facets: 27, simpleName: "fa3:TNaturalny"},                                  // 27
+	{name: "fa3:TNrRB", content: contentSimple, simple: kString, facets: 28},                                                                      // 28
+	{name: "fa3:TNrVatUE", content: contentSimple, simple: kString, facets: 29},                                                                   // 29
+	{name: "fa3:TNumerKSeF", content: contentSimple, simple: kString, facets: 30},                                                                 // 30
+	{name: "fa3:TNumerTelefonu", content: contentSimple, simple: kString, facets: 31},                                                             // 31
+	{name: "fa3:TOznaczenieProcedury", content: contentSimple, simple: kString, facets: 32},                                                       // 32
+	{name: "fa3:TOznaczenieProceduryZ", content: contentSimple, simple: kString, facets: 33},                                                      // 33
 	{name: "fa3:TPodmiot1", content: contentElements, first: 11, n: 2},                                                                            // 34
 	{name: "fa3:TPodmiot2", content: contentElements, first: 13, n: 7, model: 1},                                                                  // 35
 	{name: "fa3:TPodmiot3", content: contentElements, first: 20, n: 8, model: 6},                                                                  // 36
-	{name: "fa3:TProcentowy", content: contentSimple, simple: kDecimal, facets: 32, simpleName: "fa3:TProcentowy"},                                // 37
+	{name: "fa3:TProcentowy", content: contentSimple, simple: kDecimal, facets: 34, simpleName: "fa3:TProcentowy"},                                // 37
 	{name: "fa3:TRachunekBankowy", content: contentElements, first: 28, n: 5, model: 11},                                                          // 38
-	{name: "fa3:TRachunekWlasnyBanku", content: contentSimple, simple: kInteger, facets: 33, simpleName: "fa3:TRachunekWlasnyBanku"},              // 39
-	{name: "fa3:TRodzajFaktury", content: contentSimple, simple: kString, facets: 34},                                                             // 40
-	{name: "fa3:TRodzajTransportu", content: contentSimple, simple: kInteger, facets: 35, simpleName: "fa3:TRodzajTransportu"},                    // 41
-	{name: "fa3:TRolaPodmiotu3", content: contentSimple, simple: kInteger, facets: 36, simpleName: "fa3:TRolaPodmiotu3"},                          // 42
-	{name: "fa3:TRolaPodmiotuUpowaznionego", content: contentSimple, simple: kInteger, facets: 33, simpleName: "fa3:TRolaPodmiotuUpowaznionego"},  // 43
-	{name: "fa3:TStatusInfoPodatnika", content: contentSimple, simple: kInteger, facets: 37, simpleName: "fa3:TStatusInfoPodatnika"},              // 44
-	{name: "fa3:TStawkaPodatku", content: contentSimple, simple: kString, facets: 38},                                                             // 45
-	{name: "fa3:TTypKorekty", content: contentSimple, simple: kInteger, facets: 33, simpleName: "fa3:TTypKorekty"},                                // 46
-	{name: "fa3:TZnakowy", content: contentSimple, simple: kString, facets: 39},                                                                   // 47
-	{name: "fa3:TZnakowy2", content: contentSimple, simple: kString, facets: 40},                                                                  // 48
-	{name: "fa3:TZnakowy20", content: contentSimple, simple: kString, facets: 41},                                                                 // 49
-	{name: "fa3:TZnakowy50", content: contentSimple, simple: kString, facets: 42},                                                                 // 50
-	{name: "fa3:TZnakowy512", content: contentSimple, simple: kString, facets: 43},                                                                // 51
-	{name: "farr:SWIFT_Type", content: contentSimple, simple: kString, facets: 9},                                                                 // 52
+	{name: "fa3:TRachunekWlasnyBanku", content: contentSimple, simple: kInteger, facets: 35, simpleName: "fa3:TRachunekWlasnyBanku"},              // 39
+	{name: "fa3:TRodzajFaktury", content: contentSimple, simple: kString, facets: 36},                                                             // 40
+	{name: "fa3:TRodzajTransportu", content: contentSimple, simple: kInteger, facets: 37, simpleName: "fa3:TRodzajTransportu"},                    // 41
+	{name: "fa3:TRolaPodmiotu3", content: contentSimple, simple: kInteger, facets: 38, simpleName: "fa3:TRolaPodmiotu3"},                          // 42
+	{name: "fa3:TRolaPodmiotuUpowaznionego", content: contentSimple, simple: kInteger, facets: 35, simpleName: "fa3:TRolaPodmiotuUpowaznionego"},  // 43
+	{name: "fa3:TStatusInfoPodatnika", content: contentSimple, simple: kInteger, facets: 39, simpleName: "fa3:TStatusInfoPodatnika"},              // 44
+	{name: "fa3:TStawkaPodatku", content: contentSimple, simple: kString, facets: 40},                                                             // 45
+	{name: "fa3:TTypKorekty", content: contentSimple, simple: kInteger, facets: 35, simpleName: "fa3:TTypKorekty"},                                // 46
+	{name: "fa3:TZnakowy", content: contentSimple, simple: kString, facets: 41},                                                                   // 47
+	{name: "fa3:TZnakowy2", content: contentSimple, simple: kString, facets: 42},                                                                  // 48
+	{name: "fa3:TZnakowy20", content: contentSimple, simple: kString, facets: 43},                                                                 // 49
+	{name: "fa3:TZnakowy50", content: contentSimple, simple: kString, facets: 44},                                                                 // 50
+	{name: "fa3:TZnakowy512", content: contentSimple, simple: kString, facets: 45},                                                                // 51
+	{name: "farr:SWIFT_Type", content: contentSimple, simple: kString, facets: 11},                                                                // 52
 	{name: "farr:TAdres", content: contentElements, first: 33, n: 4},                                                                              // 53
-	{name: "farr:TData", content: contentSimple, simple: kDate, facets: 10, simpleName: "farr:TData"},                                             // 54
-	{name: "farr:TDataT", content: contentSimple, simple: kDate, facets: 12, simpleName: "farr:TDataT"},                                           // 55
-	{name: "farr:TFormaPlatnosci", content: contentSimple, simple: kInteger, facets: 44, simpleName: "farr:TFormaPlatnosci"},                      // 56
-	{name: "farr:TGLN", content: contentSimple, simple: kString, facets: 15},                                                                      // 57
-	{name: "farr:TIlosci", content: contentSimple, simple: kDecimal, facets: 17, simpleName: "farr:TIlosci"},                                      // 58
+	{name: "farr:TData", content: contentSimple, simple: kDate, facets: 12, simpleName: "farr:TData"},                                             // 54
+	{name: "farr:TDataT", content: contentSimple, simple: kDate, facets: 14, simpleName: "farr:TDataT"},                                           // 55
+	{name: "farr:TFormaPlatnosci", content: contentSimple, simple: kInteger, facets: 46, simpleName: "farr:TFormaPlatnosci"},                      // 56
+	{name: "farr:TGLN", content: contentSimple, simple: kString, facets: 17},                                                                      // 57
+	{name: "farr:TIlosci", content: contentSimple, simple: kDecimal, facets: 19, simpleName: "farr:TIlosci"},                                      // 58
 	{name: "farr:TKluczWartosc", content: contentElements, first: 37, n: 3},                                                                       // 59
-	{name: "farr:TKodWaluty", content: contentSimple, simple: kString, facets: 18},                                                                // 60
-	{name: "farr:TKwotowy", content: contentSimple, simple: kDecimal, facets: 21, simpleName: "farr:TKwotowy"},                                    // 61
-	{name: "farr:TKwotowy2", content: contentSimple, simple: kDecimal, facets: 22, simpleName: "farr:TKwotowy2"},                                  // 62
-	{name: "farr:TNIPIdWew", content: contentSimple, simple: kString, facets: 24},                                                                 // 63
+	{name: "farr:TKodWaluty", content: contentSimple, simple: kString, facets: 20},                                                                // 60
+	{name: "farr:TKwotowy", content: contentSimple, simple: kDecimal, facets: 23, simpleName: "farr:TKwotowy"},                                    // 61
+	{name: "farr:TKwotowy2", content: contentSimple, simple: kDecimal, facets: 24, simpleName: "farr:TKwotowy2"},                                  // 62
+	{name: "farr:TNIPIdWew", content: contentSimple, simple: kString, facets: 26},                                                                 // 63
 	{name: "farr:TNaglowek", content: contentElements, first: 40, n: 4},                                                                           // 64
-	{name: "farr:TNaturalny", content: contentSimple, simple: kInteger, facets: 25, simpleName: "farr:TNaturalny"},                                // 65
-	{name: "farr:TNrRB", content: contentSimple, simple: kString, facets: 26},                                                                     // 66
-	{name: "farr:TNumerKSeF", content: contentSimple, simple: kString, facets: 28},                                                                // 67
-	{name: "farr:TNumerTelefonu", content: contentSimple, simple: kString, facets: 29},                                                            // 68
+	{name: "farr:TNaturalny", content: contentSimple, simple: kInteger, facets: 27, simpleName: "farr:TNaturalny"},                                // 65
+	{name: "farr:TNrRB", content: contentSimple, simple: kString, facets: 28},                                                                     // 66
+	{name: "farr:TNumerKSeF", content: contentSimple, simple: kString, facets: 30},                                                                // 67
+	{name: "farr:TNumerTelefonu", content: contentSimple, simple: kString, facets: 31},                                                            // 68
 	{name: "farr:TPodmiot1", content: contentElements, first: 44, n: 2},                                                                           // 69
 	{name: "farr:TPodmiot3", content: contentElements, first: 46, n: 4, model: 13},                                                                // 70
 	{name: "farr:TRachunekBankowy", content: contentElements, first: 50, n: 4, model: 15},                                                         // 71
-	{name: "farr:TRodzajFaktury", content: contentSimple, simple: kString, facets: 45},                                                            // 72
-	{name: "farr:TRolaPodmiotu3", content: contentSimple, simple: kInteger, facets: 46, simpleName: "farr:TRolaPodmiotu3"},                        // 73
-	{name: "farr:TStatusInfoPodatnika", content: contentSimple, simple: kInteger, facets: 37, simpleName: "farr:TStatusInfoPodatnika"},            // 74
-	{name: "farr:TStawkaPodatku", content: contentSimple, simple: kDecimal, facets: 47, simpleName: "farr:TStawkaPodatku"},                        // 75
-	{name: "farr:TTypKorekty", content: contentSimple, simple: kInteger, facets: 37, simpleName: "farr:TTypKorekty"},                              // 76
-	{name: "farr:TZnakowy", content: contentSimple, simple: kString, facets: 39},                                                                  // 77
-	{name: "farr:TZnakowy20", content: contentSimple, simple: kString, facets: 41},                                                                // 78
-	{name: "farr:TZnakowy50", content: contentSimple, simple: kString, facets: 42},                                                                // 79
-	{name: "farr:TZnakowy512", content: contentSimple, simple: kString, facets: 43},                                                               // 80
+	{name: "farr:TRodzajFaktury", content: contentSimple, simple: kString, facets: 47},                                                            // 72
+	{name: "farr:TRolaPodmiotu3", content: contentSimple, simple: kInteger, facets: 48, simpleName: "farr:TRolaPodmiotu3"},                        // 73
+	{name: "farr:TStatusInfoPodatnika", content: contentSimple, simple: kInteger, facets: 39, simpleName: "farr:TStatusInfoPodatnika"},            // 74
+	{name: "farr:TStawkaPodatku", content: contentSimple, simple: kDecimal, facets: 49, simpleName: "farr:TStawkaPodatku"},                        // 75
+	{name: "farr:TTypKorekty", content: contentSimple, simple: kInteger, facets: 39, simpleName: "farr:TTypKorekty"},                              // 76
+	{name: "farr:TZnakowy", content: contentSimple, simple: kString, facets: 41},                                                                  // 77
+	{name: "farr:TZnakowy20", content: contentSimple, simple: kString, facets: 43},                                                                // 78
+	{name: "farr:TZnakowy50", content: contentSimple, simple: kString, facets: 44},                                                                // 79
+	{name: "farr:TZnakowy512", content: contentSimple, simple: kString, facets: 45},                                                               // 80
 	{name: "type of fa3:Adnotacje", content: contentElements, first: 54, n: 8},                                                                    // 81
-	{name: "type of fa3:BDO", content: contentSimple, simple: kString, facets: 48},                                                                // 82
+	{name: "type of fa3:BDO", content: contentSimple, simple: kString, facets: 50},                                                                // 82
 	{name: "type of fa3:BlokDanych", content: contentElements, first: 62, n: 4, model: 17},                                                        // 83
 	{name: "type of fa3:DaneFaKorygowanej", content: contentElements, first: 66, n: 5, model: 19},                                                 // 84
 	{name: "type of fa3:DaneKontaktowe", content: contentElements, first: 71, n: 2, model: 22},                                                    // 85
 	{name: "type of fa3:DaneKontaktowe", content: contentElements, first: 73, n: 2},                                                               // 86
 	{name: "type of fa3:DaneKontaktowe", content: contentElements, first: 75, n: 2},                                                               // 87
-	{name: "type of fa3:DataWytworzeniaFa", content: contentSimple, simple: kDateTime, facets: 49, simpleName: "type of fa3:DataWytworzeniaFa"},   // 88
+	{name: "type of fa3:DataWytworzeniaFa", content: contentSimple, simple: kDateTime, facets: 51, simpleName: "type of fa3:DataWytworzeniaFa"},   // 88
 	{name: "type of fa3:Fa", content: contentElements, first: 77, n: 53, model: 23},                                                               // 89
 	{name: "type of fa3:FaWiersz", content: contentElements, first: 130, n: 25},                                                                   // 90
 	{name: "type of fa3:Faktura", content: contentElements, first: 155, n: 8},                                                                     // 91
 	{name: "type of fa3:FakturaZaliczkowa", content: contentElements, first: 163, n: 3, model: 32},                                                // 92
-	{name: "type of fa3:GV", content: contentSimple, simple: kInteger, facets: 50, simpleName: "type of fa3:GV"},                                  // 93
-	{name: "type of fa3:IDNabywcy", content: contentSimple, simple: kString, facets: 51},                                                          // 94
-	{name: "type of fa3:IPKSeF", content: contentSimple, simple: kString, facets: 52},                                                             // 95
+	{name: "type of fa3:GV", content: contentSimple, simple: kInteger, facets: 52, simpleName: "type of fa3:GV"},                                  // 93
+	{name: "type of fa3:IDNabywcy", content: contentSimple, simple: kString, facets: 53},                                                          // 94
+	{name: "type of fa3:IPKSeF", content: contentSimple, simple: kString, facets: 54},                                                             // 95
 	{name: "type of fa3:Informacje", content: contentElements, first: 166, n: 1, model: 34},                                                       // 96
-	{name: "type of fa3:JST", content: contentSimple, simple: kInteger, facets: 50, simpleName: "type of fa3:JST"},                                // 97
-	{name: "type of fa3:KodFormularza", content: contentSimple, simple: kString, facets: 55, afirst: 0, an: 2},                                    // 98
+	{name: "type of fa3:JST", content: contentSimple, simple: kInteger, facets: 52, simpleName: "type of fa3:JST"},                                // 97
+	{name: "type of fa3:KodFormularza", content: contentSimple, simple: kString, facets: 57, afirst: 0, an: 2},                                    // 98
 	{name: "type of fa3:Kol", content: contentElements, first: 167, n: 1, afirst: 2, an: 1},                                                       // 99
-	{name: "type of fa3:LinkDoPlatnosci", content: contentSimple, simple: kString, facets: 57},                                                    // 100
+	{name: "type of fa3:LinkDoPlatnosci", content: contentSimple, simple: kString, facets: 59},                                                    // 100
 	{name: "type of fa3:MetaDane", content: contentElements, first: 168, n: 2},                                                                    // 101
-	{name: "type of fa3:NKom", content: contentSimple, simple: kString, facets: 40},                                                               // 102
+	{name: "type of fa3:NKom", content: contentSimple, simple: kString, facets: 42},                                                               // 102
 	{name: "type of fa3:NoweSrodkiTransportu", content: contentElements, first: 170, n: 4, model: 35},                                             // 103
 	{name: "type of fa3:NowySrodekTransportu", content: contentElements, first: 174, n: 17, model: 37},                                            // 104
-	{name: "type of fa3:NrID", content: contentSimple, simple: kString, facets: 58},                                                               // 105
+	{name: "type of fa3:NrID", content: contentSimple, simple: kString, facets: 60},                                                               // 105
 	{name: "type of fa3:Obciazenia", content: contentElements, first: 191, n: 2},                                                                  // 106
 	{name: "type of fa3:Odliczenia", content: contentElements, first: 193, n: 2},                                                                  // 107
 	{name: "type of fa3:OkresFa", content: contentElements, first: 195, n: 2},                                                                     // 108
@@ -153,7 +153,7 @@ var ksefTypes = [...]ctype{
 	{name: "type of fa3:TerminPlatnosci", content: contentElements, first: 284, n: 2, model: 59},                                                  // 128
 	{name: "type of fa3:Transport", content: contentElements, first: 286, n: 14, model: 60},                                                       // 129
 	{name: "type of fa3:Umowy", content: contentElements, first: 300, n: 2, model: 67},                                                            // 130
-	{name: "type of fa3:WariantFormularza", content: contentSimple, simple: kInteger, facets: 59, simpleName: "type of fa3:WariantFormularza"},    // 131
+	{name: "type of fa3:WariantFormularza", content: contentSimple, simple: kInteger, facets: 61, simpleName: "type of fa3:WariantFormularza"},    // 131
 	{name: "type of fa3:WarunkiTransakcji", content: contentElements, first: 302, n: 8, model: 68},                                                // 132
 	{name: "type of fa3:Wiersz", content: contentElements, first: 310, n: 1},                                                                      // 133
 	{name: "type of fa3:Zalacznik", content: contentElements, first: 311, n: 1},                                                                   // 134
@@ -163,18 +163,18 @@ var ksefTypes = [...]ctype{
 	{name: "type of fa3:ZamowienieWiersz", content: contentElements, first: 319, n: 20},                                                           // 138
 	{name: "type of fa3:ZaplataCzesciowa", content: contentElements, first: 339, n: 5, model: 71},                                                 // 139
 	{name: "type of fa3:Zwolnienie", content: contentElements, first: 344, n: 5, model: 74},                                                       // 140
-	{name: "type of farr:BDO", content: contentSimple, simple: kString, facets: 48},                                                               // 141
+	{name: "type of farr:BDO", content: contentSimple, simple: kString, facets: 50},                                                               // 141
 	{name: "type of farr:DaneFaKorygowanej", content: contentElements, first: 349, n: 5, model: 77},                                               // 142
 	{name: "type of farr:DaneKontaktowe", content: contentElements, first: 354, n: 2, model: 80},                                                  // 143
-	{name: "type of farr:DataWytworzeniaFa", content: contentSimple, simple: kDateTime, facets: 60, simpleName: "type of farr:DataWytworzeniaFa"}, // 144
+	{name: "type of farr:DataWytworzeniaFa", content: contentSimple, simple: kDateTime, facets: 62, simpleName: "type of farr:DataWytworzeniaFa"}, // 144
 	{name: "type of farr:DokumentZaplaty", content: contentElements, first: 356, n: 2},                                                            // 145
 	{name: "type of farr:Faktura", content: contentElements, first: 358, n: 6},                                                                    // 146
 	{name: "type of farr:FakturaRR", content: contentElements, first: 364, n: 24, model: 81},                                                      // 147
 	{name: "type of farr:FakturaRRWiersz", content: contentElements, first: 388, n: 17},                                                           // 148
-	{name: "type of farr:IPKSeF", content: contentSimple, simple: kString, facets: 52},                                                            // 149
+	{name: "type of farr:IPKSeF", content: contentSimple, simple: kString, facets: 54},                                                            // 149
 	{name: "type of farr:Informacje", content: contentElements, first: 405, n: 1, model: 85},                                                      // 150
-	{name: "type of farr:KodFormularza", content: contentSimple, simple: kString, facets: 63, afirst: 3, an: 2},                                   // 151
-	{name: "type of farr:LinkDoPlatnosci", content: contentSimple, simple: kString, facets: 57},                                                   // 152
+	{name: "type of farr:KodFormularza", content: contentSimple, simple: kString, facets: 65, afirst: 3, an: 2},                                   // 151
+	{name: "type of farr:LinkDoPlatnosci", content: contentSimple, simple: kString, facets: 59},                                                   // 152
 	{name: "type of farr:Obciazenia", content: contentElements, first: 406, n: 2},                                                                 // 153
 	{name: "type of farr:Odliczenia", content: contentElements, first: 408, n: 2},                                                                 // 154
 	{name: "type of farr:Platnosc", content: contentElements, first: 410, n: 7, model: 86},                                                        // 155
@@ -186,7 +186,7 @@ var ksefTypes = [...]ctype{
 	{name: "type of farr:Rejestry", content: contentElements, first: 438, n: 4, model: 92},                                                        // 161
 	{name: "type of farr:Rozliczenie", content: contentElements, first: 442, n: 6, model: 93},                                                     // 162
 	{name: "type of farr:Stopka", content: contentElements, first: 448, n: 2, model: 95},                                                          // 163
-	{name: "type of farr:WariantFormularza", content: contentSimple, simple: kInteger, facets: 7, simpleName: "type of farr:WariantFormularza"},   // 164
+	{name: "type of farr:WariantFormularza", content: contentSimple, simple: kInteger, facets: 9, simpleName: "type of farr:WariantFormularza"},   // 164
 	{name: "xs:integer", content: contentSimple, simple: kInteger, simpleName: "xs:integer"},                                                      // 165
 }
 
@@ -646,11 +646,11 @@ var ksefParticles = [...]particle{
 
 // ksefAttributes lists the attributes of the types: name, kind, facets, required.
 var ksefAttributes = [...]attribute{
-	{"kodSystemowy", kString, 53, true},
-	{"wersjaSchemy", kString, 54, true},
-	{"Typ", kString, 56, true},
-	{"kodSystemowy", kString, 61, true},
-	{"wersjaSchemy", kString, 62, true},
+	{"kodSystemowy", kString, 55, true},
+	{"wersjaSchemy", kString, 56, true},
+	{"Typ", kString, 58, true},
+	{"kodSystemowy", kString, 63, true},
+	{"wersjaSchemy", kString, 64, true},
 }
 
 // ksefFacetTable lists the facets of the restricted simple types; index 0 is none.
@@ -659,7 +659,9 @@ var ksefFacetTable = [...]facets{{},
 	{enum: []string{"AF", "AX", "AL", "DZ", "AD", "AO", "AI", "AQ", "AG", "AN", "SA", "AR", "AM", "AW", "AU", "AT", "AZ", "BS", "BH", "BD", "BB", "BE", "BZ", "BJ", "BM", "BT", "BY", "BO", "BQ", "BA", "BW", "BR", "BN", "IO", "BG", "BF", "BI", "XC", "CL", "CN", "HR", "CW", "CY", "TD", "ME", "DK", "DM", "DO", "DJ", "EG", "EC", "ER", "EE", "ET", "FK", "FJ", "PH", "FI", "FR", "TF", "GA", "GM", "GH", "GI", "GR", "GD", "GL", "GE", "GU", "GG", "GY", "GF", "GP", "GT", "GN", "GQ", "GW", "HT", "ES", "HN", "HK", "IN", "ID", "IQ", "IR", "IE", "IS", "IL", "JM", "JP", "YE", "JE", "JO", "KY", "KH", "CM", "CA", "QA", "KZ", "KE", "KG", "KI", "CO", "KM", "CG", "CD", "KP", "XK", "CR", "CU", "KW", "LA", "LS", "LB", "LR", "LY", "LI", "LT", "LV", "LU", "MK", "MG", "YT", "MO", "MW", "MV", "MY", "ML", "MT", "MP", "MA", "MQ", "MR", "MU", "MX", "XL", "FM", "UM", "MD", "MC", "MN", "MS", "MZ", "MM", "NA", "NR", "NP", "NL", "DE", "NE", "NG", "NI", "NU", "NF", "NO", "NC", "NZ", "PS", "OM", "PK", "PW", "PA", "PG", "PY", "PE", "PN", "PF", "PL", "GS", "PT", "PR", "CF", "CZ", "KR", "ZA", "RE", "RU", "RO", "RW", "EH", "BL", "KN", "LC", "MF", "VC", "SV", "WS", "AS", "SM", "SN", "RS", "SC", "SL", "SG", "SK", "SI", "SO", "LK", "PM", "US", "SZ", "SD", "SS", "SR", "SJ", "SH", "SY", "CH", "SE", "TJ", "TH", "TW", "TZ", "TG", "TK", "TO", "TT", "TN", "TR", "TM", "TV", "UG", "UA", "UY", "UZ", "VU", "WF", "VA", "HU", "VE", "GB", "VN", "IT", "TL", "CI", "BV", "CX", "IM", "SX", "CK", "VI", "VG", "HM", "CC", "MH", "FO", "SB", "ST", "TC", "ZM", "CV", "ZW", "AE", "XI"}, minLen: -1, maxLen: -1, collapse: false},
 	{patterns: []string{"\\d{10}"}, minLen: -1, maxLen: -1, collapse: false},
 	{patterns: []string{"[1-9]((\\d[1-9])|([1-9]\\d))\\d{7}"}, minLen: -1, maxLen: -1, collapse: false},
-	{patterns: []string{"(?:\\d{9})|(?:\\d{14})"}, minLen: -1, maxLen: -1, collapse: false},
+	{patterns: []string{"\\d{9}"}, minLen: -1, maxLen: -1, collapse: false},
+	{patterns: []string{"\\d{14}"}, minLen: -1, maxLen: -1, collapse: false},
+	{minLen: -1, maxLen: -1, collapse: false, union: []uint16{5, 6}},
 	{minLen: 1, maxLen: 3500, collapse: false},
 	{enum: []string{"1"}, minLen: -1, maxLen: -1, collapse: false, minIncl: "-128", maxIncl: "127"},
 	{enum: []string{"1", "2"}, minLen: -1, maxLen: -1, collapse: false, minIncl: "-128", maxIncl: "127"},

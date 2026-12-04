@@ -32,7 +32,8 @@ type LossError struct {
 	// and "EXT <Role>.<Field>" for party data. An extension (see
 	// invoice.Extension) is reported as "EXT " followed by its entry in
 	// Invoice.Unmodeled, the data of the national blocks of another country
-	// as NationalData lists it.
+	// as NationalData lists it, and the TEAPPSXML data of the Finnish block
+	// as "EXT Finland.TEAPPSXML".
 	Terms []string
 }
 
@@ -1176,9 +1177,10 @@ func (w *writer) unwritten() {
 	w.loseIf(inv.CurrencyExchange != nil, "EXT CurrencyExchange")
 	w.loseIf(len(inv.ThirdPartyCharges) > 0, "BG-34")
 	w.loseIf(inv.TestIndicator, "EXT TestIndicator")
-	// The national blocks of other countries.
+	// The national blocks of other countries, and the TEAPPSXML data of
+	// the Finnish block.
 	for _, e := range inv.NationalData() {
-		if !strings.HasPrefix(e, "EXT Finland.") {
+		if !strings.HasPrefix(e, "EXT Finland.") || e == "EXT Finland.TEAPPSXML" {
 			w.lose(e)
 		}
 	}

@@ -835,6 +835,45 @@ func TestEArve(t *testing.T) {
 	}
 }
 
+// TestESLOG reads a Slovenian e-SLOG invoice with json, and checks it with
+// validate: the schema passes, ESLOG-02 says that the EN 16931 rules are not
+// checked, and an invalid or unreadable value is reported.
+func TestESLOG(t *testing.T) {
+	const name = "../../eslog/testdata/invoice.xml"
+	var out bytes.Buffer
+	if err := jsonCmd([]string{name}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var inv struct {
+		Number   string
+		Slovenia struct{ BuyerTaxNumber, EOR string }
+		Lines    []struct {
+			Slovenia *struct{ AmountWithVAT string }
+		}
+	}
+	if err := json.Unmarshal(out.Bytes(), &inv); err != nil || inv.Number != "2026-0142" || inv.Slovenia.BuyerTaxNumber != "76543218" ||
+		inv.Slovenia.EOR == "" || len(inv.Lines) != 3 || inv.Lines[0].Slovenia == nil || inv.Lines[0].Slovenia.AmountWithVAT != "830.09" {
+		t.Errorf("json %s: %+v, %v\n%s", name, inv, err, out.String())
+	}
+
+	code, got := runValidate(t, name)
+	if code != 0 || len(got) != 1 || !got["ESLOG-02"] {
+		t.Errorf("validate %s: code %d, findings %v", name, code, got)
+	}
+	out.Reset()
+	if code, err := validateCmd([]string{name}, &out); err != nil || code != 0 || !strings.HasPrefix(out.String(), "Format: e-SLOG 2.0\n") {
+		t.Errorf("validate %s: code %d, %v\n%s", name, code, err, out.String())
+	}
+	bad := mutated(t, name, "<D_1001>380</D_1001>", "<D_1001>3800</D_1001>")
+	if code, got := runValidate(t, bad); code != 1 || !got["XSD-TYPE"] || !got["ESLOG-02"] {
+		t.Errorf("validate of an invalid type code: code %d, findings %v", code, got)
+	}
+	bad = mutated(t, name, "<D_2380>2026-12-20</D_2380>", "<D_2380>20.12.2026</D_2380>")
+	if code, got := runValidate(t, bad); code != 1 || !got["ESLOG-01"] {
+		t.Errorf("validate of an unreadable date: code %d, findings %v", code, got)
+	}
+}
+
 // TestFinvoice reads a Finvoice invoice with json, and checks it with
 // validate: the schema of its version passes, FV-02 says that the EN 16931
 // rules are not checked, and an unreadable value is reported.
@@ -868,6 +907,58 @@ func TestFinvoice(t *testing.T) {
 	}
 	bad = mutated(t, name, `<InvoiceDate Format="CCYYMMDD">20261203<`, `<InvoiceDate Format="CCYYMMDD">20261303<`)
 	if code, got := runValidate(t, bad); code != 1 || !got["FV-01"] {
+		t.Errorf("validate of an unreadable date: code %d, findings %v", code, got)
+	}
+}
+
+// TestTEAPPSXML reads a TEAPPSXML document with json, an array for a
+// batch of several invoices, and checks it with validate: the schema
+// passes, TX-02 says that the EN 16931 rules are not checked, and an
+// unreadable value is reported.
+func TestTEAPPSXML(t *testing.T) {
+	const name = "../../teappsxml/testdata/invoice.xml"
+	var out bytes.Buffer
+	if err := jsonCmd([]string{name}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var inv struct {
+		Number  string
+		Finland struct{ InvoiceTypeText string }
+		Notes   []struct{ Content string }
+	}
+	if err := json.Unmarshal(out.Bytes(), &inv); err != nil || inv.Number != "2026-0412" || inv.Finland.InvoiceTypeText != "LASKU" ||
+		len(inv.Notes) != 1 || !strings.Contains(inv.Notes[0].Content, "€") {
+		t.Errorf("json %s: %+v, %v", name, inv, err)
+	}
+	data, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	block := string(data[bytes.Index(data, []byte("      <INVOICE>")):bytes.Index(data, []byte("    </INVOICES>"))])
+	batch := mutated(t, name, "    </INVOICES>", block+"    </INVOICES>")
+	out.Reset()
+	if err := jsonCmd([]string{batch}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var invs []struct{ Number string }
+	if err := json.Unmarshal(out.Bytes(), &invs); err != nil || len(invs) != 2 || invs[1].Number != "2026-0412" {
+		t.Errorf("json %s: %+v, %v", batch, invs, err)
+	}
+
+	code, got := runValidate(t, name)
+	if code != 0 || len(got) != 1 || !got["TX-02"] {
+		t.Errorf("validate %s: code %d, findings %v", name, code, got)
+	}
+	out.Reset()
+	if code, err := validateCmd([]string{name}, &out); err != nil || code != 0 || !strings.HasPrefix(out.String(), "Format: TEAPPSXML 3.0\n") {
+		t.Errorf("validate %s: code %d, %v\n%s", name, code, err, out.String())
+	}
+	bad := mutated(t, name, `<INVOICE_TYPE UNTDID_CODE="380">00<`, `<INVOICE_TYPE UNTDID_CODE="380">10<`)
+	if code, got := runValidate(t, bad); code != 1 || !got["XSD-TYPE"] || !got["TX-02"] {
+		t.Errorf("validate of an invalid type: code %d, findings %v", code, got)
+	}
+	bad = mutated(t, name, "<DAY>03</DAY>", "<DAY>33</DAY>")
+	if code, got := runValidate(t, bad); code != 1 || !got["TX-01"] {
 		t.Errorf("validate of an unreadable date: code %d, findings %v", code, got)
 	}
 }
