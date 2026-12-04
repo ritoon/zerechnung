@@ -1,6 +1,6 @@
 # ZeRechnung server
 
-HTTP API for e-invoices, for microservices: one request turns invoice data into a **signed Factur-X PDF** (PDF/A-3 rendering, CII XML, validation, PAdES signature). It also validates, signs, verifies, extracts and converts Factur-X, ZUGFeRD, XRechnung, UBL, Peppol, FatturaPA and Facturae invoices, and validates ebInterface, Finvoice and TEAPPSXML invoices.
+HTTP API for e-invoices, for microservices: one request turns invoice data into a **signed Factur-X PDF** (PDF/A-3 rendering, CII XML, validation, PAdES signature). It also validates, signs, verifies, extracts and converts Factur-X, ZUGFeRD, XRechnung, UBL, Peppol, FatturaPA and Facturae invoices, and validates ebInterface, Finvoice, TEAPPSXML and e-SLOG invoices.
 
 - **Linux** (amd64, arm64, arm/v7) and **Windows Server** (Nano Server ltsc2022, ltsc2025) under one tag; runs on Docker Desktop for macOS and Windows.
 - **Authentication**: signed JWT (HS*, RS*, PS*, ES*, EdDSA, JWKS of your identity provider) or basic auth.
@@ -34,7 +34,7 @@ curl -u billing:change-me -H 'Content-Type: application/json' \
 | --- | --- |
 | `POST /v1/invoices` | Invoice JSON (or your PDF, or a CII XML) → signed Factur-X PDF |
 | `POST /v1/xml` | Invoice JSON → CII, UBL, FatturaPA or Facturae |
-| `POST /v1/validate` | PDF or XML (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML) → validation report (EN 16931, French, German, Dutch, Italian, Peppol, Chorus Pro rules) |
+| `POST /v1/validate` | PDF or XML (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG) → validation report (EN 16931, French, German, Dutch, Italian, Peppol, Chorus Pro rules) |
 | `POST /v1/sign`, `POST /v1/verify` | PAdES for PDFs; CAdES and XAdES for FatturaPA |
 | `POST /v1/extract` | Factur-X PDF → XML or JSON |
 | `POST /v1/pdfa` | PDF → PDF/A-3 |

@@ -8,8 +8,9 @@
 // life cycle of the French invoices, the schemas of the French
 // e-reporting reports (flux 10 of France_RFE), the Finvoice 3.0 and 2.01
 // schemas of Finanssiala, the TEAPPSXML 3.0 schema of Tieto, the schema of
-// the Estonian e-invoice (e-arve) and the schemas of the invoice data of the
-// Hungarian Online Számla 3.0 system of the NAV.
+// the Estonian e-invoice (e-arve), the schemas of the invoice data of the
+// Hungarian Online Számla 3.0 system of the NAV and the schema of the
+// Slovenian e-SLOG 2.0 invoice.
 //
 // Usage:
 //
@@ -25,6 +26,7 @@
 //	go run ./gen -teappsxml [-src dir] [-o teappsxml_tables_gen.go]
 //	go run ./gen -earve [-src dir] [-o earve_tables_gen.go]
 //	go run ./gen -onlineszamla [-src dir] [-o onlineszamla_tables_gen.go]
+//	go run ./gen -eslog [-src dir|zip] [-o eslog_tables_gen.go]
 //
 // In the first form, dir is searched recursively for the main schema of each
 // Factur-X profile: a file whose name ends in _MINIMUM.xsd, _BASICWL.xsd (or
@@ -192,12 +194,26 @@
 // schemaLocation, as the XML catalog of Online-Invoice resolves them:
 // onlineSzamlaFiles maps each namespace to its file.
 //
+// With -eslog, gen reads the schema of the Slovenian e-SLOG 2.0 invoice
+// (eSLOG20_INVOIC_v200.xsd) from the archive of its English documentation
+// of August 2020, published by ePOS (Center za e-poslovanje Slovenije) for
+// the Chamber of Commerce and Industry of Slovenia, downloaded or read from
+// -src (the archive, or a directory holding the schema), checks the SHA-256
+// of the archive and of the schema and compiles it with the root Invoice,
+// in the namespace urn:eslog:2.00. The types of its numbers other than the
+// amounts, quantities and rates (D_5402, D_6348…) are unions of
+// restrictions of xs:token (an integer, or a number with a point or a
+// comma, with or without a minus sign, each with its length): a value is
+// valid when one member type admits it. The XML signature (ds:Signature)
+// is an element whose content is not checked, the xmldsig schema of the
+// archive being never read.
+//
 // Only the subset of XML Schema used by these schemas is supported: named
 // and anonymous complex types holding one sequence or one choice of element
 // particles (local elements or references to global elements), simple
 // content extensions and restrictions with attributes, simple types
 // restricting a built-in type with enumeration, pattern, length and
-// inclusive bound facets,
+// inclusive bound facets, unions of anonymous restrictions of a string type,
 // attributes of a string type with a fixed value, and a sequence made of a
 // single xsd:any of namespace ##other (or ##any with processContents
 // skip). Anything else stops the generator
@@ -217,6 +233,7 @@ import (
 	"go/format"
 	"io"
 	"io/fs"
+	"math"
 	"net/http"
 	"os"
 	"path"
@@ -401,6 +418,23 @@ var earveFiles = []pinnedFile{
 	{"e-invoice_ver1.2.EN.xsd", "f62932cd7ad2ebe28f7403d1ecaab13e95dcceb5c8f36993cbaeb5ccafec73c7"},
 }
 
+// The schema of the Slovenian e-SLOG 2.0 invoice compiled with -eslog,
+// from the archive of the English documentation of August 2020 that ePOS
+// publishes (https://www.epos.si/eslog). The SL archive holds the same
+// schema. The root element, Invoice, is in the namespace urn:eslog:2.00.
+const (
+	eslogOrigin     = "ePOS (Center za e-poslovanje Slovenije) for the Chamber of Commerce and Industry of Slovenia (GZS), e-SLOG 2.0 electronic invoice, documentation of August 2020"
+	eslogArchive    = "https://epos.si/assets/docs/e-SLOG-2.0-08-2020-EN.zip"
+	eslogArchiveSum = "02094e3b114ccd0a130574f433357e82925c64d042d5ccade135d10fff6e1e47"
+	eslogVersion    = "2.0"
+	eslogRoot       = "Invoice"
+	nsESLOG         = "urn:eslog:2.00"
+)
+
+var eslogFiles = []pinnedFile{
+	{"eSLOG20_INVOIC_v200.xsd", "cc6cd50a390e0f5db72f42a532e2fc6947d7346c52f71c54be86db0c0f9c9fce"},
+}
+
 // rootDoc is a document of a single schema set: its main schema and its
 // root element.
 type rootDoc struct{ file, ns, root string }
@@ -531,6 +565,8 @@ var prefixes = map[string]string{
 	"http://www.ebinterface.at/schema/6p1/": "eb61",
 	nsEbInterface43Ext:                      "eb43ext",
 
+	nsESLOG: "eslog",
+
 	nsOnlineSzamlaData: "data",
 	nsOnlineSzamlaBase: "base",
 	nsNTCACommon:       "common",
@@ -557,6 +593,7 @@ func main() {
 	onlineSzamla := flag.Bool("onlineszamla", false, "compile the schemas of the invoice data of Online Számla "+onlineSzamlaVersion)
 	earve := flag.Bool("earve", false, "compile the schema of the Estonian e-invoice (e-arve) "+earveVersion)
 	teappsxml := flag.Bool("teappsxml", false, "compile the TEAPPSXML "+teappsxmlVersion+" schema of Tieto")
+	eslog := flag.Bool("eslog", false, "compile the schema of the Slovenian e-SLOG "+eslogVersion+" invoice")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "usage: gen [-o tables_gen.go] <directory of the Factur-X XSD files>")
 		fmt.Fprintln(os.Stderr, "       gen -cii D16B|D22B [-src path] [-o cii_d16b_tables_gen.go]")
@@ -570,6 +607,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "       gen -onlineszamla [-src dir] [-o onlineszamla_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -earve [-src dir] [-o earve_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -teappsxml [-src dir] [-o teappsxml_tables_gen.go]")
+		fmt.Fprintln(os.Stderr, "       gen -eslog [-src dir|zip] [-o eslog_tables_gen.go]")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -577,7 +615,7 @@ func main() {
 		src []byte
 		err error
 	)
-	if *onlineSzamla || *teappsxml {
+	if *onlineSzamla || *teappsxml || *eslog {
 		// Compiled on its own: -src and -o are the only other flags.
 		n := flag.NFlag()
 		if *srcPath != "" {
@@ -595,6 +633,13 @@ func main() {
 				*out = "teappsxml_tables_gen.go"
 			}
 			writeTables(*out)(generateTEAPPSXML(*srcPath))
+			return
+		}
+		if *eslog {
+			if *out == "" {
+				*out = "eslog_tables_gen.go"
+			}
+			writeTables(*out)(generateESLOG(*srcPath))
 			return
 		}
 		if *out == "" {
@@ -1191,6 +1236,37 @@ func compileTEAPPSXML(fsys fs.FS) ([]byte, error) {
 	})
 }
 
+// generateESLOG compiles the schema of the Slovenian e-SLOG 2.0 invoice,
+// read from the archive of ePOS (downloaded when src is empty, or the file
+// src when it ends in .zip) or from the directory src; the archive and the
+// schema must have the SHA-256 recorded in eslogArchiveSum and eslogFiles.
+func generateESLOG(src string) ([]byte, error) {
+	fsys, err := ciiFiles(ciiSet{archive: eslogArchive, archiveSum: eslogArchiveSum, files: eslogFiles}, src)
+	if err != nil {
+		return nil, fmt.Errorf("e-SLOG: %w", err)
+	}
+	return compileESLOG(fsys)
+}
+
+// compileESLOG compiles the schema of eslogFiles, read from fsys, into one
+// schema set whose root is Invoice, in the namespace urn:eslog:2.00. The XML
+// signature (ds:Signature) is an element whose content is not checked, the
+// xmldsig schema being never read.
+func compileESLOG(fsys fs.FS) ([]byte, error) {
+	c := newCompiler(true)
+	c.skip = map[string]bool{nsDS: true}
+	if err := c.compileSingle(fsys, []rootDoc{{eslogFiles[0].name, nsESLOG, eslogRoot}}, nil); err != nil {
+		return nil, fmt.Errorf("e-SLOG: %w", err)
+	}
+	return c.emit(eslogVersion, &setInfo{
+		prefix:  "eslog",
+		title:   "Slovenian e-SLOG " + eslogVersion + " invoice",
+		source:  "Source: " + eslogOrigin + ",\n// " + eslogArchive + " (SHA-256 " + eslogArchiveSum + "),\n// file (SHA-256 of the first 8 bytes below):",
+		schemas: "schema of the e-SLOG 2.0 invoice",
+		roots:   "the root element of an e-SLOG 2.0 invoice",
+	})
+}
+
 // findMains returns the main schema of each profile.
 func findMains(fsys fs.FS, dir string) ([]string, string, error) {
 	mains := make([]string, len(profiles))
@@ -1554,16 +1630,27 @@ type gFacets struct {
 	// fraction is fractionDigits + 1 and total is totalDigits, for a
 	// decimal type, or totalDigits for an integer type; 0 = none.
 	fraction, total int
+	// members are the facets of the member types of a union, which has no
+	// facet of its own; memberIdx their indices in the emitted table.
+	members   []*gFacets
+	memberIdx []int
 }
 
 func (f *gFacets) empty() bool {
 	return f == nil || (len(f.enum) == 0 && len(f.pattern) == 0 && f.min < 0 && f.max < 0 && f.minIncl == "" && f.maxIncl == "" &&
-		f.minExcl == "" && f.maxExcl == "" && f.fraction == 0 && f.total == 0)
+		f.minExcl == "" && f.maxExcl == "" && f.fraction == 0 && f.total == 0 && len(f.members) == 0)
 }
 
 func (f *gFacets) key() string {
 	if f.empty() {
 		return ""
+	}
+	if len(f.members) > 0 {
+		k := make([]string, len(f.members))
+		for i, m := range f.members {
+			k[i] = m.key()
+		}
+		return fmt.Sprintf("union%q", k)
 	}
 	k := fmt.Sprintf("%q/%q/%d/%d/%t", f.enum, f.pattern, f.min, f.max, f.collapse)
 	if f.minIncl != "" || f.maxIncl != "" {
@@ -1782,8 +1869,25 @@ func (pc *profileCompiler) addNamespace(ns string) {
 	pc.c.namespaces = append(pc.c.namespaces, ns)
 }
 
-// occurs reads minOccurs and maxOccurs.
+// occurs reads minOccurs and maxOccurs of a choice or a wildcard: at most
+// 254, the value 255 meaning unbounded in the tables.
 func occurs(n *xnode) (min, max int, err error) {
+	return occursUpTo(n, 254)
+}
+
+// occursElement reads minOccurs and maxOccurs of an element. Its maxOccurs
+// may go beyond 254, as the repetitions of the EDIFACT segment groups of
+// e-SLOG (9999999 lines), but not be 255, which means unbounded in the
+// tables.
+func occursElement(n *xnode) (min, max int, err error) {
+	min, max, err = occursUpTo(n, math.MaxUint32-1)
+	if err == nil && max == 255 {
+		return 0, 0, fmt.Errorf("unsupported maxOccurs %q (255 means unbounded in the tables)", n.attr("maxOccurs"))
+	}
+	return min, max, err
+}
+
+func occursUpTo(n *xnode, limit int) (min, max int, err error) {
 	min, max = 1, 1
 	if s := n.attr("minOccurs"); s != "" {
 		if min, err = strconv.Atoi(s); err != nil || min < 0 || min > 254 {
@@ -1793,7 +1897,7 @@ func occurs(n *xnode) (min, max int, err error) {
 	if s := n.attr("maxOccurs"); s != "" {
 		if s == "unbounded" {
 			max = -1
-		} else if max, err = strconv.Atoi(s); err != nil || max < 1 || max > 254 {
+		} else if max, err = strconv.Atoi(s); err != nil || max < 1 || max > limit {
 			return 0, 0, fmt.Errorf("unsupported maxOccurs %q", s)
 		}
 	}
@@ -1813,7 +1917,7 @@ func (pc *profileCompiler) element(doc *schemaDoc, n *xnode, global bool) (gPart
 			pc.addNamespace(q.space)
 			part := gPart{name: q.local, ns: q.space}
 			part.typ = pc.intern(&gType{name: q.String() + " (not checked)", content: contentSkip})
-			part.min, part.max, err = occurs(n)
+			part.min, part.max, err = occursElement(n)
 			return part, err
 		}
 		q, err := pc.ref(doc, ref)
@@ -1828,7 +1932,7 @@ func (pc *profileCompiler) element(doc *schemaDoc, n *xnode, global bool) (gPart
 		if err != nil {
 			return gPart{}, err
 		}
-		part.min, part.max, err = occurs(n)
+		part.min, part.max, err = occursElement(n)
 		return part, err
 	}
 	name := n.attr("name")
@@ -1854,7 +1958,7 @@ func (pc *profileCompiler) element(doc *schemaDoc, n *xnode, global bool) (gPart
 	}
 	part := gPart{name: name, ns: ns}
 	var err error
-	part.min, part.max, err = occurs(n)
+	part.min, part.max, err = occursElement(n)
 	if err != nil {
 		return gPart{}, fmt.Errorf("element %s: %w", name, err)
 	}
@@ -2970,11 +3074,44 @@ func (pc *profileCompiler) simpleType(doc *schemaDoc, n *xnode, name string) (gS
 				return gSimple{}, err
 			}
 			return restrict(name, bs, c.Children, false)
+		case c.is("union"):
+			return pc.union(doc, c, name)
 		default:
-			return gSimple{}, fmt.Errorf("%s: unsupported xs:%s (only restrictions are supported)", name, c.XMLName.Local)
+			return gSimple{}, fmt.Errorf("%s: unsupported xs:%s (only restrictions and unions are supported)", name, c.XMLName.Local)
 		}
 	}
 	return gSimple{}, fmt.Errorf("%s: simple type without restriction", name)
+}
+
+// union compiles an xs:union whose member types are anonymous simple types
+// of a string kind, as the decimal types of e-SLOG 2.0 (restrictions of
+// xs:token with a pattern and a length): a value is valid when one member
+// admits it. Named member types (memberTypes) are not supported.
+func (pc *profileCompiler) union(doc *schemaDoc, n *xnode, name string) (gSimple, error) {
+	if n.attr("memberTypes") != "" {
+		return gSimple{}, fmt.Errorf("%s: xs:union memberTypes is not supported", name)
+	}
+	f := &gFacets{min: -1, max: -1}
+	for _, c := range n.Children {
+		switch {
+		case c.is("annotation"):
+		case c.is("simpleType"):
+			m, err := pc.simpleType(doc, c, name)
+			if err != nil {
+				return gSimple{}, err
+			}
+			if m.kind != kString || len(m.facets.members) > 0 {
+				return gSimple{}, fmt.Errorf("%s: union member of kind %s is not supported (only restrictions of a string type)", name, m.kind)
+			}
+			f.members = append(f.members, m.facets)
+		default:
+			return gSimple{}, fmt.Errorf("%s: unsupported xs:%s in xs:union", name, c.XMLName.Local)
+		}
+	}
+	if len(f.members) == 0 {
+		return gSimple{}, fmt.Errorf("%s: xs:union without member type", name)
+	}
+	return gSimple{name: name, kind: kString, facets: f}, nil
 }
 
 // restrict returns the simple type bs restricted by the facets: the
@@ -2982,6 +3119,9 @@ func (pc *profileCompiler) simpleType(doc *schemaDoc, n *xnode, name string) (gS
 // is a simple content restriction (attrs).
 func restrict(name string, bs gSimple, facets []*xnode, attrs bool) (gSimple, error) {
 	f := &gFacets{min: -1, max: -1}
+	if bs.facets != nil && len(bs.facets.members) > 0 {
+		return gSimple{}, fmt.Errorf("%s: restriction of the union %s is not supported", name, bs.name)
+	}
 	if bs.facets != nil {
 		g := *bs.facets
 		g.enum = append([]string(nil), g.enum...)
@@ -3197,10 +3337,16 @@ func (c *compiler) emit(version string, info *setInfo) ([]byte, error) {
 	// Facets, deduplicated; index 0 means none.
 	var facetList []*gFacets
 	facetIndex := map[string]int{"": 0}
-	facetOf := func(f *gFacets) int {
+	var facetOf func(f *gFacets) int
+	facetOf = func(f *gFacets) int {
 		k := f.key()
 		if i, ok := facetIndex[k]; ok {
 			return i
+		}
+		// The members of a union come before it.
+		f.memberIdx = f.memberIdx[:0]
+		for _, m := range f.members {
+			f.memberIdx = append(f.memberIdx, facetOf(m))
 		}
 		facetList = append(facetList, f)
 		facetIndex[k] = len(facetList)
@@ -3365,6 +3511,13 @@ func (c *compiler) emit(version string, info *setInfo) ([]byte, error) {
 		}
 		if f.total != 0 {
 			fmt.Fprintf(&b, ", total: %d", f.total)
+		}
+		if len(f.memberIdx) > 0 {
+			idx := make([]string, len(f.memberIdx))
+			for i, m := range f.memberIdx {
+				idx[i] = strconv.Itoa(m)
+			}
+			fmt.Fprintf(&b, ", union: []uint16{%s}", strings.Join(idx, ", "))
 		}
 		b.WriteString("},\n")
 	}
