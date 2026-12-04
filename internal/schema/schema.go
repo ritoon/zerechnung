@@ -85,6 +85,12 @@
 //     the Hungarian Online Számla 3.0 system of the NAV (invoiceData.xsd
 //     with invoiceBase.xsd and common.xsd), against which CheckOnlineSzamla
 //     checks an InvoiceData document.
+//   - eslog_tables_gen.go holds the schema of the Slovenian e-SLOG 2.0
+//     invoice of the Chamber of Commerce and Industry of Slovenia
+//     (eSLOG20_INVOIC_v200.xsd, documentation of August 2020), against which
+//     CheckESLOG checks an invoice (root Invoice, namespace urn:eslog:2.00).
+//     Its decimal types are unions, and the maxOccurs of its segment groups
+//     go up to 9999999. The XML signature (ds:Signature) is not checked.
 //
 // EXTENDED-CTC-FR invoices keep the Factur-X EXTENDED schema although the
 // FNFE-MPE package validates them against the complete CII D22B schema: the
@@ -177,7 +183,9 @@ const (
 	contentSkip                        // element of a schema that is not compiled (ds:Signature): attributes and content not checked
 )
 
-// unbounded is the maxOccurs value meaning "unbounded".
+// unbounded is the maxOccurs value meaning "unbounded". The maxOccurs of a
+// choice or a wildcard is at most 254; that of an element may be larger, but
+// not 255.
 const unbounded = 255
 
 // Profiles of the tables, from the smallest to the largest.
@@ -227,10 +235,11 @@ type alternative struct {
 
 // particle is a child element of a type.
 type particle struct {
-	name     string
-	ns       uint8  // index in namespaces
-	typ      uint16 // index in types
-	min, max uint8  // max is unbounded for maxOccurs="unbounded"
+	name string
+	ns   uint8  // index in namespaces
+	typ  uint16 // index in types
+	min  uint8
+	max  uint32 // unbounded for maxOccurs="unbounded"
 }
 
 // attribute is an attribute declaration.
@@ -256,6 +265,10 @@ type facets struct {
 	// fraction is fractionDigits + 1 and total is totalDigits, of a decimal
 	// type, or totalDigits of an integer type (0 = none).
 	fraction, total int
+	// union lists the facets of the member types of a union (e-SLOG): a
+	// value is valid when one of them admits it. The members are of the
+	// kind of the union.
+	union []uint16
 }
 
 // tables is a compiled schema set: the Factur-X profiles or UBL 2.1.
@@ -1250,6 +1263,14 @@ func (t *tables) checkValue(s string, k simpleKind, fi uint16) string {
 		s = trim(s)
 	}
 	f := &t.facetTable[fi]
+	if len(f.union) > 0 {
+		for _, m := range f.union {
+			if t.checkValue(s, k, m) == "" {
+				return ""
+			}
+		}
+		return "does not match any member type of"
+	}
 	if msg := f.check(s, t.patterns(fi)); msg != "" {
 		return msg
 	}

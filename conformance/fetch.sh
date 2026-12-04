@@ -305,6 +305,15 @@ fetch_file "$DEST/earve/e-invoice_ver1.2.EN.xsd" "$ITL/IoB/uued/e-invoice_ver1.2
 fetch_file "$DEST/earve/EE_einvoice_1.2.zip" "$ITL/EE_einvoice_1.2.zip" \
 	3b28246c95368f78126160cc3ec5023ef5e8c9343b35fb051a0450fb412f49c3
 
+# e-SLOG 2.0, the Slovenian e-invoice of GZS (FX_ESLOG, the archive): the
+# English documentation of August 2020 published by ePOS, which holds the
+# schema eSLOG20_INVOIC_v200.xsd, from which
+# internal/schema/eslog_tables_gen.go is generated, and the two examples
+# that the tests of packages eslog and internal/schema read. Not copied into
+# the repository: GZS does not allow the modification of its schemas.
+fetch_file "$DEST/eslog/e-SLOG-2.0-08-2020-EN.zip" https://epos.si/assets/docs/e-SLOG-2.0-08-2020-EN.zip \
+	02094e3b114ccd0a130574f433357e82925c64d042d5ccade135d10fff6e1e47
+
 # Reference XML of the valid PDFs of the corpus (FX_CORPUS_XML), extracted by
 # pdfdetach: the attachment named factur-x.xml, xrechnung.xml or
 # zugferd-invoice.xml (any case), else the only XML attachment. Each file has
@@ -361,5 +370,6 @@ vars=(
 	"FX_ONLINESZAMLA=$DEST/online-invoice/sample/Data sample"
 	"FX_ONLINESZAMLA_XSD=$DEST/onlineszamla-xsd"
 	"FX_EARVE=$DEST/earve"
+	"FX_ESLOG=$DEST/eslog/e-SLOG-2.0-08-2020-EN.zip"
 )
 export_vars "${vars[@]}"

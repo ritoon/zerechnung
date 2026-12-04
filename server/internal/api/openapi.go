@@ -124,7 +124,7 @@ func openAPI(version string) ([]byte, error) {
 			}},
 			"/v1/validate": obj{"post": obj{
 				"operationId": "validate",
-				"summary":     "Validate a hybrid PDF, an XML invoice (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice) or a French CDAR status",
+				"summary":     "Validate a hybrid PDF, an XML invoice (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, e-SLOG) or a French CDAR status",
 				"parameters":  validationParams,
 				"requestBody": document,
 				"responses":   merge(obj{"200": obj{"description": "The report, whether the invoice is valid or not", "content": obj{"application/json": obj{"schema": ref("Report")}}}}, errs("422")),
@@ -152,7 +152,7 @@ func openAPI(version string) ([]byte, error) {
 			}},
 			"/v1/extract": obj{"post": obj{
 				"operationId": "extract",
-				"summary":     "Extract the XML of a hybrid PDF, or read it or an XML invoice (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice) as JSON",
+				"summary":     "Extract the XML of a hybrid PDF, or read it or an XML invoice (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, e-SLOG) as JSON",
 				"parameters":  []obj{q("format", "xml (default, PDF only) or json.", obj{"type": "string", "enum": []string{"xml", "json"}})},
 				"requestBody": document,
 				"responses": merge(obj{"200": obj{"description": "The XML or the invoice", "content": obj{

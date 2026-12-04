@@ -178,7 +178,7 @@ func (in *inclusion) particle(path string, pa, pb *particle) {
 	in.types(p, pa.typ, pb.typ)
 }
 
-func occurs(n uint8) string {
+func occurs(n uint32) string {
 	if n == unbounded {
 		return "unbounded"
 	}
