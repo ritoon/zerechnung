@@ -60,7 +60,7 @@
     "fmt_via_cii": "via CII (CIUS-IT)",
     "fmt_xsd": "schéma XSD, signature XAdES ; EN 16931 via UBL ou CII",
     "fmt_osz_xsd": "schéma XSD de la NAV ; EN 16931 via UBL ou CII",
-    "fmt_ksef_xsd": "schéma XSD du ministère des Finances ; EN 16931 via UBL ou CII",
+    "fmt_ksef_xsd": "schéma XSD et règles de contenu de la brochure du ministère des Finances ; EN 16931 via UBL ou CII",
     "fmt_xsd_only": "schéma XSD ; EN 16931 via UBL ou CII",
     "fmt_as_facturx": "en Factur-X",
     "fmt_minimal": "contrôles minimaux",

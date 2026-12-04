@@ -173,9 +173,11 @@
 // A structured invoice FA(3) of the Polish KSeF (Faktura, see package ksef)
 // is checked against the XML schema of the logical structure of the
 // Ministry of Finance, part of the Schema rule set, and for values that can
-// be read (KSF-01); nothing is sent to the KSeF. FA(3) is not a syntax of
-// EN 16931: the other rule sets do not apply, which the warning KSF-02 says
-// whatever the rule sets.
+// be read (KSF-01), and against the content rules of the brochure FA(3) of
+// the ministry (KSF-03 to KSF-20, source KSeF) whatever the rule sets;
+// nothing is sent to the KSeF. FA(3) is not a syntax of EN 16931: the other
+// rule sets do not apply, which the warning KSF-02 says whatever the rule
+// sets.
 //
 // A CII invoice of the BASIC or EXTENDED profile is checked against the
 // Factur-X 1.09.2 schematron of its profile, the reference of these
@@ -264,6 +266,7 @@ import (
 	"github.com/ritoon/zerechnung/internal/rules/it"
 	"github.com/ritoon/zerechnung/internal/rules/nl"
 	"github.com/ritoon/zerechnung/internal/rules/peppol"
+	"github.com/ritoon/zerechnung/internal/rules/pl"
 	"github.com/ritoon/zerechnung/internal/rules/pt"
 	"github.com/ritoon/zerechnung/internal/rules/ro"
 	"github.com/ritoon/zerechnung/internal/rules/sk"
@@ -317,6 +320,7 @@ const (
 	SourceDK        = rules.SourceDK
 	SourceIE        = rules.SourceIE
 	SourceSDI       = rules.SourceSDI
+	SourceKSeF      = rules.SourceKSeF
 	SourceSignature = rules.SourceSignature
 	SourceFacturae  = rules.SourceFacturae
 )
@@ -326,7 +330,7 @@ type RuleSet uint
 
 // Rule sets.
 const (
-	Schema         RuleSet = 1 << iota // structure against the XML schema: of the profile (CII), UBL 2.1 (UBL), FatturaPA 1.2.4, Facturae of its version, ebInterface of its version, Finvoice of its version, TEAPPSXML 3.0, e-arve 1.2.EN, Online Számla 3.0, e-SLOG 2.0, KSeF FA(3), CDAR D22B (status), flux 10 of France_RFE (e-reporting report); minimal structural check of ZUGFeRD 1.0
+	Schema         RuleSet = 1 << iota // structure against the XML schema: of the profile (CII), UBL 2.1 (UBL), FatturaPA 1.2.4, Facturae of its version, ebInterface of its version, Finvoice of its version, TEAPPSXML 3.0, e-arve 1.2.EN, Online Számla 3.0, e-SLOG 2.0, KSeF FA(3) (the rule set lists the content rules of its brochure, KSF-03 to KSF-20, which apply whatever the rule sets), CDAR D22B (status), flux 10 of France_RFE (e-reporting report); minimal structural check of ZUGFeRD 1.0
 	EN16931                            // CEN business rules and code lists, and the UBL syntax rules for UBL
 	FacturX                            // Factur-X / ZUGFeRD profile rules (CII only)
 	France                             // French rules BR-FR (2026 reform) and the profiles the reform admits (FR-PROFILE-*); lists the rules BR-FR-CDV of the statuses and those of the schematron Flux10 of the e-reporting, which apply to a CDAR status and to an e-reporting report whatever the rule sets
@@ -749,6 +753,7 @@ func Catalog(set RuleSet) []RuleInfo {
 	add(Schema, onlineSzamlaCatalog)
 	add(Schema, eslogCatalog)
 	add(Schema, ksefCatalog)
+	add(Schema, pl.Catalog)
 	add(Schema, ereportingCatalog)
 	add(EN16931, editionCatalog)
 	add(EN16931, en16931.Catalog)
