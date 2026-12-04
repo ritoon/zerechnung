@@ -67,6 +67,16 @@
 // errors), and the elements it discourages (BR-IE-19 to BR-IE-35,
 // warnings). See package internal/rules/ie.
 //
+// A Greek invoice between businesses follows decision A.1017/2020 (ΦΕΚ Β'
+// 457/2020): EN 16931 and the business rules of the Peppol CIUS. When it
+// declares Peppol BIS Billing 3.0 in BT-24, the Peppol rules apply to it
+// whatever the rule sets, with the Greek rules of the UBL schematron for a
+// Greek seller: the invoice number in six segments, the names of the
+// parties, the VAT identifiers, the MARK number and the invoice URL
+// (GR-R-001-1 to GR-R-010, GR-S-008-1, GR-S-011). The data that decision
+// A.1112/2025 adds to the invoices of the certified providers (the
+// identifier UID, the authentication string, the QR code) is not checked.
+//
 // A self-billed invoice of Peppol BIS Self-Billing 3.0 (BT-24
 // urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:selfbilling:3.0,
 // type codes 389, 527 or 261), which the buyer issues on behalf of the
