@@ -215,7 +215,11 @@
 // Marshal writes a document even when a value that the schema requires is
 // missing from the invoice (the NIP of the seller, a rate that FA(3) does
 // not have): validate.XML checks the invoice against the schema and
-// reports it. The checks of the KSeF on reception (the authorization of the
+// reports it, with the content rules of the brochure of the ministry that
+// the data of the invoice decide (KSF-03 to KSF-20: the third parties, the
+// total of each VAT rate, the flags of the VAT procedures, the corrected
+// invoice, the settlement, the payments and the order of an advance
+// invoice). The checks of the KSeF on reception (the authorization of the
 // sender, the uniqueness of the invoice, the business validations of the
 // ministry) are not run.
 //
