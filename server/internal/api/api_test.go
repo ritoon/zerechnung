@@ -454,6 +454,8 @@ func TestValidateFormat(t *testing.T) {
 		{"ebinterface/testdata/invoice.xml", "ebInterface 6.1"},
 		{"ebinterface/testdata/invoice-4p3.xml", "ebInterface 4.3"},
 		{"eslog/testdata/invoice.xml", "e-SLOG 2.0"},
+		{"earve/testdata/invoice.xml", "e-arve 1.2.EN"},
+		{"onlineszamla/testdata/belfoldi-devizas-szamla.xml", "Online Számla 3.0"},
 	} {
 		doc, err := os.ReadFile("../../../" + c.file)
 		if err != nil {
@@ -680,6 +682,8 @@ func TestExtractNational(t *testing.T) {
 		{"teappsxml/testdata/credit-note.xml", "2026-0431", func(inv *invoice.Invoice) bool { return inv.Finland != nil && inv.Finland.TEAPPSXML != nil }},
 		{"ebinterface/testdata/invoice.xml", "2026-0118", func(inv *invoice.Invoice) bool { return inv.Austria != nil }},
 		{"eslog/testdata/credit-note.xml", "2026-D007", func(inv *invoice.Invoice) bool { return inv.Slovenia != nil }},
+		{"earve/testdata/invoice.xml", "2026-0042", func(inv *invoice.Invoice) bool { return inv.Estonia != nil }},
+		{"onlineszamla/testdata/belfoldi-devizas-szamla.xml", "2021/00345", func(inv *invoice.Invoice) bool { return inv.Hungary != nil }},
 	} {
 		doc, err := os.ReadFile("../../../" + c.file)
 		if err != nil {
@@ -697,6 +701,17 @@ func TestExtractNational(t *testing.T) {
 		if w := resp.Header.Get("Warning"); w != "" {
 			t.Errorf("%s: warning %s", c.file, w)
 		}
+	}
+	// The invoice data of Online Számla that modify several invoices give
+	// one invoice each.
+	doc, err := os.ReadFile("../../../onlineszamla/testdata/tobb-szamla-modositasa-egy-okirattal.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, body := e.do("POST", "/v1/extract?format=json", "application/xml", doc)
+	var invs []invoice.Invoice
+	if err := json.Unmarshal(body, &invs); err != nil || resp.StatusCode != 200 || len(invs) != 3 || invs[2].Number != "SZ00004" || invs[2].Hungary == nil {
+		t.Errorf("Online Számla batch: %d invoices: status %d: %.300s", len(invs), resp.StatusCode, body)
 	}
 }
 
