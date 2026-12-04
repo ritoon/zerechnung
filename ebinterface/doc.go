@@ -115,8 +115,21 @@
 //
 // ebInterface 7.0 is not supported: Parse returns ErrNotEbInterface for a
 // document of its namespace (http://www.ebinterface.at/schema/7p0/), and
-// validate.XML does not recognize it. The taxes other than VAT are part of
-// the total with VAT that ebInterface gives, unlike EN 16931: an invoice
+// validate.XML does not recognize it. Reading remains limited to versions
+// 4.3, 5.0, 6.0 and 6.1, and Marshal writes version 6.1.
+//
+// Issue #125 tracks version 7.0 as in preparation and aligned with
+// EN 16931-1:2026, according to the sources recorded in that issue, not a
+// fresh verification: https://github.com/ritoon/zerechnung/issues/125.
+// Reassessing support requires a published, versioned specification and
+// XSD, the mapping to EN 16931-1:2026, and usable examples with their
+// licensing status established. A future implementation must pin and
+// verify those artefacts and add the corresponding validation and tests
+// before claiming support. No release date or automatic monitoring is
+// promised.
+//
+// The taxes other than VAT are part of the total with VAT that ebInterface
+// gives, unlike EN 16931: an invoice
 // that has some breaks the EN 16931 rules on the totals once written in UBL
 // or CII. Marshal writes a document even when a value that the schema
 // requires is missing from the invoice: validate.XML checks an ebInterface
