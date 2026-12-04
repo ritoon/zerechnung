@@ -799,6 +799,58 @@ func TestFinvoice(t *testing.T) {
 	}
 }
 
+// TestTEAPPSXML reads a TEAPPSXML document with json, an array for a
+// batch of several invoices, and checks it with validate: the schema
+// passes, TX-02 says that the EN 16931 rules are not checked, and an
+// unreadable value is reported.
+func TestTEAPPSXML(t *testing.T) {
+	const name = "../../teappsxml/testdata/invoice.xml"
+	var out bytes.Buffer
+	if err := jsonCmd([]string{name}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var inv struct {
+		Number  string
+		Finland struct{ InvoiceTypeText string }
+		Notes   []struct{ Content string }
+	}
+	if err := json.Unmarshal(out.Bytes(), &inv); err != nil || inv.Number != "2026-0412" || inv.Finland.InvoiceTypeText != "LASKU" ||
+		len(inv.Notes) != 1 || !strings.Contains(inv.Notes[0].Content, "€") {
+		t.Errorf("json %s: %+v, %v", name, inv, err)
+	}
+	data, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	block := string(data[bytes.Index(data, []byte("      <INVOICE>")):bytes.Index(data, []byte("    </INVOICES>"))])
+	batch := mutated(t, name, "    </INVOICES>", block+"    </INVOICES>")
+	out.Reset()
+	if err := jsonCmd([]string{batch}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var invs []struct{ Number string }
+	if err := json.Unmarshal(out.Bytes(), &invs); err != nil || len(invs) != 2 || invs[1].Number != "2026-0412" {
+		t.Errorf("json %s: %+v, %v", batch, invs, err)
+	}
+
+	code, got := runValidate(t, name)
+	if code != 0 || len(got) != 1 || !got["TX-02"] {
+		t.Errorf("validate %s: code %d, findings %v", name, code, got)
+	}
+	out.Reset()
+	if code, err := validateCmd([]string{name}, &out); err != nil || code != 0 || !strings.HasPrefix(out.String(), "Format: TEAPPSXML 3.0\n") {
+		t.Errorf("validate %s: code %d, %v\n%s", name, code, err, out.String())
+	}
+	bad := mutated(t, name, `<INVOICE_TYPE UNTDID_CODE="380">00<`, `<INVOICE_TYPE UNTDID_CODE="380">10<`)
+	if code, got := runValidate(t, bad); code != 1 || !got["XSD-TYPE"] || !got["TX-02"] {
+		t.Errorf("validate of an invalid type: code %d, findings %v", code, got)
+	}
+	bad = mutated(t, name, "<DAY>03</DAY>", "<DAY>33</DAY>")
+	if code, got := runValidate(t, bad); code != 1 || !got["TX-01"] {
+		t.Errorf("validate of an unreadable date: code %d, findings %v", code, got)
+	}
+}
+
 // TestEReporting reads an e-reporting report with json, and checks it with
 // validate: the schema of the flux 10 and the rules of the PPF pass, and an
 // unreadable date is reported, with the rule of the PPF on its format.
