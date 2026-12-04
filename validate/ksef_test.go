@@ -1,6 +1,7 @@
 package validate
 
 import (
+	"fmt"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -71,7 +72,7 @@ func TestKSeFFindings(t *testing.T) {
 			[]string{"XSD-TYPE", ruleKSFValue, ruleKSFScope}, "/Faktura/Fa/Adnotacje/P_18A"},
 		{"NIP without its pattern", "<NIP>7771002006</NIP>", "<NIP>0771002006</NIP>",
 			[]string{"XSD-TYPE", ruleKSFScope}, "/Faktura/Podmiot2/DaneIdentyfikacyjne/NIP"},
-		{"VAT amount without its net amount", "<P_13_2>500.00</P_13_2>", "",
+		{"net amount without its VAT amount", "<P_14_2>40.00</P_14_2>", "",
 			[]string{"XSD-MISSING", ruleKSFScope}, "/Faktura/Fa"},
 		{"two identifiers of the buyer", "<NIP>7771002006</NIP>", "<NIP>7771002006</NIP><BrakID>1</BrakID>",
 			[]string{"XSD-UNEXPECTED", ruleKSFScope}, "/Faktura/Podmiot2/DaneIdentyfikacyjne/BrakID"},
@@ -101,6 +102,36 @@ func TestKSeFFindings(t *testing.T) {
 	}
 }
 
+// TestKSeFContent checks that the content rules of the brochure FA(3) are
+// reported whatever the rule sets, with the source KSeF, the warnings
+// leaving the invoice valid.
+func TestKSeFContent(t *testing.T) {
+	for _, c := range []struct {
+		name, old, new string
+		rule           string
+		valid          bool
+	}{
+		{"subordinate unit without Podmiot3", "<JST>2</JST>", "<JST>1</JST>", "KSF-03", true},
+		{"exempt sale without P_19", "<P_19>1</P_19>\n\t\t\t\t<P_19A>art. 43 ust. 1 pkt 29 lit. c ustawy o VAT</P_19A>", "<P_19N>1</P_19N>", "KSF-12", false},
+	} {
+		doc := readXML(t, ksefInvoice)
+		if !strings.Contains(doc, c.old) {
+			t.Fatalf("%s: %q not found", c.name, c.old)
+		}
+		doc = strings.Replace(doc, c.old, c.new, 1)
+		for _, opts := range []*Options{nil, {Rules: Schema}, {Rules: EN16931 | France}} {
+			r := XML([]byte(doc), opts)
+			if got := ruleIDs(r); !slices.Equal(got, []string{c.rule, ruleKSFScope}) {
+				t.Errorf("%s %+v: findings = %v", c.name, opts, r.Findings)
+				continue
+			}
+			if f := r.Findings[0]; f.Source != SourceKSeF || f.Line == 0 || r.Valid() != c.valid {
+				t.Errorf("%s %+v: %+v, valid = %v", c.name, opts, f, r.Valid())
+			}
+		}
+	}
+}
+
 func TestCatalogKSeF(t *testing.T) {
 	ids := func(c []RuleInfo) []string {
 		var out []string
@@ -111,7 +142,11 @@ func TestCatalogKSeF(t *testing.T) {
 		}
 		return out
 	}
-	if got := ids(Catalog(Schema)); !slices.Equal(got, []string{ruleKSFValue, ruleKSFScope}) {
+	want := []string{ruleKSFValue, ruleKSFScope}
+	for i := 3; i <= 20; i++ {
+		want = append(want, fmt.Sprintf("KSF-%02d", i))
+	}
+	if got := ids(Catalog(Schema)); !slices.Equal(got, want) {
 		t.Errorf("Catalog(Schema) KSF rules = %v", got)
 	}
 	if got := ids(Catalog(EN16931 | FacturX | France | Germany | Peppol | Netherlands)); got != nil {

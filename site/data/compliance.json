@@ -174,7 +174,7 @@
         {"text": "cp_pl_peppol", "status": "yes", "rules": ["Peppol", "EN16931"]},
         {"text": "cp_pl_fa3", "status": "yes", "rules": ["ksef", "Schema"]},
         {"text": "cp_pl_read", "status": "yes", "rules": ["ksef.Parse", "ksef.Marshal"]},
-        {"text": "cp_pl_rules", "status": "no"},
+        {"text": "cp_pl_rules", "status": "partial", "rules": ["Schema"]},
         {"text": "cp_pl_farr", "status": "no"},
         {"text": "cp_pl_qr", "status": "no"},
         {"text": "cp_pl_send", "status": "no"}
