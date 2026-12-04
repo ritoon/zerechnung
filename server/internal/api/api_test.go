@@ -442,6 +442,29 @@ func TestValidate(t *testing.T) {
 	}
 }
 
+// TestValidateFormat checks the format that the report of /v1/validate
+// names for the XML syntaxes outside EN 16931, with their version.
+func TestValidateFormat(t *testing.T) {
+	e := newEnv(t, nil)
+	for _, c := range []struct{ file, want string }{
+		{"facturae/testdata/b2g.xml", "Facturae 3.2.2"},
+		{"finvoice/testdata/invoice.xml", "Finvoice 3.0"},
+		{"finvoice/testdata/invoice-201.xml", "Finvoice 2.01"},
+		{"ebinterface/testdata/invoice.xml", "ebInterface 6.1"},
+		{"ebinterface/testdata/invoice-4p3.xml", "ebInterface 4.3"},
+	} {
+		doc, err := os.ReadFile("../../../" + c.file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, body := e.do("POST", "/v1/validate", "application/xml", doc)
+		var r report
+		if err := json.Unmarshal(body, &r); err != nil || resp.StatusCode != 200 || r.Format != c.want {
+			t.Errorf("%s: format %q, want %q: status %d: %.300s", c.file, r.Format, c.want, resp.StatusCode, body)
+		}
+	}
+}
+
 // TestValidateSlovakia checks the Slovak rule set: ?rules=sk applies it,
 // ?auto=true for a seller in Slovakia, and not otherwise.
 func TestValidateSlovakia(t *testing.T) {
