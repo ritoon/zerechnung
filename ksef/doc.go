@@ -24,10 +24,13 @@
 // invoice.Extension), which Marshal writes back where the schema places
 // them.
 //
+// The package also builds, reads and checks the QR codes that a
+// visualization of an invoice carries (see the section QR codes below).
+//
 // Nothing is sent to the KSeF: its API (the sessions, the tokens and the
 // encryption of the invoices sent), the KSeF number that it assigns, the
-// verification QR codes of a visualization, the invoices FA_RR(1) of the
-// flat-rate farmers and the JPK files are outside the package.
+// invoices FA_RR(1) of the flat-rate farmers and the JPK files are outside
+// the package.
 //
 // # Mapping
 //
@@ -220,6 +223,24 @@
 // sender, the uniqueness of the invoice, the business validations of the
 // ministry) are not run.
 //
+// # QR codes
+//
+// A visualization of an invoice of the KSeF, a PDF or a print, carries
+// QR codes whose addresses lead to the service of verification of the
+// KSeF. The code I (InvoiceQR, NewInvoiceQR) lets anyone check that the
+// invoice is in the KSeF and unchanged, and download it: it holds the NIP
+// of the seller, the issue date and the SHA-256 of the file of the
+// invoice. An invoice issued offline, before it reaches the KSeF, also
+// carries the code II (CertificateQR), which lets anyone check that the
+// issuer holds a KSeF certificate and the right to issue the invoice: it
+// holds the context of the issuer, the serial number of its certificate and
+// a signature by its private key, in RSASSA-PSS or ECDSA P-256 (Sign,
+// Verify). The symbols are encoded at error correction level M, the level
+// of the client of the ministry, which the documentation does not name.
+// What only the KSeF knows is not checked: that the invoice was received,
+// that the certificate is a valid KSeF certificate and that its holder has
+// the right to issue in the context.
+//
 // # Sources
 //
 // The schemas are those of the Ministry of Finance: the logical structure
@@ -236,4 +257,12 @@
 // examples of the ministry (« Przykładowe pliki dla struktury logicznej
 // e-Faktury FA(3) », gov.pl) from the directory named by FX_KSEF (see
 // conformance/fetch.sh).
+//
+// The QR codes follow the documentation of the ministry, « Kody
+// weryfikujące QR » of 21 August 2025 (kody-qr.md of the same repository,
+// commit dc1b4a2), whose two examples are tested; the identifiers of the
+// contexts follow the patterns of its authentication schema
+// (schemat_auth_v2-1.xsd), and the error correction level the client of
+// the ministry (github.com/CIRFMF/ksef-client-csharp, MIT licence,
+// QrCodeService: QRCoder at its default level, M).
 package ksef
