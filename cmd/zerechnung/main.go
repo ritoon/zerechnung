@@ -2,12 +2,12 @@
 // XRechnung invoices. validate and json also accept a CII or UBL 2.1 XML
 // invoice, a FatturaPA document (Italy), a Facturae document (Spain), an
 // ebInterface invoice (Austria), a Finvoice invoice (Finland, 3.0 and
-// 2.01), an e-arve file (Estonia), the invoice data of Online Számla 3.0
-// (Hungary), a status of the life cycle of a French invoice (CDAR) and a
-// report of the French e-reporting (flux 10), whose syntax is detected from
-// the root element; validate checks a FatturaPA, Facturae, ebInterface,
-// Finvoice, e-arve, Online Számla or CDAR document or an e-reporting report
-// against its XML schema, a FatturaPA document against
+// 2.01), a TEAPPSXML 3.0 document (Finland), an e-arve file (Estonia), the
+// invoice data of Online Számla 3.0 (Hungary), a status of the life cycle of
+// a French invoice (CDAR) and a report of the French e-reporting (flux 10),
+// whose syntax is detected from the root element; validate checks a
+// FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-arve, Online
+// Számla or CDAR document or an e-reporting report against its XML schema, a FatturaPA document against
 // the checks of the SDI on its content too, an OIOUBL 2.1 invoice or credit
 // note (Denmark) against the OIOUBL schematron, a CDAR status against the
 // rules BR-FR-CDV, a report against the rules of the PPF (schematron Flux10),
@@ -60,6 +60,7 @@ import (
 	"github.com/ritoon/zerechnung/internal/xmltree"
 	"github.com/ritoon/zerechnung/invoice"
 	"github.com/ritoon/zerechnung/onlineszamla"
+	"github.com/ritoon/zerechnung/teappsxml"
 	"github.com/ritoon/zerechnung/ubl"
 	"github.com/ritoon/zerechnung/validate"
 )
@@ -67,8 +68,8 @@ import (
 const usage = `zerechnung reads, validates and creates Factur-X / ZUGFeRD / XRechnung invoices.
 validate and json also accept an XML invoice in CII or UBL 2.1 syntax, a
 FatturaPA document, a Facturae document, an ebInterface invoice (4.3 to
-6.1), a Finvoice invoice (3.0 and 2.01), an Estonian e-arve file (1.2.EN),
-the invoice data of Online Számla 3.0 (Hungary), a status of the life cycle
+6.1), a Finvoice invoice (3.0 and 2.01), a TEAPPSXML 3.0 document
+(Finland), an Estonian e-arve file (1.2.EN), the invoice data of Online Számla 3.0 (Hungary), a status of the life cycle
 of a French invoice (CDAR) and a report of the French e-reporting (flux
 10):
 validate checks them against their XML schema, FatturaPA against the checks
@@ -329,7 +330,7 @@ func report(data []byte, opts *validate.Options, asJSON bool, w io.Writer) (int,
 		r   *validate.Report
 		err error
 	)
-	var format string            // the format of a FatturaPA (FPA12 or FPR12), Facturae (3.2, 3.2.1 or 3.2.2), ebInterface (4.3 to 6.1), Finvoice (3.0 or 2.01), e-arve, Online Számla, OIOUBL or CDAR document, or of an e-reporting report
+	var format string            // the format of a FatturaPA (FPA12 or FPR12), Facturae (3.2, 3.2.1 or 3.2.2), ebInterface (4.3 to 6.1), Finvoice (3.0 or 2.01), TEAPPSXML, e-arve, Online Számla, OIOUBL or CDAR document, or of an e-reporting report
 	var signature *signatureInfo // the signature of a Facturae document
 	if isPDF(data) {
 		r, _, err = zerechnung.Check(data, opts)
@@ -349,6 +350,8 @@ func report(data []byte, opts *validate.Options, asJSON bool, w io.Writer) (int,
 			format = strings.TrimSpace("e-arve " + earve.Version(root))
 		} else if perr == nil && finvoice.IsFinvoice(root) {
 			format = "Finvoice " + finvoice.Version(root)
+		} else if perr == nil && teappsxml.IsTEAPPSXML(root) {
+			format = "TEAPPSXML " + teappsxml.Version
 		} else if perr == nil && onlineszamla.IsInvoiceData(root) {
 			format = "Online Számla " + onlineszamla.SchemaVersion
 		} else if perr == nil && dk.IsOIOUBL(root) {
@@ -762,9 +765,9 @@ func writeStatusJSON(data []byte, w io.Writer) error {
 }
 
 // parseInvoices reads a CII, UBL, FatturaPA, Facturae, ebInterface,
-// Finvoice, e-arve or Online Számla document, detected from the root
-// element. A FatturaPA, Facturae, e-arve or Online Számla document may hold
-// several invoices.
+// Finvoice, TEAPPSXML, e-arve or Online Számla document, detected from the
+// root element. A FatturaPA, Facturae, TEAPPSXML, e-arve or Online Számla
+// document may hold several invoices.
 func parseInvoices(data []byte) ([]*invoice.Invoice, error) {
 	var inv *invoice.Invoice
 	var err error
@@ -778,6 +781,8 @@ func parseInvoices(data []byte) ([]*invoice.Invoice, error) {
 		return earve.ParseAll(data)
 	} else if perr == nil && finvoice.IsFinvoice(root) {
 		inv, err = finvoice.Parse(data)
+	} else if perr == nil && teappsxml.IsTEAPPSXML(root) {
+		return teappsxml.ParseAll(data)
 	} else if perr == nil && onlineszamla.IsInvoiceData(root) {
 		return onlineszamla.ParseAll(data)
 	} else if perr == nil && ubl.IsUBL(root) {

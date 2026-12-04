@@ -138,10 +138,14 @@
 //
 // # Limits
 //
+// Finvoice 1.3 and 2.0 are not supported: Parse returns ErrNotFinvoice for
+// a document of these versions, and validate.XML does not recognize it.
 // TEAPPSXML 3.0, the format of Tieto that the Finnish operators also
-// exchange, is not supported, nor Finvoice 1.3 and 2.0: Parse returns
-// ErrNotFinvoice for a document of these versions, and validate.XML does
-// not recognize it. The SOAP and ebXML envelopes of the transmission
+// exchange, is read and written by package teappsxml, which shares the
+// national block: Marshal writes the data that TEAPPSXML shares with
+// Finvoice (Finland.InvoiceTypeText, Finland.Message,
+// Finland.Epi.InstructionID) and reports the TEAPPSXML data of the block
+// (Finland.TEAPPSXML) as lost. The SOAP and ebXML envelopes of the transmission
 // between banks and operators, and the rendering of the invoice by the XSL
 // style sheets of Finanssiala, are outside the package.
 //

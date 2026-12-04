@@ -142,8 +142,9 @@ type Invoice struct {
 	// Estonia is the national block of the Estonian e-invoice (e-arve, see
 	// Estonia), read and written by package earve only.
 	Estonia *Estonia
-	// Finland is the national block of the Finnish Finvoice format (see
-	// Finland), read and written by package finvoice only.
+	// Finland is the national block of the Finnish Finvoice and TEAPPSXML
+	// formats (see Finland), read and written by packages finvoice and
+	// teappsxml only.
 	Finland *Finland
 	// Hungary is the national block of the invoice data of the Hungarian
 	// Online Számla system (see Hungary), read and written by package

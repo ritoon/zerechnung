@@ -32,7 +32,7 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 FROM gcr.io/distroless/static-debian12:nonroot
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="zerechnung" \
-      org.opencontainers.image.description="HTTP API that creates, signs, validates and converts Factur-X, ZUGFeRD, XRechnung, UBL, FatturaPA and Facturae e-invoices, and validates ebInterface and Finvoice ones" \
+      org.opencontainers.image.description="HTTP API that creates, signs, validates and converts Factur-X, ZUGFeRD, XRechnung, UBL, FatturaPA and Facturae e-invoices, and validates ebInterface, Finvoice and TEAPPSXML ones" \
       org.opencontainers.image.source="https://github.com/ritoon/zerechnung" \
       org.opencontainers.image.documentation="https://github.com/ritoon/zerechnung/tree/main/server" \
       org.opencontainers.image.licenses="MIT" \
