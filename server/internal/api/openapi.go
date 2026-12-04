@@ -155,9 +155,9 @@ func openAPI(version string) ([]byte, error) {
 				"summary":     "Extract the XML of a hybrid PDF, or read it or an XML invoice (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla) as JSON",
 				"parameters":  []obj{q("format", "xml (default, PDF only) or json.", obj{"type": "string", "enum": []string{"xml", "json"}})},
 				"requestBody": document,
-				"responses": merge(obj{"200": obj{"description": "The XML or the invoice", "content": obj{
+				"responses": merge(obj{"200": obj{"description": "The XML, the invoice, or an array of invoices when the document holds several (a FatturaPA or Facturae batch, a TEAPPSXML or e-arve file of several invoices, invoice data of Online Számla that modify several invoices)", "content": obj{
 					"application/xml":  obj{"schema": str},
-					"application/json": obj{"schema": ref("Invoice")},
+					"application/json": obj{"schema": obj{"oneOf": []obj{ref("Invoice"), {"type": "array", "minItems": 2, "items": ref("Invoice")}}}},
 				}}}, errs("422")),
 			}},
 			"/v1/pdfa": obj{"post": obj{
