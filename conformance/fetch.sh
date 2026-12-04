@@ -305,6 +305,16 @@ fetch_file "$DEST/earve/e-invoice_ver1.2.EN.xsd" "$ITL/IoB/uued/e-invoice_ver1.2
 fetch_file "$DEST/earve/EE_einvoice_1.2.zip" "$ITL/EE_einvoice_1.2.zip" \
 	3b28246c95368f78126160cc3ec5023ef5e8c9343b35fb051a0450fb412f49c3
 
+# TEAPPSXML 3.0 of Tieto (Tieto Finland Oy, Value Networks), page
+# www.tieto.com/en/products-and-services/industry-software/teappsxml/
+# (FX_TEAPPSXML, the directory): the invoice schema of 26.3.2018, updated
+# 30.9.2019, from which internal/schema/teappsxml_tables_gen.go is
+# generated (internal/schema/gen checks the same sum). Not copied into the
+# repository: it bears "Copyright Tieto Finland Oy, Value Networks" and
+# states no licence.
+fetch_file "$DEST/teappsxml/teappsxmlv30_schema_invoices.xsd" \
+	https://www.tieto.com/siteassets/04-indtech/teappsxml/teappsxmlv30_schema_invoices.xsd \
+	0175e0977828ab9d008ba65c5d04ac0b9577a60fe26cac69eb03feb5518d20cd
 # e-SLOG 2.0, the Slovenian e-invoice of GZS (FX_ESLOG, the archive): the
 # English documentation of August 2020 published by ePOS, which holds the
 # schema eSLOG20_INVOIC_v200.xsd, from which
@@ -370,6 +380,7 @@ vars=(
 	"FX_ONLINESZAMLA=$DEST/online-invoice/sample/Data sample"
 	"FX_ONLINESZAMLA_XSD=$DEST/onlineszamla-xsd"
 	"FX_EARVE=$DEST/earve"
+	"FX_TEAPPSXML=$DEST/teappsxml"
 	"FX_ESLOG=$DEST/eslog/e-SLOG-2.0-08-2020-EN.zip"
 )
 export_vars "${vars[@]}"

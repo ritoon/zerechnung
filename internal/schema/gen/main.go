@@ -7,9 +7,10 @@
 // facturae.gob.es, the UN/CEFACT CDAR D22B schema of the statuses of the
 // life cycle of the French invoices, the schemas of the French
 // e-reporting reports (flux 10 of France_RFE), the Finvoice 3.0 and 2.01
-// schemas of Finanssiala, the schema of the Estonian e-invoice (e-arve) and
-// the schemas of the invoice data of the Hungarian Online Számla 3.0 system
-// of the NAV and the schema of the Slovenian e-SLOG 2.0 invoice.
+// schemas of Finanssiala, the TEAPPSXML 3.0 schema of Tieto, the schema of
+// the Estonian e-invoice (e-arve), the schemas of the invoice data of the
+// Hungarian Online Számla 3.0 system of the NAV and the schema of the
+// Slovenian e-SLOG 2.0 invoice.
 //
 // Usage:
 //
@@ -22,6 +23,7 @@
 //	go run ./gen -cdar [-src dir] [-o cdar_tables_gen.go]
 //	go run ./gen -ereporting [-src dir] [-o ereporting_tables_gen.go]
 //	go run ./gen -finvoice 3.0|2.01 [-src file] [-o finvoice_tables_gen.go]
+//	go run ./gen -teappsxml [-src dir] [-o teappsxml_tables_gen.go]
 //	go run ./gen -earve [-src dir] [-o earve_tables_gen.go]
 //	go run ./gen -onlineszamla [-src dir] [-o onlineszamla_tables_gen.go]
 //	go run ./gen -eslog [-src dir|zip] [-o eslog_tables_gen.go]
@@ -164,6 +166,13 @@
 //     character classes of XML 1.0;
 //   - xs:any namespace="##any" in ExternalSpecificationDetails, compiled as
 //     content that is not checked: its schemas are those of the sender.
+//
+// With -teappsxml, gen reads the TEAPPSXML 3.0 schema of Tieto Finland
+// (teappsxmlv30_schema_invoices.xsd, the Finnish format of the e-invoices
+// exchanged through the operators of Tieto), from a local directory (-src)
+// or downloaded from www.tieto.com, checks its SHA-256 and compiles it with
+// the root INVOICE_CENTER, in no namespace. The schema declares nearly all
+// its elements as global elements, which the content models reference.
 //
 // With -earve, gen reads the schema of the Estonian e-invoice, version
 // 1.2.EN (e-invoice_ver1.2.EN.xsd, published by ITL, the Estonian
@@ -378,6 +387,23 @@ var onlineSzamlaFiles = []struct{ ns, name, url, sum string }{
 	{nsNTCACommon, "common.xsd", "https://raw.githubusercontent.com/nav-gov-hu/Common/1f37f991fd9fb606b29aac9d8e367d52616e3d69/src/schemas/nav/gov/hu/NTCA/common.xsd", "9b323063773718c0bbd9ce3cb22e30e6fac409fb3b6327e39d59e7aab9759541"},
 }
 
+// The schema of TEAPPSXML 3.0 compiled with -teappsxml: the invoice schema
+// of Tieto Finland Oy (Value Networks), version 3.0 of 26.3.2018 updated on
+// 30.9.2019, linked from https://www.tieto.com/en/campaign/2026/teappsxml/
+// and copyrighted by Tieto without a licence: it is downloaded, not copied
+// into the repository. The root element, INVOICE_CENTER, is in no
+// namespace.
+const (
+	teappsxmlOrigin  = "Tieto Finland Oy, Value Networks, TEAPPSXML v.3.0 invoice schema of 26.3.2018, updated 30.9.2019"
+	teappsxmlDir     = "https://www.tieto.com/siteassets/04-indtech/teappsxml/"
+	teappsxmlVersion = "3.0"
+	teappsxmlRoot    = "INVOICE_CENTER"
+)
+
+var teappsxmlFiles = []pinnedFile{
+	{"teappsxmlv30_schema_invoices.xsd", "0175e0977828ab9d008ba65c5d04ac0b9577a60fe26cac69eb03feb5518d20cd"},
+}
+
 // The schema of the Estonian e-invoice compiled with -earve: version 1.2.EN
 // of 28.08.2018, published by ITL with the descriptions of the format. The
 // root element, E_Invoice, is in no namespace.
@@ -566,6 +592,7 @@ func main() {
 	ereporting := flag.Bool("ereporting", false, "compile the schemas of the French e-reporting (flux 10)")
 	onlineSzamla := flag.Bool("onlineszamla", false, "compile the schemas of the invoice data of Online Számla "+onlineSzamlaVersion)
 	earve := flag.Bool("earve", false, "compile the schema of the Estonian e-invoice (e-arve) "+earveVersion)
+	teappsxml := flag.Bool("teappsxml", false, "compile the TEAPPSXML "+teappsxmlVersion+" schema of Tieto")
 	eslog := flag.Bool("eslog", false, "compile the schema of the Slovenian e-SLOG "+eslogVersion+" invoice")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "usage: gen [-o tables_gen.go] <directory of the Factur-X XSD files>")
@@ -579,6 +606,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "       gen -ereporting [-src dir] [-o ereporting_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -onlineszamla [-src dir] [-o onlineszamla_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -earve [-src dir] [-o earve_tables_gen.go]")
+		fmt.Fprintln(os.Stderr, "       gen -teappsxml [-src dir] [-o teappsxml_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -eslog [-src dir|zip] [-o eslog_tables_gen.go]")
 		flag.PrintDefaults()
 	}
@@ -587,7 +615,7 @@ func main() {
 		src []byte
 		err error
 	)
-	if *onlineSzamla || *eslog {
+	if *onlineSzamla || *teappsxml || *eslog {
 		// Compiled on its own: -src and -o are the only other flags.
 		n := flag.NFlag()
 		if *srcPath != "" {
@@ -599,6 +627,13 @@ func main() {
 		if n != 1 || flag.NArg() != 0 {
 			flag.Usage()
 			os.Exit(2)
+		}
+		if *teappsxml {
+			if *out == "" {
+				*out = "teappsxml_tables_gen.go"
+			}
+			writeTables(*out)(generateTEAPPSXML(*srcPath))
+			return
 		}
 		if *eslog {
 			if *out == "" {
@@ -1174,6 +1209,33 @@ func compileEArve(fsys fs.FS) ([]byte, error) {
 	})
 }
 
+// generateTEAPPSXML compiles the TEAPPSXML 3.0 schema, read from the
+// directory src or downloaded from Tieto when src is empty, after checking
+// its SHA-256.
+func generateTEAPPSXML(src string) ([]byte, error) {
+	fsys, err := ciiFiles(ciiSet{dir: teappsxmlDir, files: teappsxmlFiles}, src)
+	if err != nil {
+		return nil, fmt.Errorf("TEAPPSXML: %w", err)
+	}
+	return compileTEAPPSXML(fsys)
+}
+
+// compileTEAPPSXML compiles the schema of teappsxmlFiles, read from fsys,
+// into one schema set whose root is INVOICE_CENTER, in no namespace.
+func compileTEAPPSXML(fsys fs.FS) ([]byte, error) {
+	c := newCompiler(true)
+	if err := c.compileSingle(fsys, []rootDoc{{teappsxmlFiles[0].name, "", teappsxmlRoot}}, nil); err != nil {
+		return nil, fmt.Errorf("TEAPPSXML: %w", err)
+	}
+	return c.emit(teappsxmlVersion, &setInfo{
+		prefix:  "teappsxml",
+		title:   "TEAPPSXML " + teappsxmlVersion,
+		source:  "Source: " + teappsxmlOrigin + ",\n// " + teappsxmlDir + " (SHA-256 of each file):",
+		schemas: "TEAPPSXML schema",
+		roots:   "the root element of a TEAPPSXML document",
+	})
+}
+
 // generateESLOG compiles the schema of the Slovenian e-SLOG 2.0 invoice,
 // read from the archive of ePOS (downloaded when src is empty, or the file
 // src when it ends in .zip) or from the directory src; the archive and the
@@ -1371,6 +1433,25 @@ func newSchemas(fsys fs.FS, lazy bool) *profileSchemas {
 		groups: map[qname]decl{}}
 }
 
+// latin1Reader decodes the schemas declared in ISO-8859-1, as the TEAPPSXML
+// schema is: every byte is the code point of its character.
+func latin1Reader(charset string, r io.Reader) (io.Reader, error) {
+	switch strings.ToLower(charset) {
+	case "iso-8859-1", "iso8859-1", "latin1", "latin-1":
+	default:
+		return nil, fmt.Errorf("unsupported encoding %q", charset)
+	}
+	data, err := io.ReadAll(r)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]rune, len(data))
+	for i, b := range data {
+		out[i] = rune(b)
+	}
+	return strings.NewReader(string(out)), nil
+}
+
 func (ps *profileSchemas) load(name string) (*schemaDoc, error) {
 	name = path.Clean(name)
 	if doc, ok := ps.docs[name]; ok {
@@ -1381,7 +1462,9 @@ func (ps *profileSchemas) load(name string) (*schemaDoc, error) {
 		return nil, err
 	}
 	var root xnode
-	if err := xml.Unmarshal(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")), &root); err != nil {
+	d := xml.NewDecoder(bytes.NewReader(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))))
+	d.CharsetReader = latin1Reader
+	if err := d.Decode(&root); err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
 	if !root.is("schema") {
@@ -1941,8 +2024,10 @@ func (pc *profileCompiler) element(doc *schemaDoc, n *xnode, global bool) (gPart
 		}
 	}
 	if part.typ == nil {
-		// xs:anyType is not supported: every element of the schemas has a type.
-		return gPart{}, fmt.Errorf("element %s has no type", display)
+		// An element without type has the type xs:anyType, which admits
+		// any attribute and any content (PAYMENT_CONTROL in the TEAPPSXML
+		// schema): it is not checked.
+		part.typ = pc.intern(&gType{name: "xs:anyType (not checked)", content: contentSkip})
 	}
 	return part, nil
 }
@@ -2115,7 +2200,9 @@ func (pc *profileCompiler) complexBody(doc *schemaDoc, n *xnode, t *gType) error
 		return fmt.Errorf("%s: %w", name, err)
 	}
 	if n.attr("mixed") == "true" {
-		return fmt.Errorf("%s: mixed content is not supported", name)
+		if err := pc.mixedText(n, t); err != nil {
+			return fmt.Errorf("%s: %w", name, err)
+		}
 	}
 	for _, c := range n.Children {
 		switch {
@@ -2155,6 +2242,31 @@ func (pc *profileCompiler) complexBody(doc *schemaDoc, n *xnode, t *gType) error
 			return fmt.Errorf("%s: unsupported xs:%s", name, c.XMLName.Local)
 		}
 	}
+	return nil
+}
+
+// mixedText compiles the mixed content of the complex type n, which admits
+// character data between its child elements. Only the two forms of the
+// TEAPPSXML schema are supported: a mixed type without particles, whose
+// content is any text without child elements (an xs:string, as the amounts
+// of TEAPPSXML, which declare only attributes), and a mixed type with simple
+// content, where mixed has no effect.
+func (pc *profileCompiler) mixedText(n *xnode, t *gType) error {
+	for _, c := range n.Children {
+		switch {
+		case c.is("annotation"), c.is("attribute"):
+		case c.is("simpleContent"):
+			return nil
+		default:
+			return fmt.Errorf("mixed content with xs:%s is not supported", c.XMLName.Local)
+		}
+	}
+	s, err := pc.simpleByName(qname{nsXS, "string"})
+	if err != nil {
+		return err
+	}
+	t.content = contentSimple
+	t.simple = s
 	return nil
 }
 
@@ -2378,6 +2490,22 @@ func (pc *profileCompiler) soleChoice(doc *schemaDoc, g *xnode) (*xnode, error) 
 	return &merged, nil
 }
 
+// soleElement returns the only particle of the group g when it is an
+// element, nil otherwise.
+func soleElement(g *xnode) *xnode {
+	var e *xnode
+	for _, c := range g.Children {
+		switch {
+		case c.is("annotation"):
+		case c.is("element") && e == nil:
+			e = c
+		default:
+			return nil
+		}
+	}
+	return e
+}
+
 // nestedChoice flattens into the sequence of t a choice it holds, whose
 // alternatives are sequences of elements or single elements (the choice
 // between Denominazione, and Nome and Cognome, of FatturaPA): the elements
@@ -2400,6 +2528,24 @@ func (pc *profileCompiler) nestedChoice(doc *schemaDoc, ch *xnode, t *gType, gro
 	}
 	if maxOcc != 1 {
 		return errors.New("repeated nested xs:choice is not supported")
+	}
+	if e := soleElement(ch); e != nil {
+		// A choice of a single element that occurs at most once, and that
+		// the choice or the element makes optional, is that optional
+		// element (the INVOICES of the CONTENT_FRAME of TEAPPSXML). Any
+		// other choice of a single alternative stops the generator below.
+		eMin, eMax, err := occurs(e)
+		if err != nil {
+			return fmt.Errorf("nested xs:choice: %w", err)
+		}
+		if eMax == 1 && (minOcc == 0 || eMin == 0) {
+			part, err := pc.element(doc, e, false)
+			if err != nil {
+				return err
+			}
+			part.min = 0
+			return add(part)
+		}
 	}
 	type alt struct {
 		parts []gPart

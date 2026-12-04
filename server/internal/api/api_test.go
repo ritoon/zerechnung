@@ -450,6 +450,7 @@ func TestValidateFormat(t *testing.T) {
 		{"facturae/testdata/b2g.xml", "Facturae 3.2.2"},
 		{"finvoice/testdata/invoice.xml", "Finvoice 3.0"},
 		{"finvoice/testdata/invoice-201.xml", "Finvoice 2.01"},
+		{"teappsxml/testdata/invoice.xml", "TEAPPSXML 3.0"},
 		{"ebinterface/testdata/invoice.xml", "ebInterface 6.1"},
 		{"ebinterface/testdata/invoice-4p3.xml", "ebInterface 4.3"},
 		{"eslog/testdata/invoice.xml", "e-SLOG 2.0"},
@@ -676,6 +677,7 @@ func TestExtractNational(t *testing.T) {
 		national     func(*invoice.Invoice) bool
 	}{
 		{"finvoice/testdata/invoice.xml", "2026-0412", func(inv *invoice.Invoice) bool { return inv.Finland != nil }},
+		{"teappsxml/testdata/credit-note.xml", "2026-0431", func(inv *invoice.Invoice) bool { return inv.Finland != nil && inv.Finland.TEAPPSXML != nil }},
 		{"ebinterface/testdata/invoice.xml", "2026-0118", func(inv *invoice.Invoice) bool { return inv.Austria != nil }},
 		{"eslog/testdata/credit-note.xml", "2026-D007", func(inv *invoice.Invoice) bool { return inv.Slovenia != nil }},
 	} {
