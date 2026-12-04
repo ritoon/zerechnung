@@ -137,8 +137,10 @@ type InvoiceQR struct {
 // production: the NIP of the seller (Podmiot1/DaneIdentyfikacyjne/NIP), the
 // issue date (Fa/P_1) and the SHA-256 of data, byte for byte as sent to the
 // KSeF. Set Env on the result for the demo or test environment. It fails
-// when data is not a structured invoice FA(3) (the error then wraps
-// ErrNotFaktura), or when its NIP or its date is missing or malformed.
+// when data is not an invoice of the KSeF (the error then wraps
+// ErrNotFaktura), when it is a VAT RR invoice FA_RR(1), whose code I the
+// documentation of the KSeF does not describe (it gives the issue date P_1
+// of FA(3) only), or when its NIP or its date is missing or malformed.
 func NewInvoiceQR(data []byte) (*InvoiceQR, error) {
 	root, err := xmltree.Parse(data)
 	if err != nil {
@@ -146,6 +148,9 @@ func NewInvoiceQR(data []byte) (*InvoiceQR, error) {
 	}
 	if err := checkRoot(root); err != nil {
 		return nil, err
+	}
+	if Version(root) != SchemaVersion {
+		return nil, &QRError{Field: "invoice", Msg: "a VAT RR invoice " + SchemaVersionRR + " has no code I: the documentation of the KSeF describes it with the issue date P_1 of " + SchemaVersion + " only"}
 	}
 	q := &InvoiceQR{NIP: root.Value("Podmiot1/DaneIdentyfikacyjne/NIP"), Hash: sha256.Sum256(data)}
 	if s := root.Value("Fa/P_1"); s != "" {

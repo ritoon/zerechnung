@@ -760,6 +760,42 @@ func TestKSeF(t *testing.T) {
 	}
 }
 
+// TestKSeFRR reads a Polish VAT RR invoice FA_RR(1) with json, and checks
+// it with validate: the format names FA_RR(1), only the warning KSF-02 is
+// left, and the schema of FA_RR(1) reports an altered copy.
+func TestKSeFRR(t *testing.T) {
+	const name = "../../ksef/testdata/rr.xml"
+	var out bytes.Buffer
+	if err := jsonCmd([]string{name}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var inv struct {
+		Number, TypeCode string
+		Poland           struct{ Kind string }
+		Seller           struct{ TaxRegistrationID string }
+		Totals           struct{ TaxTotal, GrandTotal string }
+	}
+	if err := json.Unmarshal(out.Bytes(), &inv); err != nil || inv.Number != "RR/2026/03/014" || inv.TypeCode != "389" ||
+		inv.Poland.Kind != "VAT_RR" || inv.Seller.TaxRegistrationID != "8291003006" || inv.Totals.TaxTotal != "199.50" ||
+		inv.Totals.GrandTotal != "3049.50" {
+		t.Errorf("json %s: %+v, %v", name, inv, err)
+	}
+
+	code, got := runValidate(t, name)
+	if code != 0 || len(got) != 1 || !got["KSF-02"] {
+		t.Errorf("validate %s: code %d, findings %v", name, code, got)
+	}
+	out.Reset()
+	if code, err := validateCmd([]string{name}, &out); err != nil || code != 0 || !strings.HasPrefix(out.String(), "Format: KSeF FA_RR(1)\n") ||
+		!strings.Contains(out.String(), "the VAT RR invoice FA_RR(1) of the KSeF") {
+		t.Errorf("validate %s: code %d, %v\n%s", name, code, err, out.String())
+	}
+	bad := mutated(t, name, "<P_9>7</P_9>", "<P_9>23</P_9>")
+	if code, got := runValidate(t, bad); code != 1 || !got["XSD-TYPE"] || !got["KSF-02"] {
+		t.Errorf("validate of a rate of FA(3): code %d, findings %v", code, got)
+	}
+}
+
 // TestEArve reads an Estonian e-invoice with json, and checks it with
 // validate: the schema passes, EA-02 says that the EN 16931 rules are not
 // checked, and an unreadable value is reported.

@@ -331,7 +331,7 @@
     "cp_pl_fa3": "Facture structurée FA(3) du KSeF : schéma XML du ministère des Finances et valeurs illisibles",
     "cp_pl_read": "Factures FA(3) lues dans le modèle de facture, qui suit EN 16931, les données polonaises dans un bloc national, et écrites depuis une facture lue en UBL ou en CII",
     "cp_pl_rules": "Règles de contenu de la brochure du ministère sur FA(3) (cohérence des annotations, des groupes de TVA et des totaux)",
-    "cp_pl_farr": "Factures des agriculteurs au régime forfaitaire (structure logique FA_RR(1))",
+    "cp_pl_farr": "Factures VAT RR des achats aux agriculteurs au régime forfaitaire (structure logique FA_RR(1)) : schéma XML du ministère des Finances, lues dans le modèle de facture et écrites depuis lui",
     "cp_pl_qr": "Codes QR du KSeF imprimés sur la représentation visuelle de la facture (code I, et code II des modes hors ligne)",
     "cp_pl_send": "Envoi au KSeF par son API (sessions, jetons), et le JPK",
     "cp_ie_intro": "Les acheteurs publics acceptent les factures EN 16931 et Peppol depuis 2019. Revenue prévoit la facture électronique entre entreprises, avec une déclaration en temps réel, à partir du 1er novembre 2028, en commençant par les grandes entreprises.",

@@ -1,7 +1,11 @@
 // Package ksef reads and writes the structured invoice FA(3) of the Polish
 // KSeF (Krajowy System e-Faktur, the national e-invoicing system of the
 // Ministry of Finance): the Faktura document of the logical structure FA(3)
-// of 25 June 2025, which a Polish seller issues in the KSeF.
+// of 25 June 2025, which a Polish seller issues in the KSeF. It also reads
+// and writes the VAT RR invoice of the logical structure FA_RR(1) of
+// 6 March 2026, which a VAT taxpayer issues in the KSeF for the
+// agricultural products it buys from a flat-rate farmer (see FA_RR(1)
+// below).
 //
 // FA(3) is not a syntax of EN 16931: it is the national format of the
 // Polish invoice, whose data differ from those of EN 16931 (totals by group
@@ -15,7 +19,8 @@
 // cii.Marshal and ubl.Marshal reporting the Polish data as lost in strict
 // mode. Marshal writes an invoice.Invoice as an invoice FA(3), from its
 // national blocks and its EN 16931 fields, so that an invoice read from
-// UBL or CII can be issued in the KSeF.
+// UBL or CII can be issued in the KSeF; an invoice of kind VAT_RR or
+// KOR_VAT_RR (invoice.Poland.Kind) as a VAT RR invoice FA_RR(1).
 //
 // Reading is tolerant: any namespace prefix is accepted (the namespace is
 // checked), values are trimmed, a value that cannot be read is reported as
@@ -28,9 +33,8 @@
 // visualization of an invoice carries (see the section QR codes below).
 //
 // Nothing is sent to the KSeF: its API (the sessions, the tokens and the
-// encryption of the invoices sent), the KSeF number that it assigns, the
-// invoices FA_RR(1) of the flat-rate farmers and the JPK files are outside
-// the package.
+// encryption of the invoices sent), the KSeF number that it assigns and the
+// JPK files are outside the package.
 //
 // # Mapping
 //
@@ -160,6 +164,67 @@
 // new means of transport and the data of the parties of a correction
 // (Podmiot1K, Podmiot2K) stay as extensions.
 //
+// # FA_RR(1)
+//
+// A VAT RR invoice (faktura VAT RR, art. 116 of the VAT law) is issued by
+// the buyer, a VAT taxpayer, for the products it buys from a flat-rate
+// farmer, who does not charge VAT: the buyer pays the farmer a flat-rate
+// refund of VAT (zryczałtowany zwrot podatku) of 6.5 or 7 % of the net
+// amount, which it deducts. The ministry publishes no mapping to EN 16931
+// either; the package maps it as a self-billed invoice whose seller is the
+// farmer and whose VAT is the refund, and follows the documentation of the
+// schema for the meaning of each element:
+//
+//   - BT-3: RodzajFaktury, kept in the national block. VAT_RR is 389, a
+//     self-billed invoice, since the buyer issues it; KOR_VAT_RR, its
+//     correction, is 384, with the correction block of FA(3) (BG-3 and
+//     the national block). Marshal writes FA_RR(1) for these two kinds
+//     only.
+//   - BT-1 P_4C, BT-2 P_4B, its place P_1M, BT-72 P_4A; the date of
+//     purchase of a line (P_4AA) is its line delivery date.
+//   - BG-4 Seller: the farmer (Podmiot1, dostawca). BT-27 Nazwa, BT-32 its
+//     NIP, BT-29 its number at the buyer (NrKontrahenta) without scheme,
+//     BG-5 Adres, BG-6 the first DaneKontaktowe.
+//   - BG-7 Buyer: the issuer (Podmiot2, nabywca). BT-44 Nazwa, its NIP as
+//     its tax registration identifier, BG-8 Adres, BG-9 the first
+//     DaneKontaktowe; its status (StatusInfoPodatnika) goes to the national
+//     block of the party.
+//   - BG-25 Invoice line: FakturaRRWiersz. BT-126 NrWierszaFa, BT-153 P_5,
+//     BT-154 the grade or kind of the product (P_6C), BT-157 GTIN, BT-129
+//     P_6B, BT-130 P_6A (the units of FA(3)), BT-146 P_7, BT-131 P_8. The
+//     rate of the refund (P_9) is the VAT rate of the line, of category S;
+//     the refund of the line (P_10) and the amount with the refund (P_11)
+//     go to the national block of the line, which Marshal derives from the
+//     net amount and the rate when they are not set. The UUID, PKWiU and CN
+//     codes, the exchange rate and the line of the state before a
+//     correction (StanPrzed, read negated) go to the national block, as in
+//     FA(3).
+//   - BG-23 VAT breakdown: category S at the rate of the lines, whose
+//     taxable amount (BT-116) and VAT (BT-117) are the total net amount
+//     (P_11_1) and the total refund (P_11_2); the sums of the lines of each
+//     rate when the lines have both rates.
+//   - BG-22 Document totals: BT-109 P_11_1, BT-110 P_11_2, BT-112 and
+//     BT-115 P_12_1; BT-106 is the sum of the line net amounts. BT-6 and
+//     BT-111: PLN and the refund in zlotys (P_11_2W) of an invoice in
+//     another currency.
+//   - BG-16 Payment instructions: a credit transfer (FormaPlatnosci 1,
+//     the only form of FA_RR(1)) is 30; another form (PlatnoscInna) is ZZZ
+//     with its description. Each account of the farmer (RachunekBankowy1)
+//     is a payment means: BT-84 NrRB, BT-86 SWIFT.
+//   - The footer (Stopka) is that of FA(3): BG-1 StopkaFaktury.
+//
+// The amount due in words (P_12_2), the totals in zlotys other than the
+// refund (P_11_1W, P_12_1W), the documents of the payment
+// (DokumentZaplaty), the additional descriptions (DodatkowyOpis), the
+// settlement (Rozliczenie), the third parties (Podmiot3), the
+// correspondence addresses (AdresKoresp), the accounts of the buyer
+// (RachunekBankowy2), the payment identifier and link of the KSeF (IPKSeF,
+// LinkDoPlatnosci) and the data of the parties of a correction (Podmiot1K,
+// Podmiot2K) stay as extensions. P_12_2 is required: without an
+// extension, Marshal writes the amount due in Polish words, the hundredths
+// in digits over 100, followed by the declined word złoty, or by the code
+// of another currency: "trzy tysiące czterdzieści dziewięć złotych 50/100".
+//
 // # Losses
 //
 // From FA(3) to EN 16931, the national blocks and the extensions keep
@@ -197,6 +262,19 @@
 // of the EXTENDED profile, the national blocks of other countries and the
 // extensions that the schema does not place.
 //
+// From EN 16931 to FA_RR(1), Marshal also omits, or reports, what FA_RR(1)
+// cannot carry and FA(3) can: the type codes other than 384 and 389
+// (BT-3), the VAT categories other than S and the rates other than 6.5
+// and 7 (BT-118, BT-119, BT-151), the exemption reasons (BT-120, BT-121),
+// the payee (BG-10), the payment terms (BT-9, BT-20), the forms of payment
+// other than a credit transfer (BT-81, written as another form), the
+// contract, order and despatch advice references (BT-12, BT-13, BT-16),
+// the invoicing period (BG-14), the line allowances (BG-27), the VAT
+// identifier of a party when it is not that of its NIP (BT-31, BT-48), the
+// identifiers of the buyer and the national data of FA(3) (the
+// annotations, the exemption, the margin scheme, the groups of the totals,
+// the codes of the lines).
+//
 // # Limits
 //
 // FA(3) gives the NIP of the seller, its VAT identifier only with the
@@ -212,6 +290,14 @@
 // change the amount due (BT-115), and the partial payments do not change
 // the paid amount (BT-113).
 //
+// The farmer of a VAT RR invoice has a NIP but no VAT identifier: written
+// in UBL or CII, an invoice without the number of the farmer at the buyer
+// (NrKontrahenta, its identifier BT-29) breaks BR-CO-26. The refund is
+// mapped as VAT of category S, which the EN 16931 rules check as such: its
+// amount must be the rate applied to the net amount. The amount in words
+// that Marshal writes is that of the amount due, without checking an
+// amount in words read, which it writes back as read.
+//
 // Marshal writes a document even when a value that the schema requires is
 // missing from the invoice (the NIP of the seller, a rate that FA(3) does
 // not have): validate.XML checks the invoice against the schema and
@@ -219,41 +305,47 @@
 // the data of the invoice decide (KSF-03 to KSF-20: the third parties, the
 // total of each VAT rate, the flags of the VAT procedures, the corrected
 // invoice, the settlement, the payments and the order of an advance
-// invoice). The checks of the KSeF on reception (the authorization of the
-// sender, the uniqueness of the invoice, the business validations of the
-// ministry) are not run.
+// invoice). The content rules of the brochure of the ministry on FA_RR(1)
+// are not checked: validate.XML checks a VAT RR invoice against its schema
+// only. The checks of the
+// KSeF on reception (the authorization of the sender, the uniqueness of
+// the invoice, the business validations of the ministry) are not run.
 //
 // # QR codes
 //
-// A visualization of an invoice of the KSeF, a PDF or a print, carries
-// QR codes whose addresses lead to the service of verification of the
-// KSeF. The code I (InvoiceQR, NewInvoiceQR) lets anyone check that the
-// invoice is in the KSeF and unchanged, and download it: it holds the NIP
-// of the seller, the issue date and the SHA-256 of the file of the
-// invoice. An invoice issued offline, before it reaches the KSeF, also
-// carries the code II (CertificateQR), which lets anyone check that the
-// issuer holds a KSeF certificate and the right to issue the invoice: it
-// holds the context of the issuer, the serial number of its certificate and
-// a signature by its private key, in RSASSA-PSS or ECDSA P-256 (Sign,
-// Verify). The symbols are encoded at error correction level M, the level
-// of the client of the ministry, which the documentation does not name.
-// What only the KSeF knows is not checked: that the invoice was received,
-// that the certificate is a valid KSeF certificate and that its holder has
-// the right to issue in the context.
+// A visualization of an invoice of the KSeF, a PDF or a print, carries QR
+// codes whose addresses lead to the service of verification of the KSeF.
+// The code I (InvoiceQR, NewInvoiceQR) lets anyone check that the invoice
+// is in the KSeF and unchanged, and download it: it holds the NIP of the
+// seller, the issue date and the SHA-256 of the file of the invoice.
+// NewInvoiceQR refuses a VAT RR invoice FA_RR(1): the documentation of the
+// KSeF describes the code I with the issue date P_1 of FA(3) only, which
+// FA_RR(1) does not have. An invoice issued offline, before it reaches the
+// KSeF, also carries the code II (CertificateQR), which lets anyone check
+// that the issuer holds a KSeF certificate and the right to issue the
+// invoice: it holds the context of the issuer, the serial number of its
+// certificate and a signature by its private key, in RSASSA-PSS or ECDSA
+// P-256 (Sign, Verify). The symbols are encoded at error correction level
+// M, the level of the client of the ministry, which the documentation does
+// not name. What only the KSeF knows is not checked: that the invoice was
+// received, that the certificate is a valid KSeF certificate and that its
+// holder has the right to issue in the context.
 //
 // # Sources
 //
-// The schemas are those of the Ministry of Finance: the logical structure
-// FA(3) (schemat_FA(3)_v1-0E.xsd, crd.gov.pl/wzor/2025/06/25/13775) and the
-// domain types it imports (StrukturyDanych, ElementarneTypyDanych and
-// KodyKrajow v10-0E), from the repository github.com/CIRFMF/ksef-docs
+// The schemas are those of the Ministry of Finance: the logical structures
+// FA(3) (schemat_FA(3)_v1-0E.xsd, crd.gov.pl/wzor/2025/06/25/13775) and
+// FA_RR(1) (schemat_FA_RR(1)_v1-1E.xsd, crd.gov.pl/wzor/2026/03/06/14189)
+// and the domain types they import (StrukturyDanych, ElementarneTypyDanych
+// and KodyKrajow v10-0E), from the repository github.com/CIRFMF/ksef-docs
 // (commit dc1b4a2) under the MIT licence, compiled into the package by go
 // generate in internal/schema (their SHA-256 is checked). The meaning of
 // the elements follows the information brochure of the ministry,
 // « Broszura informacyjna dotycząca struktury logicznej FA(3) » of
 // September 2025. The example invoice of the PDF generator of the ministry
 // (github.com/CIRFMF/ksef-pdf-generator, MIT licence) is copied into
-// testdata with its licence, with fictitious invoices; the tests read the
+// testdata with its licence, with fictitious invoices FA(3) and FA_RR(1);
+// the tests read the
 // examples of the ministry (« Przykładowe pliki dla struktury logicznej
 // e-Faktury FA(3) », gov.pl) from the directory named by FX_KSEF (see
 // conformance/fetch.sh).

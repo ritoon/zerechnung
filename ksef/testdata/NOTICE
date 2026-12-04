@@ -40,3 +40,7 @@ clé de contrôle valide), comptes bancaires et numéros KSeF sont inventés.
   korekta.xml    facture rectificative (KOR) avec l'état avant correction
   marza.xml      vente de biens d'occasion sous le régime de la marge
   oss.xml        vente à distance sous le guichet unique (OSS) en euros
+  rr.xml         facture VAT RR (FA_RR(1)) d'un achat de fruits à un agriculteur
+                 au forfait, en złotys
+  rr-korekta.xml correction (KOR_VAT_RR) de rr.xml avec l'état avant correction
+  rr-eur.xml     facture VAT RR en euros, montants en złotys, tiers et règlement

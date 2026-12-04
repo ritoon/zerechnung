@@ -11,18 +11,28 @@ import (
 )
 
 // ksefInvoice is a fictitious invoice FA(3) of package ksef: a domestic sale
-// with a factor.
-const ksefInvoice = "../ksef/testdata/sprzedaz.xml"
+// with a factor; ksefRR and ksefRREUR fictitious VAT RR invoices FA_RR(1),
+// in zlotys and in euros.
+const (
+	ksefInvoice = "../ksef/testdata/sprzedaz.xml"
+	ksefRR      = "../ksef/testdata/rr.xml"
+	ksefRREUR   = "../ksef/testdata/rr-eur.xml"
+)
 
-// TestKSeF checks the invoices FA(3) of package ksef: whatever the rule
-// sets, only the warning KSF-02 is reported.
+// TestKSeF checks the invoices FA(3) and FA_RR(1) of package ksef: whatever
+// the rule sets, only the warning KSF-02 is reported, which names the
+// structure of the invoice.
 func TestKSeF(t *testing.T) {
 	names, err := filepath.Glob("../ksef/testdata/*.xml")
-	if err != nil || len(names) < 6 {
+	if err != nil || len(names) < 9 {
 		t.Fatalf("invoices %v: %v", names, err)
 	}
 	for _, name := range names {
 		doc := []byte(readXML(t, name))
+		scope := "the structured invoice FA(3) of the KSeF is not a syntax of EN 16931: only the XML schema of the Ministry of Finance, the readability of the values (KSF-01) and the content rules"
+		if strings.HasPrefix(filepath.Base(name), "rr") {
+			scope = "the VAT RR invoice FA_RR(1) of the KSeF is not a syntax of EN 16931: only the XML schema of the Ministry of Finance and the readability of the values (KSF-01) are checked"
+		}
 		for _, opts := range []*Options{
 			nil,
 			{Rules: Schema},
@@ -38,7 +48,7 @@ func TestKSeF(t *testing.T) {
 			}
 			f := r.Findings[0]
 			if f.Severity != Warning || f.Source != SourceSyntax || f.Path != "/Faktura" || f.Line != 2 ||
-				!strings.Contains(f.Message, "the structured invoice FA(3) of the KSeF is not a syntax of EN 16931") {
+				!strings.Contains(f.Message, scope) {
 				t.Errorf("%s %+v: KSF-02 = %+v", name, opts, f)
 			}
 			want := invoice.ProfileUnknown
@@ -97,6 +107,40 @@ func TestKSeFFindings(t *testing.T) {
 			}
 			if r := XML([]byte(doc), &Options{Rules: EN16931 | France}); !slices.Equal(ruleIDs(r), []string{ruleKSFScope}) {
 				t.Errorf("without Schema: %v", r.Findings)
+			}
+		})
+	}
+}
+
+// TestKSeFRR checks the schema of FA_RR(1) and KSF-01 on altered copies of
+// VAT RR invoices, and that the content rules of the brochure FA(3) do not
+// apply to them.
+func TestKSeFRR(t *testing.T) {
+	for _, c := range []struct {
+		name, doc, old, new string
+		rules               []string
+		path                string
+	}{
+		{"rate of FA(3)", ksefRR, "<P_9>7</P_9>", "<P_9>23</P_9>",
+			[]string{"XSD-TYPE", ruleKSFScope}, "/Faktura/FakturaRR/FakturaRRWiersz[1]/P_9"},
+		{"unreadable refund", ksefRR, "<P_11_2>199.50</P_11_2>", "<P_11_2>199,50</P_11_2>",
+			[]string{"XSD-TYPE", ruleKSFValue, ruleKSFScope}, "/Faktura/FakturaRR/P_11_2"},
+		{"missing amount in words", ksefRR, "<P_12_2>trzy tysiące czterdzieści dziewięć złotych 50/100</P_12_2>", "",
+			[]string{"XSD-MISSING", ruleKSFScope}, "/Faktura/FakturaRR"},
+		{"deductions that do not add up", ksefRREUR, "<SumaOdliczen>100.00</SumaOdliczen>", "<SumaOdliczen>90.00</SumaOdliczen>",
+			[]string{ruleKSFScope}, "/Faktura"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			doc := readXML(t, c.doc)
+			if !strings.Contains(doc, c.old) {
+				t.Fatalf("%q not found", c.old)
+			}
+			r := XML([]byte(strings.Replace(doc, c.old, c.new, 1)), nil)
+			if got := ruleIDs(r); !slices.Equal(got, c.rules) {
+				t.Fatalf("findings = %v", r.Findings)
+			}
+			if f := r.Findings[0]; f.Path != c.path || f.Line == 0 || r.Valid() != (len(c.rules) == 1) {
+				t.Errorf("first finding = %+v, valid = %v, want the path %s", f, r.Valid(), c.path)
 			}
 		})
 	}

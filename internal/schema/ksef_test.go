@@ -13,10 +13,15 @@ import (
 )
 
 // ksefInvoice and ksefCorrection are fictitious invoices FA(3) of package
-// ksef: a domestic sale with a factor and an exemption, and a correction.
+// ksef: a domestic sale with a factor and an exemption, and a correction;
+// ksefRR, ksefRRCorrection and ksefRREUR fictitious VAT RR invoices
+// FA_RR(1): a purchase in zlotys, its correction and a purchase in euros.
 const (
-	ksefInvoice    = "../../ksef/testdata/sprzedaz.xml"
-	ksefCorrection = "../../ksef/testdata/korekta.xml"
+	ksefInvoice      = "../../ksef/testdata/sprzedaz.xml"
+	ksefCorrection   = "../../ksef/testdata/korekta.xml"
+	ksefRR           = "../../ksef/testdata/rr.xml"
+	ksefRRCorrection = "../../ksef/testdata/rr-korekta.xml"
+	ksefRREUR        = "../../ksef/testdata/rr-eur.xml"
 )
 
 // checkKSeF parses data and runs CheckKSeF.
@@ -31,12 +36,12 @@ func checkKSeF(t testing.TB, data []byte) *rules.Report {
 	return r
 }
 
-// ksefSamples returns the invoices FA(3) of package ksef.
+// ksefSamples returns the invoices FA(3) and FA_RR(1) of package ksef.
 func ksefSamples(t testing.TB) []string {
 	t.Helper()
 	names, err := filepath.Glob("../../ksef/testdata/*.xml")
 	if err != nil || len(names) == 0 {
-		t.Fatalf("no invoices FA(3): %v", err)
+		t.Fatalf("no KSeF invoices: %v", err)
 	}
 	return names
 }
@@ -131,6 +136,27 @@ var ksefMutations = []ksefMutation{
 	{name: "element in the namespace of the types", old: "<P_1M>Warszawa</P_1M>", new: `<etd:P_1M xmlns:etd="http://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/01/05/eD/DefinicjeTypy/">Warszawa</etd:P_1M>`, rule: RuleNamespace},
 	{name: "missing kind", old: "<RodzajFaktury>VAT</RodzajFaktury>", rule: RuleMissing, msg: "RodzajFaktury is missing in Fa"},
 	{name: "four contacts", old: "</DaneKontaktowe>", new: "</DaneKontaktowe><DaneKontaktowe/><DaneKontaktowe/><DaneKontaktowe/>", rule: RuleCount},
+
+	// FA_RR(1): its own values and content models, and the domain types it
+	// shares with FA(3).
+	{name: "RR without the amount in words", doc: ksefRR, old: "<P_12_2>trzy tysiące czterdzieści dziewięć złotych 50/100</P_12_2>", rule: RuleMissing, msg: "P_12_2 is missing in FakturaRR"},
+	{name: "RR rate of FA(3)", doc: ksefRR, old: "<P_9>7</P_9>", new: "<P_9>8</P_9>", rule: RuleType, msg: "is not an allowed value (6.5, 7)"},
+	{name: "RR rate of 6.5 %", doc: ksefRR, old: "<P_9>7</P_9>", new: "<P_9>6.50</P_9>"},
+	{name: "RR line without its refund", doc: ksefRR, old: "<P_10>126.00</P_10>", rule: RuleMissing, msg: "P_10 is missing in FakturaRRWiersz"},
+	{name: "RR payment in cash", doc: ksefRR, old: "<FormaPlatnosci>1</FormaPlatnosci>", new: "<FormaPlatnosci>2</FormaPlatnosci>", rule: RuleType, msg: "is not an allowed value (1)"},
+	{name: "RR other form of payment", doc: ksefRR, old: "<FormaPlatnosci>1</FormaPlatnosci>", new: "<PlatnoscInna>1</PlatnoscInna><OpisPlatnosci>gotówka</OpisPlatnosci>"},
+	{name: "RR other form without its description", doc: ksefRR, old: "<FormaPlatnosci>1</FormaPlatnosci>", new: "<PlatnoscInna>1</PlatnoscInna>", rule: RuleMissing, msg: "in Platnosc"},
+	{name: "RR short bank account", doc: ksefRR, old: "<NrRB>61109010140000071219812874</NrRB>", new: "<NrRB>611090101</NrRB>", rule: RuleType},
+	{name: "RR generated before FA_RR(1)", doc: ksefRR, old: "<DataWytworzeniaFa>2026-03-16T08:15:00Z</DataWytworzeniaFa>", new: "<DataWytworzeniaFa>2025-12-31T23:59:59Z</DataWytworzeniaFa>", rule: RuleType, msg: "is less than 2026-01-01T00:00:00Z"},
+	{name: "RR system code of FA(3)", doc: ksefRR, old: `kodSystemowy="FA_RR (1)"`, new: `kodSystemowy="FA (3)"`, rule: RuleType},
+	{name: "RR kind of FA(3)", doc: ksefRR, old: "<RodzajFaktury>VAT_RR</RodzajFaktury>", new: "<RodzajFaktury>VAT</RodzajFaktury>", rule: RuleType, msg: "is not an allowed value"},
+	{name: "RR element of FA(3)", doc: ksefRR, old: "<P_4C>", new: "<P_2>RR/1</P_2><P_4C>", rule: RuleUnexpected, msg: "P_2 is not allowed in FakturaRR"},
+	{name: "RR bad NIP of the farmer", doc: ksefRR, old: "<NIP>8291003006</NIP>", new: "<NIP>0291003006</NIP>", rule: RuleType, msg: "does not match the pattern"},
+	{name: "RR corrected invoice outside the KSeF", doc: ksefRRCorrection, old: "<NrKSeF>1</NrKSeF>\n\t\t\t<NrKSeFFaKorygowanej>9510001204-20260316-1A2B3C-4D5E6F-B8</NrKSeFFaKorygowanej>", new: "<NrKSeFN>1</NrKSeFN>"},
+	{name: "RR correction without the corrected invoice", doc: ksefRRCorrection, old: "<DaneFaKorygowanej>\n\t\t\t<DataWystFaKorygowanej>2026-03-16</DataWystFaKorygowanej>\n\t\t\t<NrFaKorygowanej>RR/2026/03/014</NrFaKorygowanej>\n\t\t\t<NrKSeF>1</NrKSeF>\n\t\t\t<NrKSeFFaKorygowanej>9510001204-20260316-1A2B3C-4D5E6F-B8</NrKSeFFaKorygowanej>\n\t\t</DaneFaKorygowanej>", rule: RuleMissing, msg: "DaneFaKorygowanej is missing in FakturaRR"},
+	{name: "RR third party of role 4", doc: ksefRREUR, old: "<Rola>2</Rola>", new: "<Rola>4</Rola>", rule: RuleType, msg: "is not an allowed value"},
+	{name: "RR third party without a role", doc: ksefRREUR, old: "<Rola>2</Rola>", rule: RuleMissing, msg: "in Podmiot3"},
+	{name: "RR refund in zlotys of an invoice in zlotys", doc: ksefRREUR, old: "<P_11_2W>1189.05</P_11_2W>", new: ""},
 }
 
 func TestKSeFMutations(t *testing.T) {
@@ -165,20 +191,35 @@ func (c ksefMutation) apply(t testing.TB) []byte {
 func TestKSeFRoot(t *testing.T) {
 	for _, data := range []string{
 		`<Faktura xmlns="http://crd.gov.pl/wzor/2023/06/29/12648/"/>`,
-		`<Faktura xmlns="http://crd.gov.pl/wzor/2026/03/06/14189/"/>`,
+		`<FakturaRR xmlns="http://crd.gov.pl/wzor/2026/03/06/14189/"/>`,
 		`<Invoice xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/"/>`,
 	} {
 		r := checkKSeF(t, []byte(data))
-		if len(r.Findings) != 1 || r.Findings[0].Rule != RuleRoot {
+		if len(r.Findings) != 1 || r.Findings[0].Rule != RuleRoot || !strings.Contains(r.Findings[0].Message, "(FA_RR(1))") {
 			t.Errorf("%s: findings:\n%s", data, r)
 		}
+	}
+	// Each root element is checked against its own structure.
+	for data, want := range map[string]string{
+		`<Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/"/>`: "Naglowek is missing in Faktura",
+		`<Faktura xmlns="http://crd.gov.pl/wzor/2026/03/06/14189/"/>`: "Naglowek is missing in Faktura",
+	} {
+		r := checkKSeF(t, []byte(data))
+		if len(r.Findings) == 0 || r.Findings[0].Rule != RuleMissing || !strings.Contains(r.Findings[0].Message, want) {
+			t.Errorf("%s: findings:\n%s", data, r)
+		}
+	}
+	rr := strings.Replace(string(readFile(t, ksefRR)), "<P_11_1>", "<P_15>3049.50</P_15><P_11_1>", 1)
+	if r := checkKSeF(t, []byte(rr)); len(r.Findings) != 1 || r.Findings[0].Rule != RuleUnexpected {
+		t.Errorf("an element of FA(3) in FA_RR(1): findings:\n%s", r)
 	}
 }
 
 // TestKSeFXmllint compares CheckKSeF with xmllint on the invoices FA(3) and
-// their mutations, against the schemas of the directory named by
-// FX_KSEF_XSD. The main schema imports the domain types by their location
-// on crd.gov.pl: its copy imports the local file.
+// FA_RR(1) and their mutations, against the schemas of the directory named
+// by FX_KSEF_XSD: the main schema of the structure of each document. The
+// main schemas import the domain types by their location on crd.gov.pl:
+// their copies import the local file.
 func TestKSeFXmllint(t *testing.T) {
 	dir := os.Getenv("FX_KSEF_XSD")
 	if dir == "" {
@@ -189,13 +230,14 @@ func TestKSeFXmllint(t *testing.T) {
 		t.Fatal("FX_KSEF_XSD is set but xmllint is missing")
 	}
 	const (
-		main  = "schemat_FA(3)_v1-0E.xsd"
-		types = "StrukturyDanych_v10-0E.xsd"
+		main   = "schemat_FA(3)_v1-0E.xsd"
+		mainRR = "schemat_FA_RR(1)_v1-1E.xsd"
+		types  = "StrukturyDanych_v10-0E.xsd"
 	)
 	tmp := t.TempDir()
-	for _, name := range []string{main, types, "ElementarneTypyDanych_v10-0E.xsd", "KodyKrajow_v10-0E.xsd"} {
+	for _, name := range []string{main, mainRR, types, "ElementarneTypyDanych_v10-0E.xsd", "KodyKrajow_v10-0E.xsd"} {
 		data := readFile(t, filepath.Join(dir, name))
-		if name == main {
+		if name == main || name == mainRR {
 			data = replace(t, data, `schemaLocation="http://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/01/05/eD/DefinicjeTypy/`+types+`"`,
 				`schemaLocation="`+types+`"`)
 		}
@@ -216,7 +258,11 @@ func TestKSeFXmllint(t *testing.T) {
 		if err := os.WriteFile(path, data, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		out, err := exec.Command(xmllint, "--noout", "--nonet", "--schema", filepath.Join(tmp, main), path).CombinedOutput()
+		schema := main
+		if root, err := xmltree.Parse(data); err == nil && root.Space == ksefNamespaces[ksefRoots[1].ns] {
+			schema = mainRR
+		}
+		out, err := exec.Command(xmllint, "--noout", "--nonet", "--schema", filepath.Join(tmp, schema), path).CombinedOutput()
 		var exit *exec.ExitError
 		if err != nil && !errors.As(err, &exit) {
 			t.Fatal(err)

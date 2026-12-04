@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Faktura xmlns="http://crd.gov.pl/wzor/2026/03/06/14189/">
+	<Naglowek>
+		<KodFormularza kodSystemowy="FA_RR (1)" wersjaSchemy="1-1E">FA_RR</KodFormularza>
+		<WariantFormularza>1</WariantFormularza>
+		<DataWytworzeniaFa>2026-03-16T08:15:00Z</DataWytworzeniaFa>
+		<SystemInfo>System Skupu 2.4</SystemInfo>
+	</Naglowek>
+	<Podmiot1>
+		<DaneIdentyfikacyjne>
+			<NIP>8291003006</NIP>
+			<Nazwa>Gospodarstwo Sadownicze Jan Przykładowy</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>Jabłonna 12</AdresL1>
+			<AdresL2>05-110 Jabłonna</AdresL2>
+		</Adres>
+		<DaneKontaktowe>
+			<Telefon>600100200</Telefon>
+		</DaneKontaktowe>
+		<NrKontrahenta>D-0457</NrKontrahenta>
+	</Podmiot1>
+	<Podmiot2>
+		<DaneIdentyfikacyjne>
+			<NIP>9510001204</NIP>
+			<Nazwa>Zakłady Przetwórstwa Owoców Testowe Sp. z o.o.</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Sadowa 5</AdresL1>
+			<AdresL2>05-500 Piaseczno</AdresL2>
+		</Adres>
+		<DaneKontaktowe>
+			<Email>skup@example.pl</Email>
+		</DaneKontaktowe>
+	</Podmiot2>
+	<FakturaRR>
+		<KodWaluty>PLN</KodWaluty>
+		<P_1M>Piaseczno</P_1M>
+		<P_4A>2026-03-13</P_4A>
+		<P_4B>2026-03-16</P_4B>
+		<P_4C>RR/2026/03/014</P_4C>
+		<P_11_1>2850.00</P_11_1>
+		<P_11_2>199.50</P_11_2>
+		<P_12_1>3049.50</P_12_1>
+		<P_12_2>trzy tysiące czterdzieści dziewięć złotych 50/100</P_12_2>
+		<RodzajFaktury>VAT_RR</RodzajFaktury>
+		<DokumentZaplaty>
+			<NrDokumentu>PRZ/2026/03/0458</NrDokumentu>
+			<DataDokumentu>2026-03-16</DataDokumentu>
+		</DokumentZaplaty>
+		<FakturaRRWiersz>
+			<NrWierszaFa>1</NrWierszaFa>
+			<P_5>Jabłka deserowe Ligol</P_5>
+			<CN>0808 10 80</CN>
+			<P_6A>kg</P_6A>
+			<P_6B>1200</P_6B>
+			<P_6C>klasa I</P_6C>
+			<P_7>1.50</P_7>
+			<P_8>1800.00</P_8>
+			<P_9>7</P_9>
+			<P_10>126.00</P_10>
+			<P_11>1926.00</P_11>
+		</FakturaRRWiersz>
+		<FakturaRRWiersz>
+			<NrWierszaFa>2</NrWierszaFa>
+			<P_5>Gruszki Konferencja</P_5>
+			<P_6A>kg</P_6A>
+			<P_6B>500</P_6B>
+			<P_6C>klasa II</P_6C>
+			<P_7>2.10</P_7>
+			<P_8>1050.00</P_8>
+			<P_9>7</P_9>
+			<P_10>73.50</P_10>
+			<P_11>1123.50</P_11>
+		</FakturaRRWiersz>
+		<Platnosc>
+			<FormaPlatnosci>1</FormaPlatnosci>
+			<RachunekBankowy1>
+				<NrRB>61109010140000071219812874</NrRB>
+				<NazwaBanku>Bank Przykładowy S.A.</NazwaBanku>
+			</RachunekBankowy1>
+		</Platnosc>
+	</FakturaRR>
+	<Stopka>
+		<Informacje>
+			<StopkaFaktury>Oświadczam, że jestem rolnikiem ryczałtowym zwolnionym od podatku od towarów i usług na podstawie art. 43 ust. 1 pkt 3 ustawy o podatku od towarów i usług.</StopkaFaktury>
+		</Informacje>
+	</Stopka>
+</Faktura>

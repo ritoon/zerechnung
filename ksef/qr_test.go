@@ -98,6 +98,11 @@ func TestNewInvoiceQR(t *testing.T) {
 	if _, err := ksef.NewInvoiceQR([]byte("<Faktura")); err == nil {
 		t.Error("malformed XML read")
 	}
+	// The documentation of the KSeF describes the code I with the issue
+	// date P_1 of FA(3) only: a VAT RR invoice FA_RR(1) gets no code I.
+	if _, err := ksef.NewInvoiceQR(read(t, rr)); !hasField(err, "invoice") || errors.Is(err, ksef.ErrNotFaktura) {
+		t.Errorf("VAT RR invoice: %v", err)
+	}
 	for name, c := range map[string]struct{ old, new, field string }{
 		"no NIP":    {"<NIP>5250000015</NIP>", "", "nip"},
 		"bad NIP":   {"<NIP>5250000015</NIP>", "<NIP>0250000015</NIP>", "nip"},

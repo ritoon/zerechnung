@@ -170,14 +170,15 @@
 // apply, which the warning ESLOG-02 says whatever the rule sets. To apply
 // the EN 16931 rules to the data of an e-SLOG invoice, read it with package
 // eslog and validate the UBL or CII that ubl.Marshal or cii.Marshal write.
-// A structured invoice FA(3) of the Polish KSeF (Faktura, see package ksef)
-// is checked against the XML schema of the logical structure of the
-// Ministry of Finance, part of the Schema rule set, and for values that can
-// be read (KSF-01), and against the content rules of the brochure FA(3) of
-// the ministry (KSF-03 to KSF-20, source KSeF) whatever the rule sets;
-// nothing is sent to the KSeF. FA(3) is not a syntax of EN 16931: the other
-// rule sets do not apply, which the warning KSF-02 says whatever the rule
-// sets.
+//
+// A structured invoice FA(3) or a VAT RR invoice FA_RR(1) of the Polish
+// KSeF (Faktura, see package ksef) is checked against the XML schema of its
+// logical structure of the Ministry of Finance, part of the Schema rule
+// set, and for values that can be read (KSF-01); an invoice FA(3) also
+// against the content rules of the brochure FA(3) of the ministry (KSF-03
+// to KSF-20, source KSeF) whatever the rule sets. Nothing is sent to the
+// KSeF. FA(3) and FA_RR(1) are not syntaxes of EN 16931: the other rule
+// sets do not apply, which the warning KSF-02 says whatever the rule sets.
 //
 // A CII invoice of the BASIC or EXTENDED profile is checked against the
 // Factur-X 1.09.2 schematron of its profile, the reference of these
@@ -235,8 +236,8 @@
 // a Report. A document that is not well-formed XML, or neither a CII, a
 // ZUGFeRD 1.0, a UBL, a FatturaPA, a Facturae, an ebInterface, a Finvoice,
 // an e-arve nor an e-SLOG invoice, a TEAPPSXML document, invoice data of
-// Online Számla, a KSeF invoice FA(3), a CDAR status nor an e-reporting
-// report, gives a report with a single syntax error.
+// Online Számla, a KSeF invoice FA(3) or FA_RR(1), a CDAR status nor an
+// e-reporting report, gives a report with a single syntax error.
 package validate
 
 import (
@@ -330,7 +331,7 @@ type RuleSet uint
 
 // Rule sets.
 const (
-	Schema         RuleSet = 1 << iota // structure against the XML schema: of the profile (CII), UBL 2.1 (UBL), FatturaPA 1.2.4, Facturae of its version, ebInterface of its version, Finvoice of its version, TEAPPSXML 3.0, e-arve 1.2.EN, Online Számla 3.0, e-SLOG 2.0, KSeF FA(3) (the rule set lists the content rules of its brochure, KSF-03 to KSF-20, which apply whatever the rule sets), CDAR D22B (status), flux 10 of France_RFE (e-reporting report); minimal structural check of ZUGFeRD 1.0
+	Schema         RuleSet = 1 << iota // structure against the XML schema: of the profile (CII), UBL 2.1 (UBL), FatturaPA 1.2.4, Facturae of its version, ebInterface of its version, Finvoice of its version, TEAPPSXML 3.0, e-arve 1.2.EN, Online Számla 3.0, e-SLOG 2.0, KSeF FA(3) and FA_RR(1) (the rule set lists the content rules of the brochure FA(3), KSF-03 to KSF-20, which apply to an invoice FA(3) whatever the rule sets), CDAR D22B (status), flux 10 of France_RFE (e-reporting report); minimal structural check of ZUGFeRD 1.0
 	EN16931                            // CEN business rules and code lists, and the UBL syntax rules for UBL
 	FacturX                            // Factur-X / ZUGFeRD profile rules (CII only)
 	France                             // French rules BR-FR (2026 reform) and the profiles the reform admits (FR-PROFILE-*); lists the rules BR-FR-CDV of the statuses and those of the schematron Flux10 of the e-reporting, which apply to a CDAR status and to an e-reporting report whatever the rule sets
@@ -614,7 +615,7 @@ func Tree(root *xmltree.Node, opts *Options) *Report {
 	default:
 		r.Add(Finding{Rule: "CII", Severity: Error, Source: SourceSyntax, Path: "/" + root.Name, Line: root.Line,
 			Message: "the root element is neither rsm:CrossIndustryInvoice in namespace " + rules.NSRsm +
-				", a ZUGFeRD 1.0 rsm:CrossIndustryDocument, a UBL 2.1 Invoice or CreditNote, a FatturaPA FatturaElettronica, a Facturae 3.2, 3.2.1 or 3.2.2 document, an ebInterface 4.3, 5.0, 6.0 or 6.1 Invoice, a Finvoice 3.0 or 2.01 document, a TEAPPSXML 3.0 INVOICE_CENTER, an e-arve E_Invoice, an Online Számla 3.0 InvoiceData, an e-SLOG 2.0 Invoice, a KSeF FA(3) Faktura, a CDAR status rsm:CrossDomainAcknowledgementAndResponse nor a French e-reporting Report"})
+				", a ZUGFeRD 1.0 rsm:CrossIndustryDocument, a UBL 2.1 Invoice or CreditNote, a FatturaPA FatturaElettronica, a Facturae 3.2, 3.2.1 or 3.2.2 document, an ebInterface 4.3, 5.0, 6.0 or 6.1 Invoice, a Finvoice 3.0 or 2.01 document, a TEAPPSXML 3.0 INVOICE_CENTER, an e-arve E_Invoice, an Online Számla 3.0 InvoiceData, an e-SLOG 2.0 Invoice, a KSeF FA(3) or FA_RR(1) Faktura, a CDAR status rsm:CrossDomainAcknowledgementAndResponse nor a French e-reporting Report"})
 		return r
 	}
 	r.Profile = doc.Profile

@@ -34,9 +34,9 @@ const (
 )
 
 // ErrNotFaktura is returned (wrapped) by Parse when the document is
-// well-formed XML but not a structured invoice FA(3), for example an
-// invoice FA(2), whose namespace differs, or an invoice FA_RR(1).
-var ErrNotFaktura = errors.New("ksef: not a structured invoice FA(3) of the KSeF (Faktura)")
+// well-formed XML but neither a structured invoice FA(3) nor a VAT RR
+// invoice FA_RR(1), for example an invoice FA(2), whose namespace differs.
+var ErrNotFaktura = errors.New("ksef: not a structured invoice FA(3) or FA_RR(1) of the KSeF (Faktura)")
 
 // Issue is a value that could not be read: a malformed amount, date or
 // indicator. The corresponding field of the invoice is left empty.
@@ -68,17 +68,36 @@ func (e *IssuesError) Error() string {
 }
 
 // IsFaktura reports whether root is the root element of a structured
-// invoice FA(3): Faktura in the namespace Namespace.
+// invoice of the KSeF: Faktura in the namespace Namespace (FA(3)) or
+// NamespaceRR (FA_RR(1)). Version tells them apart.
 func IsFaktura(root *xmltree.Node) bool {
-	return root != nil && root.Name == "Faktura" && root.Space == Namespace
+	return Version(root) != ""
 }
 
-// Parse reads a structured invoice FA(3).
+// Version returns the logical structure of root, the root element of a
+// structured invoice of the KSeF: SchemaVersion (FA(3)) or SchemaVersionRR
+// (FA_RR(1)), "" for another element.
+func Version(root *xmltree.Node) string {
+	if root == nil || root.Name != "Faktura" {
+		return ""
+	}
+	switch root.Space {
+	case Namespace:
+		return SchemaVersion
+	case NamespaceRR:
+		return SchemaVersionRR
+	}
+	return ""
+}
+
+// Parse reads a structured invoice FA(3), or a VAT RR invoice FA_RR(1),
+// whose mapping the documentation of the package describes apart.
 //
 // It fails, with a nil invoice, only when data is not well-formed XML or its
-// root is not Faktura in the namespace of FA(3) (the error then wraps
-// ErrNotFaktura). When some values cannot be read, Parse returns the invoice
-// with the corresponding fields empty and an *IssuesError listing them.
+// root is not Faktura in the namespace of FA(3) or of FA_RR(1) (the error
+// then wraps ErrNotFaktura). When some values cannot be read, Parse returns
+// the invoice with the corresponding fields empty and an *IssuesError
+// listing them.
 //
 // The data that EN 16931 carries goes to the EN 16931 fields, as the
 // documentation of the package describes it, and the rest to the national
@@ -113,8 +132,8 @@ func Parse(data []byte) (*invoice.Invoice, error) {
 }
 
 // ParseTree reads an already parsed tree as Parse reads a document. If root
-// is not a structured invoice FA(3), it returns no invoice and a single
-// issue that says why.
+// is neither a structured invoice FA(3) nor a VAT RR invoice FA_RR(1), it
+// returns no invoice and a single issue that says why.
 func ParseTree(root *xmltree.Node) (*invoice.Invoice, []Issue) {
 	if err := checkRoot(root); err != nil {
 		is := Issue{Message: err.Error()}
@@ -124,9 +143,13 @@ func ParseTree(root *xmltree.Node) (*invoice.Invoice, []Issue) {
 		return nil, []Issue{is}
 	}
 	inv := &invoice.Invoice{Profile: invoice.ProfileEN16931, Poland: new(invoice.Poland)}
-	r := &reader{inv: inv, pl: inv.Poland, totals: map[string]invoice.Decimal{}}
+	r := &reader{ns: root.Space, inv: inv, pl: inv.Poland, totals: map[string]invoice.Decimal{}}
 	r.ext = &inv.Extensions
 	r.keepAttrs(root, "")
+	if root.Space == NamespaceRR {
+		r.readRR(root)
+		return inv, r.issues
+	}
 	r.children(root, names("Podmiot3"), func(c *xmltree.Node) bool {
 		switch c.Name {
 		case "Naglowek":
@@ -136,7 +159,7 @@ func ParseTree(root *xmltree.Node) (*invoice.Invoice, []Issue) {
 		case "Podmiot2":
 			r.party(c, &inv.Buyer, roleBuyer)
 		case "Podmiot3":
-			if inv.Payee != nil || !isFactor(c) {
+			if inv.Payee != nil || !r.isFactor(c) {
 				return false
 			}
 			inv.Payee = new(invoice.Party)
@@ -174,6 +197,7 @@ func checkRoot(root *xmltree.Node) error {
 // that value (path holds the names of the elements).
 type reader struct {
 	issues []Issue
+	ns     string // namespace of the elements of the format: Namespace or NamespaceRR
 
 	ext  *[]invoice.Extension
 	path []string
@@ -197,8 +221,8 @@ func (r *reader) issue(n *xmltree.Node, msg string) {
 }
 
 // format reports whether c is an element of the format, in the namespace of
-// FA(3).
-func format(c *xmltree.Node) bool { return c.Space == Namespace }
+// FA(3) or of FA_RR(1), as the root.
+func (r *reader) format(c *xmltree.Node) bool { return c.Space == r.ns }
 
 // holder is the state saved by hold.
 type holder struct {
@@ -221,14 +245,14 @@ func (r *reader) release(h holder) { r.ext, r.path = h.ext, h.path }
 // kept as extensions and its name extends the path.
 func (r *reader) enter(n *xmltree.Node) {
 	r.keepAttrs(n, r.attrPath(n))
-	r.path = append(r.path, qname(n))
+	r.path = append(r.path, r.qname(n))
 }
 
 func (r *reader) leave() { r.path = r.path[:len(r.path)-1] }
 
 // unread keeps n, a child of the current container, as an extension.
 func (r *reader) unread(n *xmltree.Node) {
-	r.buf = appendElement(r.buf[:0], n)
+	r.buf = appendElement(r.buf[:0], n, r.ns)
 	*r.ext = append(*r.ext, invoice.Extension{Path: strings.Join(r.path, "/"), XML: string(r.buf)})
 }
 
@@ -249,7 +273,7 @@ func (r *reader) keepAttrs(n *xmltree.Node, path string) {
 // the current path followed by the name of n, with its occurrence number
 // when it is not the first child of that name.
 func (r *reader) attrPath(n *xmltree.Node) string {
-	name := qname(n)
+	name := r.qname(n)
 	if p := n.Parent; p != nil {
 		k := 0
 		for _, s := range p.Children {
@@ -272,21 +296,22 @@ func (r *reader) attrPath(n *xmltree.Node) string {
 
 // qname returns the name of n, with its prefix when it is an element of
 // another namespace than the one of the format.
-func qname(n *xmltree.Node) string {
-	if n.Prefix != "" && !format(n) {
+func (r *reader) qname(n *xmltree.Node) string {
+	if n.Prefix != "" && !r.format(n) {
 		return n.Prefix + ":" + n.Name
 	}
 	return n.Name
 }
 
 // appendElement appends n serialized as XML with the conventions of
-// Marshal: the elements of the namespace of FA(3) are written with their
-// name alone, the other elements keep their prefix and get a namespace
-// declaration. The attributes of other namespaces (xsi:…) are not kept.
-func appendElement(b []byte, n *xmltree.Node) []byte {
+// Marshal: the elements of ns, the namespace of the format, are written
+// with their name alone, the other elements keep their prefix and get a
+// namespace declaration. The attributes of other namespaces (xsi:…) are
+// not kept.
+func appendElement(b []byte, n *xmltree.Node, ns string) []byte {
 	name, decl := n.Name, ""
 	switch {
-	case n.Space == Namespace:
+	case n.Space == ns:
 	case n.Space != "":
 		if n.Prefix != "" {
 			name = n.Prefix + ":" + n.Name
@@ -322,7 +347,7 @@ func appendElement(b []byte, n *xmltree.Node) []byte {
 		b = xmlenc.AppendEscaped(b, n.Text, false)
 	} else {
 		for _, c := range n.Children {
-			b = appendElement(b, c)
+			b = appendElement(b, c, ns)
 		}
 	}
 	b = append(b, '<', '/')
@@ -347,7 +372,7 @@ func names(s ...string) map[string]bool {
 func (r *reader) children(n *xmltree.Node, multi map[string]bool, f func(c *xmltree.Node) bool) {
 	var seen map[string]bool
 	for _, c := range n.Children {
-		if !format(c) || seen[c.Name] && !multi[c.Name] || !f(c) {
+		if !r.format(c) || seen[c.Name] && !multi[c.Name] || !f(c) {
 			r.unread(c)
 			continue
 		}
@@ -370,7 +395,7 @@ func (r *reader) fields(n *xmltree.Node, multi map[string]bool, f func(c *xmltre
 func (r *reader) text(n *xmltree.Node) string {
 	r.keepAttrs(n, r.attrPath(n))
 	if len(n.Children) > 0 {
-		r.path = append(r.path, qname(n))
+		r.path = append(r.path, r.qname(n))
 		for _, k := range n.Children {
 			r.unread(k)
 		}
@@ -466,10 +491,10 @@ const roleFactor = "1"
 // isFactor reports whether the third party n (Podmiot3) is a factor that
 // the payee (BG-10) carries: its role is 1, and it has no internal
 // identifier (IDWew) nor share (Udzial).
-func isFactor(n *xmltree.Node) bool {
+func (r *reader) isFactor(n *xmltree.Node) bool {
 	factor := false
 	for _, c := range n.Children {
-		if !format(c) {
+		if !r.format(c) {
 			continue
 		}
 		switch c.Name {
@@ -1076,26 +1101,7 @@ func (r *reader) payment(n *xmltree.Node) {
 		case "OpisPlatnosci":
 			r.otherText = r.text(c)
 		case "RachunekBankowy":
-			var pm invoice.PaymentMeans
-			h := r.hold(c, &pm.Extensions)
-			r.children(c, nil, func(k *xmltree.Node) bool {
-				switch k.Name {
-				case "NrRB":
-					if s := r.text(k); iban.MatchString(s) {
-						pm.PayeeIBAN = s
-					} else {
-						pm.PayeeProprietaryID = s
-					}
-				case "SWIFT":
-					pm.PayeeBIC = r.text(k)
-				default:
-					// RachunekWlasnyBanku, NazwaBanku and OpisRachunku.
-					return false
-				}
-				return true
-			})
-			r.release(h)
-			r.accounts = append(r.accounts, pm)
+			r.account(c)
 		default:
 			// ZnacznikZaplatyCzesciowej, ZaplataCzesciowa,
 			// RachunekBankowyFaktora, Skonto, LinkDoPlatnosci and IPKSeF.
@@ -1103,6 +1109,32 @@ func (r *reader) payment(n *xmltree.Node) {
 		}
 		return true
 	})
+}
+
+// account reads a bank account of the payee (TRachunekBankowy) as payment
+// means: its number and its SWIFT code; the other data are kept as
+// extensions.
+func (r *reader) account(n *xmltree.Node) {
+	var pm invoice.PaymentMeans
+	h := r.hold(n, &pm.Extensions)
+	r.children(n, nil, func(k *xmltree.Node) bool {
+		switch k.Name {
+		case "NrRB":
+			if s := r.text(k); iban.MatchString(s) {
+				pm.PayeeIBAN = s
+			} else {
+				pm.PayeeProprietaryID = s
+			}
+		case "SWIFT":
+			pm.PayeeBIC = r.text(k)
+		default:
+			// RachunekWlasnyBanku, NazwaBanku and OpisRachunku.
+			return false
+		}
+		return true
+	})
+	r.release(h)
+	r.accounts = append(r.accounts, pm)
 }
 
 // iban matches an IBAN; a Polish account number of 26 digits (NRB), the
@@ -1117,7 +1149,7 @@ var iban = regexp.MustCompile(`^[A-Z]{2}[0-9]{2}[0-9A-Za-z]{11,30}$`)
 func (r *reader) transaction(n *xmltree.Node) {
 	inv := r.inv
 	reference := func(c *xmltree.Node, number string, ref *string) bool {
-		if *ref != "" || !hasChild(c, number) {
+		if *ref != "" || !r.hasChild(c, number) {
 			return false
 		}
 		r.fields(c, nil, func(k *xmltree.Node) bool {
@@ -1142,9 +1174,9 @@ func (r *reader) transaction(n *xmltree.Node) {
 
 // hasChild reports whether n has a child element of the format named name
 // with a value.
-func hasChild(n *xmltree.Node, name string) bool {
+func (r *reader) hasChild(n *xmltree.Node, name string) bool {
 	for _, c := range n.Children {
-		if c.Name == name && format(c) && strings.TrimSpace(c.Text) != "" && len(c.Children) == 0 {
+		if c.Name == name && r.format(c) && strings.TrimSpace(c.Text) != "" && len(c.Children) == 0 {
 			return true
 		}
 	}
@@ -1312,9 +1344,15 @@ func (r *reader) finish() {
 			t.DuePayable = t.GrandTotal.Sub(t.PaidAmount)
 		}
 	}
-	// The payment means: one per bank account, or one for the form of
-	// payment alone.
-	code, info := paymentForms[r.form], ""
+	r.paymentMeans(paymentForms)
+}
+
+// paymentMeans sets the payment means of the invoice from the form of
+// payment, coded by forms, and the bank accounts read: one per bank
+// account, or one for the form of payment alone.
+func (r *reader) paymentMeans(forms map[string]string) {
+	inv, pl := r.inv, r.pl
+	code, info := forms[r.form], ""
 	if code == "ZZZ" {
 		pl.PaymentForm = r.form
 	}

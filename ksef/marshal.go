@@ -14,12 +14,13 @@ type MarshalOptions struct {
 	// Indent writes one element per line, indented with two spaces.
 	Indent bool
 	// Strict makes Marshal fail with a *LossError when the invoice holds data
-	// that FA(3) cannot carry. Without Strict such data is omitted.
+	// that FA(3), or FA_RR(1), cannot carry. Without Strict such data is
+	// omitted.
 	Strict bool
 }
 
 // LossError is returned by Marshal in strict mode when the invoice holds data
-// that FA(3) cannot carry.
+// that FA(3), or FA_RR(1) for a VAT RR invoice, cannot carry.
 type LossError struct {
 	// Terms lists the business terms that would be lost: "BT-10",
 	// "BG-1"…, "EXT <Field>" for the data of the model outside EN 16931
@@ -28,11 +29,17 @@ type LossError struct {
 	// Invoice.Unmodeled, the data of the national blocks of another country
 	// as NationalData lists it.
 	Terms []string
+
+	version string // the logical structure written, SchemaVersion when empty
 }
 
 // Error lists the business terms that would be lost.
 func (e *LossError) Error() string {
-	return "ksef: FA(3) cannot carry " + strconv.Itoa(len(e.Terms)) + " business terms: " + strings.Join(e.Terms, ", ")
+	v := e.version
+	if v == "" {
+		v = SchemaVersion
+	}
+	return "ksef: " + v + " cannot carry " + strconv.Itoa(len(e.Terms)) + " business terms: " + strings.Join(e.Terms, ", ")
 }
 
 const xmlDeclaration = `<?xml version="1.0" encoding="UTF-8"?>` + "\n"
@@ -68,6 +75,10 @@ const xmlDeclaration = `<?xml version="1.0" encoding="UTF-8"?>` + "\n"
 // (BT-127), the item descriptions and attributes, the data of the EXTENDED
 // profile, the national blocks of other countries and the extensions that
 // the schema does not place, whatever the syntax they were read from.
+//
+// An invoice whose kind (invoice.Poland.Kind) is VAT_RR or KOR_VAT_RR (see
+// IsRR) is written as a VAT RR invoice FA_RR(1), as the documentation of
+// the package describes it.
 func Marshal(inv *invoice.Invoice, opts *MarshalOptions) ([]byte, error) {
 	if inv == nil {
 		return nil, errors.New("ksef: nil invoice")
@@ -86,23 +97,31 @@ func Marshal(inv *invoice.Invoice, opts *MarshalOptions) ([]byte, error) {
 		inv:     inv,
 		pl:      pl,
 		written: map[string]int{},
+		rr:      IsRR(pl.Kind),
 	}
 	w.negate = invoice.IsCreditNoteType(inv.TypeCode)
 	w.b = append(w.b, xmlDeclaration...)
 	w.b = append(w.b, "<Faktura"...)
-	w.attr("xmlns", Namespace)
-	w.b = append(w.b, '>')
-	w.depth++
-	w.header()
-	w.party("Podmiot1", &inv.Seller, roleSeller, "Seller: ")
-	w.party("Podmiot2", &inv.Buyer, roleBuyer, "Buyer: ")
-	if !inv.Payee.IsZero() {
-		w.party("Podmiot3", inv.Payee, rolePayee, "Payee: ")
+	if w.rr {
+		w.attr("xmlns", NamespaceRR)
+		w.b = append(w.b, '>')
+		w.depth++
+		w.writeRR()
+	} else {
+		w.attr("xmlns", Namespace)
+		w.b = append(w.b, '>')
+		w.depth++
+		w.header()
+		w.party("Podmiot1", &inv.Seller, roleSeller, "Seller: ")
+		w.party("Podmiot2", &inv.Buyer, roleBuyer, "Buyer: ")
+		if !inv.Payee.IsZero() {
+			w.party("Podmiot3", inv.Payee, rolePayee, "Payee: ")
+		}
+		w.extensions(inv.Extensions, "", "", "Podmiot3", "PodmiotUpowazniony")
+		w.fa()
+		w.footer()
+		w.extensions(inv.Extensions, "", "", "Zalacznik")
 	}
-	w.extensions(inv.Extensions, "", "", "Podmiot3", "PodmiotUpowazniony")
-	w.fa()
-	w.footer()
-	w.extensions(inv.Extensions, "", "", "Zalacznik")
 	w.end("Faktura")
 	if o.Indent {
 		w.b = append(w.b, '\n')
@@ -116,7 +135,11 @@ func Marshal(inv *invoice.Invoice, opts *MarshalOptions) ([]byte, error) {
 		w.lose("EXT " + e)
 	}
 	if o.Strict && len(w.losses) > 0 {
-		return nil, &LossError{Terms: w.losses}
+		e := &LossError{Terms: w.losses}
+		if w.rr {
+			e.version = SchemaVersionRR
+		}
+		return nil, e
 	}
 	return w.b, nil
 }
@@ -131,6 +154,7 @@ type writer struct {
 	pl  *invoice.Poland // national block, never nil
 
 	negate bool // a credit note, written with negative amounts
+	rr     bool // a VAT RR invoice, written in FA_RR(1)
 
 	// written counts the extensions written, by their entry in
 	// Invoice.Unmodeled.
@@ -319,15 +343,21 @@ func ownElement(xml, name string) bool {
 	return !strings.Contains(tag, "xmlns")
 }
 
-// header writes the header (Naglowek).
+// header writes the header (Naglowek), of FA(3) or of FA_RR(1).
 func (w *writer) header() {
+	code, system, schema, variant := formCode, systemCode, schemaVariant, formVariant
+	if w.rr {
+		code, system, schema, variant = formCodeRR, systemCodeRR, schemaVariantRR, formVariantRR
+	}
 	w.start("Naglowek")
 	w.newline()
 	w.b = append(w.b, "<KodFormularza"...)
-	w.attr("kodSystemowy", systemCode)
-	w.attr("wersjaSchemy", schemaVariant)
-	w.b = append(w.b, ">"+formCode+"</KodFormularza>"...)
-	w.leafReq("WariantFormularza", formVariant)
+	w.attr("kodSystemowy", system)
+	w.attr("wersjaSchemy", schema)
+	w.b = append(w.b, '>')
+	w.b = append(w.b, code...)
+	w.b = append(w.b, "</KodFormularza>"...)
+	w.leafReq("WariantFormularza", variant)
 	created := w.pl.Created
 	if created == "" && !w.inv.IssueDate.IsZero() {
 		created = w.inv.IssueDate.String() + "T00:00:00Z"
@@ -452,6 +482,9 @@ func (w *writer) party(name string, p *invoice.Party, role, prefix string) {
 	}
 	w.end(name)
 	w.partyLosses(p, role)
+	w.loseIf(role == roleSeller && p.Poland != nil && (p.Poland.CustomerNumber != "" || p.Poland.BuyerID != ""), "EXT Seller.Poland")
+	w.loseIf(role != roleBuyer && p.Poland != nil && (p.Poland.LocalGovernment || p.Poland.VATGroup), "EXT "+role+".Poland")
+	w.loseIf(role != roleSeller && p.Poland != nil && p.Poland.Status != "", "EXT "+role+".Poland.Status")
 }
 
 // partyTermOf returns the business term of a field of the party of role,
@@ -463,7 +496,8 @@ func partyTermOf(role, field string) string {
 	return "EXT " + role + "." + field
 }
 
-// partyLosses records the data of a party that FA(3) does not carry.
+// partyLosses records the EN 16931 data of a party that neither FA(3) nor
+// FA_RR(1) carries.
 func (w *writer) partyLosses(p *invoice.Party, role string) {
 	w.loseIf(p.Description != "", partyTermOf(role, "Description"))
 	w.loseIf(!p.LegalRegistration.IsZero(), partyTermOf(role, "LegalRegistration"))
@@ -473,9 +507,6 @@ func (w *writer) partyLosses(p *invoice.Party, role string) {
 		w.loseIf(c.PersonName != "", partyTermOf(role, "Contact.PersonName"))
 		w.loseIf(c.DepartmentName != "", partyTermOf(role, "Contact.DepartmentName"))
 	}
-	w.loseIf(role == roleSeller && p.Poland != nil && (p.Poland.CustomerNumber != "" || p.Poland.BuyerID != ""), "EXT Seller.Poland")
-	w.loseIf(role != roleBuyer && p.Poland != nil && (p.Poland.LocalGovernment || p.Poland.VATGroup), "EXT "+role+".Poland")
-	w.loseIf(role != roleSeller && p.Poland != nil && p.Poland.Status != "", "EXT "+role+".Poland.Status")
 }
 
 // address writes an address (TAdres): the country, the first line, the
@@ -765,6 +796,17 @@ func (w *writer) correction() {
 	}
 	w.leaf("PrzyczynaKorekty", pl.CorrectionReason)
 	w.leaf("TypKorekty", pl.CorrectionType)
+	w.correctedInvoices()
+	w.leaf("OkresFaKorygowanej", pl.CorrectedPeriod)
+	w.leaf("NrFaKorygowany", pl.CorrectedNumber)
+	w.extensions(exts, "Fa", "", "Podmiot1K", "Podmiot2K", "P_15ZK", "KursWalutyZK")
+}
+
+// correctedInvoices writes the data of the corrected invoices
+// (DaneFaKorygowanej), the preceding invoice references (BG-3), at least
+// one, as the schema requires it in the data of a correction.
+func (w *writer) correctedInvoices() {
+	inv := w.inv
 	for i := range inv.PrecedingInvoices {
 		ref := &inv.PrecedingInvoices[i]
 		prefix := "PrecedingInvoices[" + strconv.Itoa(i) + "]: "
@@ -791,9 +833,6 @@ func (w *writer) correction() {
 		w.leafReq("NrKSeFN", "1")
 		w.end("DaneFaKorygowanej")
 	}
-	w.leaf("OkresFaKorygowanej", pl.CorrectedPeriod)
-	w.leaf("NrFaKorygowany", pl.CorrectedNumber)
-	w.extensions(exts, "Fa", "", "Podmiot1K", "Podmiot2K", "P_15ZK", "KursWalutyZK")
 }
 
 // lineNumber returns the line number (TNaturalny) of a line identifier, ok
@@ -892,7 +931,9 @@ func (w *writer) line(i int, l *invoice.Line) {
 	w.lineLosses(l)
 }
 
-// lineLosses records the data of a line that FA(3) does not carry.
+// lineLosses records the data of a line that FA(3) does not carry; FA_RR(1)
+// carries the item description (BT-154) as the class or quality of the
+// product (P_6C).
 func (w *writer) lineLosses(l *invoice.Line) {
 	w.loseIf(l.Note != "", "BT-127")
 	w.loseIf(!l.ObjectIdentifier.IsZero(), "BT-128")
@@ -902,7 +943,7 @@ func (w *writer) lineLosses(l *invoice.Line) {
 	w.loseIf(l.GrossPrice.IsSet(), "BT-148")
 	w.loseIf(l.PriceDiscount.IsSet(), "BT-147")
 	w.loseIf(l.PriceBaseQuantity.IsSet() || l.PriceBaseQuantityUnit != "", "BT-149")
-	w.loseIf(l.Item.Description != "", "BT-154")
+	w.loseIf(l.Item.Description != "" && !w.rr, "BT-154")
 	w.loseIf(l.Item.BuyerID != "", "BT-156")
 	w.loseIf(len(l.Item.Classifications) > 0, "BT-158")
 	w.loseIf(l.Item.OriginCountry != "", "BT-159")
@@ -977,27 +1018,7 @@ func (w *writer) payment() {
 			w.loseIf(pm.TypeCode != "ZZZ" && pm.TypeCode != "", "BT-81")
 		}
 	}
-	var accounts []*invoice.PaymentMeans
-	for i := range inv.PaymentMeans {
-		pm := &inv.PaymentMeans[i]
-		if pm.PayeeIBAN != "" || pm.PayeeProprietaryID != "" {
-			accounts = append(accounts, pm)
-		} else {
-			w.loseIf(i > 0, "BG-16")
-		}
-		if i > 0 {
-			w.loseIf(pm.TypeCode != inv.PaymentMeans[0].TypeCode, "BT-81")
-			w.loseIf(pm.Information != "", "BT-82")
-		}
-		w.loseIf(pm.PayeeIBAN != "" && pm.PayeeProprietaryID != "", "BT-84")
-		w.loseIf(pm.PayeeAccountName != "", "BT-85")
-		w.loseIf(pm.CardID != "" || pm.CardholderName != "", "BG-18")
-		w.loseIf(pm.PayerIBAN != "" || pm.PayerAccountName != "" || pm.PayerBIC != "", "BT-91")
-		w.loseIf(pm.ID != "", "EXT PaymentMeans["+strconv.Itoa(i)+"].ID")
-		w.loseIf(pm.Italy != nil || pm.Spain != nil || pm.Denmark != nil, "EXT PaymentMeans["+strconv.Itoa(i)+"]")
-	}
-	w.loseIf(inv.RemittanceInformation != "", "BT-83")
-	w.loseIf(inv.CreditorReferenceID != "", "BT-90")
+	accounts := w.accounts()
 	for i := range inv.PaymentTerms {
 		pt := &inv.PaymentTerms[i]
 		w.loseIf(pt.Description != "", "BT-20")
@@ -1034,6 +1055,45 @@ func (w *writer) payment() {
 		w.leafReq("PlatnoscInna", "1")
 		w.leafReq("OpisPlatnosci", other)
 	}
+	w.writeAccounts("RachunekBankowy", accounts, "RachunekWlasnyBanku", "NazwaBanku", "OpisRachunku")
+	w.extensions(exts, path, "", "RachunekBankowyFaktora", "Skonto", "LinkDoPlatnosci", "IPKSeF")
+	w.end("Platnosc")
+}
+
+// accounts returns the payment means that give a bank account of the
+// payee, and records the data of the payment means that the bank accounts
+// and the form of payment do not carry.
+func (w *writer) accounts() []*invoice.PaymentMeans {
+	inv := w.inv
+	var accounts []*invoice.PaymentMeans
+	for i := range inv.PaymentMeans {
+		pm := &inv.PaymentMeans[i]
+		if pm.PayeeIBAN != "" || pm.PayeeProprietaryID != "" {
+			accounts = append(accounts, pm)
+		} else {
+			w.loseIf(i > 0, "BG-16")
+		}
+		if i > 0 {
+			w.loseIf(pm.TypeCode != inv.PaymentMeans[0].TypeCode, "BT-81")
+			w.loseIf(pm.Information != "", "BT-82")
+		}
+		w.loseIf(pm.PayeeIBAN != "" && pm.PayeeProprietaryID != "", "BT-84")
+		w.loseIf(pm.PayeeAccountName != "", "BT-85")
+		w.loseIf(pm.CardID != "" || pm.CardholderName != "", "BG-18")
+		w.loseIf(pm.PayerIBAN != "" || pm.PayerAccountName != "" || pm.PayerBIC != "", "BT-91")
+		w.loseIf(pm.ID != "", "EXT PaymentMeans["+strconv.Itoa(i)+"].ID")
+		w.loseIf(pm.Italy != nil || pm.Spain != nil || pm.Denmark != nil, "EXT PaymentMeans["+strconv.Itoa(i)+"]")
+	}
+	w.loseIf(inv.RemittanceInformation != "", "BT-83")
+	w.loseIf(inv.CreditorReferenceID != "", "BT-90")
+	return accounts
+}
+
+// writeAccounts writes the bank accounts of the payee (TRachunekBankowy) as
+// elements named name: the number, the SWIFT code and the extensions kept
+// under the names extra.
+func (w *writer) writeAccounts(name string, accounts []*invoice.PaymentMeans, extra ...string) {
+	inv := w.inv
 	for _, pm := range accounts {
 		j := 0
 		for k := range inv.PaymentMeans {
@@ -1041,18 +1101,16 @@ func (w *writer) payment() {
 				j = k
 			}
 		}
-		w.start("RachunekBankowy")
+		w.start(name)
 		if pm.PayeeIBAN != "" {
 			w.leafReq("NrRB", pm.PayeeIBAN)
 		} else {
 			w.leafReq("NrRB", pm.PayeeProprietaryID)
 		}
 		w.leaf("SWIFT", pm.PayeeBIC)
-		w.extensions(pm.Extensions, "", "PaymentMeans["+strconv.Itoa(j)+"]: ", "RachunekWlasnyBanku", "NazwaBanku", "OpisRachunku")
-		w.end("RachunekBankowy")
+		w.extensions(pm.Extensions, "", "PaymentMeans["+strconv.Itoa(j)+"]: ", extra...)
+		w.end(name)
 	}
-	w.extensions(exts, path, "", "RachunekBankowyFaktora", "Skonto", "LinkDoPlatnosci", "IPKSeF")
-	w.end("Platnosc")
 }
 
 // transaction writes the terms of the transaction (WarunkiTransakcji): the
@@ -1124,7 +1182,10 @@ func (w *writer) footer() {
 func (w *writer) unwritten() {
 	inv := w.inv
 	switch inv.TypeCode {
-	case "", invoice.TypeCommercialInvoice, invoice.TypeCorrectedInvoice, invoice.TypePrepaymentInvoice, invoice.TypeSelfBilledInvoice:
+	case "", invoice.TypeCorrectedInvoice, invoice.TypeSelfBilledInvoice:
+	case invoice.TypeCommercialInvoice, invoice.TypePrepaymentInvoice:
+		// A VAT RR invoice is issued by the buyer: it is self-billed.
+		w.loseIf(w.rr, "BT-3")
 	default:
 		w.lose("BT-3")
 	}
