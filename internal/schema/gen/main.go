@@ -362,6 +362,38 @@ var onlineSzamlaFiles = []struct{ ns, name, url, sum string }{
 	{nsNTCACommon, "common.xsd", "https://raw.githubusercontent.com/nav-gov-hu/Common/1f37f991fd9fb606b29aac9d8e367d52616e3d69/src/schemas/nav/gov/hu/NTCA/common.xsd", "9b323063773718c0bbd9ce3cb22e30e6fac409fb3b6327e39d59e7aab9759541"},
 }
 
+// The schemas of the Polish structured invoice FA(3) compiled with -ksef,
+// the main one first: schemat_FA(3)_v1-0E.xsd, the schema of the logical
+// structure FA(3) published by the Polish Ministry of Finance in the
+// Central Repository of Electronic Document Templates (crd.gov.pl/wzor/
+// 2025/06/25/13775), and the three schemas of the domain types it imports
+// (StrukturyDanych_v10-0E.xsd, which includes ElementarneTypyDanych_v10-0E.xsd,
+// which includes KodyKrajow_v10-0E.xsd). The files are those of the
+// repository of the Ministry CIRFMF/ksef-docs (faktury/schemy/FA), under
+// the MIT licence, at a pinned commit: the main schema is the file of
+// crd.gov.pl, byte for byte; the domain schemas are those of crd.gov.pl
+// with relative includes. The main schema imports the domain types by
+// their absolute location on crd.gov.pl, which ksefFiles maps to its file,
+// as an XML catalog does.
+const (
+	ksefOrigin  = "Ministerstwo Finansów, logical structure FA(3) of 25.06.2025 (crd.gov.pl/wzor/2025/06/25/13775), repository CIRFMF/ksef-docs (commit dc1b4a21c698fef964d3ce6484012552874cb0e6), MIT licence"
+	ksefVersion = "FA(3)"
+	ksefRoot    = "Faktura"
+	nsKSeFFA3   = "http://crd.gov.pl/wzor/2025/06/25/13775/"
+	nsKSeFTypes = "http://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/01/05/eD/DefinicjeTypy/"
+	ksefRaw     = "https://raw.githubusercontent.com/CIRFMF/ksef-docs/dc1b4a21c698fef964d3ce6484012552874cb0e6/faktury/schemy/FA/"
+)
+
+// ksefFiles lists the schemas of FA(3): their file, the absolute location
+// by which another schema imports them ("" for none), their URL in the
+// repository and their SHA-256.
+var ksefFiles = []struct{ name, loc, url, sum string }{
+	{"schemat_FA(3)_v1-0E.xsd", "", ksefRaw + "schemat_FA%283%29_v1-0E.xsd", "b646b6b525f51adf1bb2545f111fc8ca6e7aa6dd2f98948f1667d3695c06d958"},
+	{"StrukturyDanych_v10-0E.xsd", nsKSeFTypes + "StrukturyDanych_v10-0E.xsd", ksefRaw + "bazowe/StrukturyDanych_v10-0E.xsd", "cb08348374598e1e716e086c40d740390fb9e1bfa3aba1f4ec4cba0e1ef6d60f"},
+	{"ElementarneTypyDanych_v10-0E.xsd", "", ksefRaw + "bazowe/ElementarneTypyDanych_v10-0E.xsd", "8daf4d3771de200b26b697294cc906a2add3de9acfbbd97f4b1bd4fc0e5ecb2f"},
+	{"KodyKrajow_v10-0E.xsd", "", ksefRaw + "bazowe/KodyKrajow_v10-0E.xsd", "48be2a9f181d7ff80f185c62491ba12604c5cacbbe21af8e2aaaf2c585bbd214"},
+}
+
 // The schema of the Estonian e-invoice compiled with -earve: version 1.2.EN
 // of 28.08.2018, published by ITL with the descriptions of the format. The
 // root element, E_Invoice, is in no namespace.
@@ -510,6 +542,9 @@ var prefixes = map[string]string{
 	nsOnlineSzamlaBase: "base",
 	nsNTCACommon:       "common",
 
+	nsKSeFFA3:   "fa3",
+	nsKSeFTypes: "etd",
+
 	"report":      "rep",
 	"transaction": "trs",
 	"payment":     "pay",
@@ -531,6 +566,7 @@ func main() {
 	ereporting := flag.Bool("ereporting", false, "compile the schemas of the French e-reporting (flux 10)")
 	onlineSzamla := flag.Bool("onlineszamla", false, "compile the schemas of the invoice data of Online Számla "+onlineSzamlaVersion)
 	earve := flag.Bool("earve", false, "compile the schema of the Estonian e-invoice (e-arve) "+earveVersion)
+	ksef := flag.Bool("ksef", false, "compile the schema of the Polish structured invoice "+ksefVersion)
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "usage: gen [-o tables_gen.go] <directory of the Factur-X XSD files>")
 		fmt.Fprintln(os.Stderr, "       gen -cii D16B|D22B [-src path] [-o cii_d16b_tables_gen.go]")
@@ -543,6 +579,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "       gen -ereporting [-src dir] [-o ereporting_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -onlineszamla [-src dir] [-o onlineszamla_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -earve [-src dir] [-o earve_tables_gen.go]")
+		fmt.Fprintln(os.Stderr, "       gen -ksef [-src dir] [-o ksef_tables_gen.go]")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -550,7 +587,7 @@ func main() {
 		src []byte
 		err error
 	)
-	if *onlineSzamla {
+	if *onlineSzamla || *ksef {
 		// Compiled on its own: -src and -o are the only other flags.
 		n := flag.NFlag()
 		if *srcPath != "" {
@@ -562,6 +599,13 @@ func main() {
 		if n != 1 || flag.NArg() != 0 {
 			flag.Usage()
 			os.Exit(2)
+		}
+		if *ksef {
+			if *out == "" {
+				*out = "ksef_tables_gen.go"
+			}
+			writeTables(*out)(generateKSeF(*srcPath))
+			return
 		}
 		if *out == "" {
 			*out = "onlineszamla_tables_gen.go"
@@ -1103,6 +1147,59 @@ func compileOnlineSzamla(fsys fs.FS) ([]byte, error) {
 	})
 }
 
+// generateKSeF compiles the schemas of FA(3), read from the directory src
+// (the four files side by side) or downloaded from the repository of the
+// Ministry of Finance when src is empty; every file must have the SHA-256
+// recorded in ksefFiles.
+func generateKSeF(src string) ([]byte, error) {
+	files := fstest.MapFS{}
+	for _, f := range ksefFiles {
+		var (
+			data []byte
+			err  error
+		)
+		if src != "" {
+			data, err = os.ReadFile(filepath.Join(src, f.name))
+		} else {
+			data, err = download(f.url)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("ksef: %w", err)
+		}
+		h := sha256.Sum256(data)
+		if got := hex.EncodeToString(h[:]); got != f.sum {
+			return nil, fmt.Errorf("ksef: %s: SHA-256 %s, want %s", f.name, got, f.sum)
+		}
+		files[f.name] = &fstest.MapFile{Data: data}
+	}
+	return compileKSeF(files)
+}
+
+// compileKSeF compiles the schemas of ksefFiles, read from fsys, into one
+// schema set whose root is Faktura. The import of the domain types by
+// their absolute location is resolved by ksefFiles.
+func compileKSeF(fsys fs.FS) ([]byte, error) {
+	c := newCompiler(true)
+	c.nested = true
+	c.catalog = map[string]string{}
+	for _, f := range ksefFiles {
+		if f.loc != "" {
+			c.catalog[f.loc] = f.name
+		}
+	}
+	main := ksefFiles[0]
+	if err := c.compileSingle(fsys, []rootDoc{{main.name, nsKSeFFA3, ksefRoot}}, nil); err != nil {
+		return nil, fmt.Errorf("ksef: %w", err)
+	}
+	return c.emit(ksefVersion, &setInfo{
+		prefix:  "ksef",
+		title:   "Polish structured invoice " + ksefVersion + " (KSeF)",
+		source:  "Source: " + ksefOrigin + ",\n// files schemat_FA(3)_v1-0E.xsd, StrukturyDanych_v10-0E.xsd, ElementarneTypyDanych_v10-0E.xsd and KodyKrajow_v10-0E.xsd (SHA-256 of the first 8 bytes below):",
+		schemas: "schema of the logical structure",
+		roots:   "the root element of a structured invoice, Faktura",
+	})
+}
+
 // generateEArve compiles the schema of the Estonian e-invoice, read from
 // the directory src or downloaded from the site of ITL when src is empty;
 // the file must have the SHA-256 recorded in earveFiles.
@@ -1287,7 +1384,7 @@ type profileSchemas struct {
 	attrs    map[qname]decl    // global attribute declarations
 	groups   map[qname]decl    // named model groups (xs:group, Finvoice)
 	files    []*schemaDoc      // in reading order
-	catalog  map[string]string // file of the schema of a namespace, for the imports without schemaLocation
+	catalog  map[string]string // file of the schema of a namespace, for the imports without schemaLocation, or of an absolute location
 }
 
 func newSchemas(fsys fs.FS, lazy bool) *profileSchemas {
@@ -1331,6 +1428,11 @@ func (ps *profileSchemas) load(name string) (*schemaDoc, error) {
 		case c.is("import"), c.is("include"):
 			loc := c.attr("schemaLocation")
 			target := path.Join(path.Dir(name), loc)
+			if f, ok := ps.catalog[loc]; ok && strings.Contains(loc, "://") {
+				// An absolute location that the catalog maps to a file
+				// (FA(3)).
+				target = f
+			}
 			if loc == "" {
 				f, ok := ps.catalog[c.attr("namespace")]
 				if !ok || !c.is("import") {
@@ -1441,7 +1543,7 @@ var builtins = map[string]string{
 	"NMTOKEN": kString, "Name": kString, "NCName": kString, "language": kString, "ID": kString,
 	"decimal": kDecimal,
 	"integer": kInteger, "long": kInteger, "int": kInteger, "short": kInteger,
-	"nonNegativeInteger": kInteger, "positiveInteger": kInteger,
+	"nonNegativeInteger": kInteger, "positiveInteger": kInteger, "byte": kInteger,
 	"boolean":      kBoolean,
 	"base64Binary": kBase64,
 	"date":         kDate,
@@ -1454,6 +1556,12 @@ var builtins = map[string]string{
 // pattern can be checked with package regexp.
 var builtinPatterns = map[string]string{
 	"language": `[a-zA-Z]{1,8}(-[a-zA-Z0-9]{1,8})*`,
+}
+
+// builtinBounds gives the inclusive bounds of the built-in integer types
+// whose value space is checked: xs:byte (FA(3)).
+var builtinBounds = map[string][2]string{
+	"byte": {"-128", "127"},
 }
 
 // collapsing reports whether white space is collapsed for the built-in type
@@ -1519,6 +1627,22 @@ type gAlt struct {
 	need            uint8
 }
 
+// gModel is a group of a content model whose groups nest (FA(3), see
+// modelContent): a sequence or a choice of particles and groups. Its
+// particles are flattened into the sequence of the type.
+type gModel struct {
+	choice, optional bool
+	items            []gItem
+}
+
+// gItem is an item of a gModel: a particle of the type (group -1), with
+// whether its group requires it, or a group (an index in the models of the
+// type).
+type gItem struct {
+	group, part int
+	required    bool
+}
+
 type gPart struct {
 	name     string
 	ns       string
@@ -1544,7 +1668,8 @@ type gType struct {
 	parts    []gPart
 	attrs    []gAttr
 	alts     []gAlt
-	def      string // default value of the element (simple content)
+	models   []gModel // nested groups of the content model, the root first (see modelContent)
+	def      string   // default value of the element (simple content)
 	profiles uint8
 	id       int
 	key      string
@@ -1576,8 +1701,12 @@ type compiler struct {
 	// ExternalSpecificationDetails of Finvoice).
 	anyAsSkip bool
 	// catalog gives the file of the schema of a namespace that an import
-	// without schemaLocation names (Online Számla), as an XML catalog does.
+	// without schemaLocation names (Online Számla), or of an absolute
+	// location (FA(3)), as an XML catalog does.
 	catalog map[string]string
+	// nested compiles the content models whose groups nest into a
+	// flattened sequence and a tree of groups (FA(3), see modelContent).
+	nested bool
 }
 
 func newCompiler(single bool) *compiler {
@@ -1674,6 +1803,12 @@ func (pc *profileCompiler) intern(t *gType) *gType {
 	for _, a := range t.alts {
 		fmt.Fprintf(&b, "|alt%d:%d:%d:%d", a.group, a.first, a.n, a.need)
 	}
+	for _, m := range t.models {
+		fmt.Fprintf(&b, "|model%t:%t", m.choice, m.optional)
+		for _, it := range m.items {
+			fmt.Fprintf(&b, ":%d.%d.%t", it.group, it.part, it.required)
+		}
+	}
 	t.key = b.String()
 	if s, ok := pc.c.byKey[t.key]; ok {
 		s.profiles |= 1 << pc.p
@@ -1711,7 +1846,7 @@ func occurs(n *xnode) (min, max int, err error) {
 	if s := n.attr("maxOccurs"); s != "" {
 		if s == "unbounded" {
 			max = -1
-		} else if max, err = strconv.Atoi(s); err != nil || max < 1 || max > 254 {
+		} else if max, err = strconv.Atoi(s); err != nil || max < 1 || max > 65534 {
 			return 0, 0, fmt.Errorf("unsupported maxOccurs %q", s)
 		}
 	}
@@ -2094,7 +2229,7 @@ func (pc *profileCompiler) complexExtension(doc *schemaDoc, n *xnode, t *gType) 
 	if err != nil {
 		return err
 	}
-	if (bt.content != contentElements && bt.content != contentEmpty) || bt.choice || len(bt.alts) > 0 {
+	if (bt.content != contentElements && bt.content != contentEmpty) || bt.choice || len(bt.alts) > 0 || len(bt.models) > 0 {
 		return fmt.Errorf("complex content extension of %s, whose content is not a sequence of elements, is not supported", base)
 	}
 	t.content = bt.content
@@ -2110,7 +2245,7 @@ func (pc *profileCompiler) complexExtension(doc *schemaDoc, n *xnode, t *gType) 
 			if err := pc.group(doc, c, et); err != nil {
 				return err
 			}
-			if len(et.alts) > 0 || et.content == contentAny {
+			if len(et.alts) > 0 || len(et.models) > 0 || et.content == contentAny {
 				return fmt.Errorf("extension of %s: nested choices and wildcards are not supported", base)
 			}
 			for _, p := range et.parts {
@@ -2154,6 +2289,9 @@ func addAttr(t *gType, a gAttr) error {
 
 // group compiles the top-level sequence or choice of a complex type.
 func (pc *profileCompiler) group(doc *schemaDoc, g *xnode, t *gType) error {
+	if pc.c.nested && needsModel(g) {
+		return pc.modelContent(doc, g, t)
+	}
 	min, max, err := occurs(g)
 	if err != nil {
 		return err
@@ -2230,6 +2368,117 @@ func (pc *profileCompiler) group(doc *schemaDoc, g *xnode, t *gType) error {
 		t.content = contentElements
 	}
 	return nil
+}
+
+// needsModel reports whether the top-level group g of a complex type has
+// groups that nest: a sequence that is optional or holds a sequence or a
+// choice, or a choice that holds a sequence or a choice.
+func needsModel(g *xnode) bool {
+	if g.is("sequence") && (g.attr("minOccurs") != "" && g.attr("minOccurs") != "1" || g.attr("maxOccurs") != "" && g.attr("maxOccurs") != "1") {
+		return true
+	}
+	for _, c := range g.Children {
+		if c.is("sequence") || c.is("choice") {
+			return true
+		}
+	}
+	return false
+}
+
+// modelContent compiles the top-level group g of a complex type whose
+// groups nest (FA(3): choices of sequences that hold choices, optional
+// sequences with required elements…). The elements of every group are
+// flattened, in the order of the schema, into the sequence of t, which
+// checks their order and their number; an element inside an optional group
+// or a choice is optional there. The groups are recorded in t.models, the
+// root first, so that package schema checks which elements may and must
+// appear together: an optional group may be absent, a present group has
+// the elements it requires, a choice has exactly one alternative. Since the
+// local names of a content model are unique and no group repeats, this is
+// exactly the content model of the schema. When g is a sequence that
+// occurs once, its own elements are checked by the sequence alone and the
+// root model only lists its groups.
+func (pc *profileCompiler) modelContent(doc *schemaDoc, g *xnode, t *gType) error {
+	seen := map[string]bool{}
+	add := func(part gPart) (int, error) {
+		if seen[part.name] {
+			// Children are matched by local name at run time.
+			return 0, fmt.Errorf("element name %s used twice in one content model", part.name)
+		}
+		seen[part.name] = true
+		t.parts = append(t.parts, part)
+		return len(t.parts) - 1, nil
+	}
+	min, max, err := occurs(g)
+	if err != nil {
+		return err
+	}
+	top := g.is("sequence") && min == 1 && max == 1
+	if _, err := pc.modelGroup(doc, g, t, !top, add); err != nil {
+		return err
+	}
+	if len(t.parts) > 0 {
+		t.content = contentElements
+	}
+	return nil
+}
+
+// modelGroup compiles the group g into t.models and returns its index.
+// inner says whether its elements are made optional in the flattened
+// sequence: those of a choice, of an optional group, or of a group inside
+// one of them.
+func (pc *profileCompiler) modelGroup(doc *schemaDoc, g *xnode, t *gType, inner bool, add func(gPart) (int, error)) (int, error) {
+	if err := g.checkAttrs("minOccurs", "maxOccurs"); err != nil {
+		return 0, fmt.Errorf("xs:%s: %w", g.XMLName.Local, err)
+	}
+	min, max, err := occurs(g)
+	if err != nil {
+		return 0, err
+	}
+	if max != 1 {
+		return 0, fmt.Errorf("repeated xs:%s in a content model whose groups nest is not supported", g.XMLName.Local)
+	}
+	idx := len(t.models)
+	t.models = append(t.models, gModel{choice: g.is("choice"), optional: min == 0})
+	inner = inner || g.is("choice") || min == 0
+	var items []gItem
+	for _, c := range g.Children {
+		switch {
+		case c.is("annotation"):
+		case c.is("element"):
+			part, err := pc.element(doc, c, false)
+			if err != nil {
+				return 0, err
+			}
+			required := part.min > 0
+			if inner {
+				if part.min > 1 {
+					return 0, fmt.Errorf("element %s with minOccurs %d inside an optional group or a choice is not supported", part.name, part.min)
+				}
+				part.min = 0
+			}
+			pi, err := add(part)
+			if err != nil {
+				return 0, err
+			}
+			if inner {
+				items = append(items, gItem{group: -1, part: pi, required: required})
+			}
+		case c.is("sequence"), c.is("choice"):
+			gi, err := pc.modelGroup(doc, c, t, inner, add)
+			if err != nil {
+				return 0, err
+			}
+			items = append(items, gItem{group: gi})
+		default:
+			return 0, fmt.Errorf("xs:%s in a content model whose groups nest is not supported", c.XMLName.Local)
+		}
+	}
+	if len(items) == 0 && inner {
+		return 0, fmt.Errorf("empty xs:%s", g.XMLName.Local)
+	}
+	t.models[idx].items = items
+	return idx, nil
 }
 
 // soleChoice returns the choice that the sequence g amounts to, or nil: a
@@ -2797,6 +3046,9 @@ func (pc *profileCompiler) simpleByName(q qname) (gSimple, error) {
 		if p, ok := builtinPatterns[q.local]; ok {
 			f.pattern = []string{p}
 		}
+		if b, ok := builtinBounds[q.local]; ok {
+			f.minIncl, f.maxIncl = b[0], b[1]
+		}
 		return gSimple{name: "xs:" + q.local, kind: kind, facets: f}, nil
 	}
 	d, ok := pc.ps.simple[q]
@@ -2825,11 +3077,55 @@ func (pc *profileCompiler) simpleType(doc *schemaDoc, n *xnode, name string) (gS
 				return gSimple{}, err
 			}
 			return restrict(name, bs, c.Children, false)
+		case c.is("union"):
+			return pc.union(doc, c, name)
 		default:
-			return gSimple{}, fmt.Errorf("%s: unsupported xs:%s (only restrictions are supported)", name, c.XMLName.Local)
+			return gSimple{}, fmt.Errorf("%s: unsupported xs:%s (only restrictions and unions are supported)", name, c.XMLName.Local)
 		}
 	}
 	return gSimple{}, fmt.Errorf("%s: simple type without restriction", name)
+}
+
+// union compiles a union of anonymous simple types (the TNrREGON of the
+// domain types of FA(3): nine or fourteen digits). Only a union of types
+// of one kind that each restrict it by a single pattern is supported: a
+// value matches one of the patterns.
+func (pc *profileCompiler) union(doc *schemaDoc, u *xnode, name string) (gSimple, error) {
+	if err := u.checkAttrs(); err != nil {
+		return gSimple{}, fmt.Errorf("%s: xs:union: %w (only anonymous member types are supported)", name, err)
+	}
+	var (
+		kind     string
+		patterns []string
+		collapse bool
+	)
+	for _, c := range u.Children {
+		switch {
+		case c.is("annotation"):
+			continue
+		case !c.is("simpleType"):
+			return gSimple{}, fmt.Errorf("%s: xs:%s in xs:union is not supported", name, c.XMLName.Local)
+		}
+		m, err := pc.simpleType(doc, c, name)
+		if err != nil {
+			return gSimple{}, err
+		}
+		f := m.facets
+		if f == nil || len(f.pattern) != 1 || len(f.enum) > 0 || f.min >= 0 || f.max >= 0 || f.minIncl != "" || f.maxIncl != "" ||
+			f.minExcl != "" || f.maxExcl != "" || f.fraction != 0 || f.total != 0 {
+			return gSimple{}, fmt.Errorf("%s: a member of xs:union has other facets than a single pattern (not supported)", name)
+		}
+		if kind != "" && (m.kind != kind || f.collapse != collapse) {
+			return gSimple{}, fmt.Errorf("%s: the members of xs:union have different kinds (not supported)", name)
+		}
+		kind, collapse = m.kind, f.collapse
+		patterns = append(patterns, f.pattern[0])
+	}
+	if len(patterns) < 2 {
+		return gSimple{}, fmt.Errorf("%s: xs:union with fewer than two member types", name)
+	}
+	f := &gFacets{min: -1, max: -1, collapse: collapse, pattern: []string{"(?:" + strings.Join(patterns, ")|(?:") + ")"}}
+	return gSimple{name: name, kind: kind, facets: f}, nil
 }
 
 // restrict returns the simple type bs restricted by the facets: the
@@ -2994,7 +3290,7 @@ func goPattern(p string) (string, error) {
 }
 
 // checkBound checks that an inclusive bound is a value of the kind of its
-// type: decimal, integer or date.
+// type: decimal, integer, date or date and time.
 func checkBound(kind, v string) error {
 	var re string
 	switch kind {
@@ -3004,6 +3300,8 @@ func checkBound(kind, v string) error {
 		re = `[+-]?[0-9]+`
 	case kDate:
 		re = `[0-9]{4}-[0-9]{2}-[0-9]{2}`
+	case kDateTime:
+		re = `[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?`
 	default:
 		return fmt.Errorf("bounds of a %s type are not supported", kind)
 	}
@@ -3073,9 +3371,13 @@ func (c *compiler) emit(version string, info *setInfo) ([]byte, error) {
 		parts     bytes.Buffer
 		attrs     bytes.Buffer
 		alts      bytes.Buffer
+		models    bytes.Buffer
+		items     bytes.Buffer
 		nParts    int
 		nAttrs    int
 		nAlts     int
+		nModels   int
+		nItems    int
 		maxOccurs = func(m int) string {
 			if m < 0 {
 				return "unbounded"
@@ -3170,6 +3472,22 @@ func (c *compiler) emit(version string, info *setInfo) ([]byte, error) {
 				fmt.Fprintf(&b, ", attrNS: %d", nsIndex[ns])
 			}
 		}
+		if len(t.models) > 0 {
+			fmt.Fprintf(&b, ", model: %d", nModels+1)
+			base := nModels
+			for _, m := range t.models {
+				fmt.Fprintf(&models, "{choice: %t, optional: %t, first: %d, n: %d}, // %d %s\n", m.choice, m.optional, nItems, len(m.items), nModels, t.name)
+				nModels++
+				for _, it := range m.items {
+					if it.group >= 0 {
+						fmt.Fprintf(&items, "{group: true, index: %d},\n", base+it.group)
+					} else {
+						fmt.Fprintf(&items, "{index: %d, required: %t}, // %s\n", it.part, it.required, t.parts[it.part].name)
+					}
+					nItems++
+				}
+			}
+		}
 		if len(t.alts) > 0 {
 			fmt.Fprintf(&b, ", altFirst: %d, altN: %d", nAlts, len(t.alts))
 			for _, a := range t.alts {
@@ -3224,6 +3542,16 @@ func (c *compiler) emit(version string, info *setInfo) ([]byte, error) {
 		b.WriteString("},\n")
 	}
 	b.WriteString("}\n\n")
+	if nModels > 0 {
+		fmt.Fprintf(&b, "// %s lists the groups of the content models whose groups nest, flattened into sequences: choice, optional, first item, number of items.\n", v("models"))
+		fmt.Fprintf(&b, "var %s = [...]model{\n", v("models"))
+		b.Write(models.Bytes())
+		b.WriteString("}\n\n")
+		fmt.Fprintf(&b, "// %s lists the items of the groups: a particle of the type, required by its group, or a group.\n", v("modelItems"))
+		fmt.Fprintf(&b, "var %s = [...]modelItem{\n", v("modelItems"))
+		b.Write(items.Bytes())
+		b.WriteString("}\n\n")
+	}
 	if nAlts > 0 {
 		fmt.Fprintf(&b, "// %s lists the alternatives of the choices flattened into sequences: group, first particle, number of particles, required particles.\n", v("alternatives"))
 		fmt.Fprintf(&b, "var %s = [...]alternative{\n", v("alternatives"))

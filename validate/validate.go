@@ -160,6 +160,13 @@
 // a syntax of EN 16931: the other rule sets do not apply, which the warning
 // OSZ-02 says whatever the rule sets.
 //
+// A structured invoice FA(3) of the Polish KSeF (Faktura, see package ksef)
+// is checked against the XML schema of the logical structure of the
+// Ministry of Finance, part of the Schema rule set, and for values that can
+// be read (KSF-01); nothing is sent to the KSeF. FA(3) is not a syntax of
+// EN 16931: the other rule sets do not apply, which the warning KSF-02 says
+// whatever the rule sets.
+//
 // A CII invoice of the BASIC or EXTENDED profile is checked against the
 // Factur-X 1.09.2 schematron of its profile, the reference of these
 // profiles, which only exist in Factur-X and ZUGFeRD: the CEN rules it
@@ -215,8 +222,9 @@
 // Validation never stops at the first problem: every finding is collected in
 // a Report. A document that is not well-formed XML, or neither a CII, a
 // ZUGFeRD 1.0, a UBL, a FatturaPA, a Facturae, an ebInterface, a Finvoice
-// nor an e-arve invoice, invoice data of Online Számla, a CDAR status nor an
-// e-reporting report, gives a report with a single syntax error.
+// nor an e-arve invoice, invoice data of Online Számla, a KSeF invoice
+// FA(3), a CDAR status nor an e-reporting report, gives a report with a
+// single syntax error.
 package validate
 
 import (
@@ -252,6 +260,7 @@ import (
 	"github.com/ritoon/zerechnung/internal/schema"
 	"github.com/ritoon/zerechnung/internal/xmltree"
 	"github.com/ritoon/zerechnung/invoice"
+	"github.com/ritoon/zerechnung/ksef"
 	"github.com/ritoon/zerechnung/onlineszamla"
 )
 
@@ -305,7 +314,7 @@ type RuleSet uint
 
 // Rule sets.
 const (
-	Schema         RuleSet = 1 << iota // structure against the XML schema: of the profile (CII), UBL 2.1 (UBL), FatturaPA 1.2.4, Facturae of its version, ebInterface of its version, Finvoice of its version, e-arve 1.2.EN, Online Számla 3.0, CDAR D22B (status), flux 10 of France_RFE (e-reporting report); minimal structural check of ZUGFeRD 1.0
+	Schema         RuleSet = 1 << iota // structure against the XML schema: of the profile (CII), UBL 2.1 (UBL), FatturaPA 1.2.4, Facturae of its version, ebInterface of its version, Finvoice of its version, e-arve 1.2.EN, Online Számla 3.0, KSeF FA(3), CDAR D22B (status), flux 10 of France_RFE (e-reporting report); minimal structural check of ZUGFeRD 1.0
 	EN16931                            // CEN business rules and code lists, and the UBL syntax rules for UBL
 	FacturX                            // Factur-X / ZUGFeRD profile rules (CII only)
 	France                             // French rules BR-FR (2026 reform) and the profiles the reform admits (FR-PROFILE-*); lists the rules BR-FR-CDV of the statuses and those of the schematron Flux10 of the e-reporting, which apply to a CDAR status and to an e-reporting report whatever the rule sets
@@ -568,6 +577,9 @@ func Tree(root *xmltree.Node, opts *Options) *Report {
 	case onlineszamla.IsInvoiceData(root):
 		checkOnlineSzamla(root, opts, r)
 		return r
+	case ksef.IsFaktura(root):
+		checkKSeF(root, opts, r)
+		return r
 	case rules.IsCDAR(root):
 		checkCDAR(root, opts, r)
 		return r
@@ -577,7 +589,7 @@ func Tree(root *xmltree.Node, opts *Options) *Report {
 	default:
 		r.Add(Finding{Rule: "CII", Severity: Error, Source: SourceSyntax, Path: "/" + root.Name, Line: root.Line,
 			Message: "the root element is neither rsm:CrossIndustryInvoice in namespace " + rules.NSRsm +
-				", a ZUGFeRD 1.0 rsm:CrossIndustryDocument, a UBL 2.1 Invoice or CreditNote, a FatturaPA FatturaElettronica, a Facturae 3.2, 3.2.1 or 3.2.2 document, an ebInterface 4.3, 5.0, 6.0 or 6.1 Invoice, a Finvoice 3.0 or 2.01 document, an e-arve E_Invoice, an Online Számla 3.0 InvoiceData, a CDAR status rsm:CrossDomainAcknowledgementAndResponse nor a French e-reporting Report"})
+				", a ZUGFeRD 1.0 rsm:CrossIndustryDocument, a UBL 2.1 Invoice or CreditNote, a FatturaPA FatturaElettronica, a Facturae 3.2, 3.2.1 or 3.2.2 document, an ebInterface 4.3, 5.0, 6.0 or 6.1 Invoice, a Finvoice 3.0 or 2.01 document, an e-arve E_Invoice, an Online Számla 3.0 InvoiceData, a KSeF FA(3) Faktura, a CDAR status rsm:CrossDomainAcknowledgementAndResponse nor a French e-reporting Report"})
 		return r
 	}
 	r.Profile = doc.Profile
@@ -713,6 +725,7 @@ func Catalog(set RuleSet) []RuleInfo {
 	add(Schema, finvoiceCatalog)
 	add(Schema, eArveCatalog)
 	add(Schema, onlineSzamlaCatalog)
+	add(Schema, ksefCatalog)
 	add(Schema, ereportingCatalog)
 	add(EN16931, editionCatalog)
 	add(EN16931, en16931.Catalog)

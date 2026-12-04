@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+	<Naglowek>
+		<KodFormularza kodSystemowy="FA (3)" wersjaSchemy="1-0E">FA</KodFormularza>
+		<WariantFormularza>3</WariantFormularza>
+		<DataWytworzeniaFa>2026-03-05T14:00:00+01:00</DataWytworzeniaFa>
+	</Naglowek>
+	<Podmiot1>
+		<PrefiksPodatnika>PL</PrefiksPodatnika>
+		<NrEORI>PL113000045300000</NrEORI>
+		<DaneIdentyfikacyjne>
+			<NIP>1130000453</NIP>
+			<Nazwa>Fabryka Okien Wzorcowa sp. z o.o.</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Fabryczna 8</AdresL1>
+			<AdresL2>90-001 Łódź</AdresL2>
+		</Adres>
+	</Podmiot1>
+	<Podmiot2>
+		<DaneIdentyfikacyjne>
+			<KodUE>DE</KodUE>
+			<NrVatUE>123456789</NrVatUE>
+			<Nazwa>Fenster Beispiel GmbH</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>DE</KodKraju>
+			<AdresL1>Musterstraße 1</AdresL1>
+			<AdresL2>10115 Berlin</AdresL2>
+		</Adres>
+		<JST>2</JST>
+		<GV>2</GV>
+	</Podmiot2>
+	<Fa>
+		<KodWaluty>EUR</KodWaluty>
+		<P_1>2026-03-05</P_1>
+		<P_2>WDT/2026/03/001</P_2>
+		<P_6>2026-03-04</P_6>
+		<P_13_1>200.00</P_13_1>
+		<P_14_1>46.00</P_14_1>
+		<P_14_1W>195.50</P_14_1W>
+		<P_13_6_2>3600.00</P_13_6_2>
+		<P_13_9>500.00</P_13_9>
+		<P_15>4346.00</P_15>
+		<Adnotacje>
+			<P_16>2</P_16>
+			<P_17>2</P_17>
+			<P_18>2</P_18>
+			<P_18A>2</P_18A>
+			<Zwolnienie>
+				<P_19N>1</P_19N>
+			</Zwolnienie>
+			<NoweSrodkiTransportu>
+				<P_22N>1</P_22N>
+			</NoweSrodkiTransportu>
+			<P_23>2</P_23>
+			<PMarzy>
+				<P_PMarzyN>1</P_PMarzyN>
+			</PMarzy>
+		</Adnotacje>
+		<RodzajFaktury>VAT</RodzajFaktury>
+		<FaWiersz>
+			<NrWierszaFa>1</NrWierszaFa>
+			<P_7>Okno PCV 120x150</P_7>
+			<P_8A>szt.</P_8A>
+			<P_8B>20</P_8B>
+			<P_9A>180.00</P_9A>
+			<P_11>3600.00</P_11>
+			<P_12>0 WDT</P_12>
+			<KursWaluty>4.25</KursWaluty>
+		</FaWiersz>
+		<FaWiersz>
+			<NrWierszaFa>2</NrWierszaFa>
+			<P_7>Projekt techniczny zabudowy okiennej</P_7>
+			<P_8A>usł.</P_8A>
+			<P_8B>1</P_8B>
+			<P_9A>500.00</P_9A>
+			<P_11>500.00</P_11>
+			<P_12>np II</P_12>
+			<KursWaluty>4.25</KursWaluty>
+		</FaWiersz>
+		<FaWiersz>
+			<NrWierszaFa>3</NrWierszaFa>
+			<P_7>Wstęp na targi budowlane w Łodzi</P_7>
+			<P_8A>szt.</P_8A>
+			<P_8B>2</P_8B>
+			<P_9A>100.00</P_9A>
+			<P_11>200.00</P_11>
+			<P_12>23</P_12>
+			<KursWaluty>4.25</KursWaluty>
+		</FaWiersz>
+		<Platnosc>
+			<TerminPlatnosci>
+				<Termin>2026-04-04</Termin>
+			</TerminPlatnosci>
+			<FormaPlatnosci>6</FormaPlatnosci>
+			<RachunekBankowy>
+				<NrRB>PL27114020040000300201355387</NrRB>
+				<SWIFT>BREXPLPW</SWIFT>
+			</RachunekBankowy>
+		</Platnosc>
+		<WarunkiTransakcji>
+			<Zamowienia>
+				<NrZamowienia>PO-4711</NrZamowienia>
+			</Zamowienia>
+			<WarunkiDostawy>DAP Berlin</WarunkiDostawy>
+		</WarunkiTransakcji>
+	</Fa>
+</Faktura>
