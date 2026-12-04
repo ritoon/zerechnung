@@ -330,6 +330,20 @@ func TestFromUBL(t *testing.T) {
 	}
 }
 
+// TestTEAPPSXMLData writes an invoice whose Finnish block holds the data of
+// a TEAPPSXML document (see package teappsxml): Finvoice does not carry it.
+func TestTEAPPSXMLData(t *testing.T) {
+	inv := parse(t, invoice30)
+	inv.Finland.TEAPPSXML = &invoice.FinlandTEAPPSXML{BlockID: "ERA-77"}
+	if got := losses(t, inv); !reflect.DeepEqual(got, []string{"EXT Finland.TEAPPSXML"}) {
+		t.Errorf("losses %q", got)
+	}
+	inv.Finland.TEAPPSXML = nil
+	if got := losses(t, inv); got != nil {
+		t.Errorf("losses without the TEAPPSXML data %q", got)
+	}
+}
+
 // TestLengths writes values longer than the schema admits: long notes and
 // line notes go to several elements, a note with a subject code too long for
 // DefinitionValue becomes a free text, and the terms whose text is cut are

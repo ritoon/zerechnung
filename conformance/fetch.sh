@@ -305,6 +305,24 @@ fetch_file "$DEST/earve/e-invoice_ver1.2.EN.xsd" "$ITL/IoB/uued/e-invoice_ver1.2
 fetch_file "$DEST/earve/EE_einvoice_1.2.zip" "$ITL/EE_einvoice_1.2.zip" \
 	3b28246c95368f78126160cc3ec5023ef5e8c9343b35fb051a0450fb412f49c3
 
+# TEAPPSXML 3.0 of Tieto (Tieto Finland Oy, Value Networks), page
+# www.tieto.com/en/products-and-services/industry-software/teappsxml/
+# (FX_TEAPPSXML, the directory): the invoice schema of 26.3.2018, updated
+# 30.9.2019, from which internal/schema/teappsxml_tables_gen.go is
+# generated (internal/schema/gen checks the same sum). Not copied into the
+# repository: it bears "Copyright Tieto Finland Oy, Value Networks" and
+# states no licence.
+fetch_file "$DEST/teappsxml/teappsxmlv30_schema_invoices.xsd" \
+	https://www.tieto.com/siteassets/04-indtech/teappsxml/teappsxmlv30_schema_invoices.xsd \
+	0175e0977828ab9d008ba65c5d04ac0b9577a60fe26cac69eb03feb5518d20cd
+# e-SLOG 2.0, the Slovenian e-invoice of GZS (FX_ESLOG, the archive): the
+# English documentation of August 2020 published by ePOS, which holds the
+# schema eSLOG20_INVOIC_v200.xsd, from which
+# internal/schema/eslog_tables_gen.go is generated, and the two examples
+# that the tests of packages eslog and internal/schema read. Not copied into
+# the repository: GZS does not allow the modification of its schemas.
+fetch_file "$DEST/eslog/e-SLOG-2.0-08-2020-EN.zip" https://epos.si/assets/docs/e-SLOG-2.0-08-2020-EN.zip \
+	02094e3b114ccd0a130574f433357e82925c64d042d5ccade135d10fff6e1e47
 # KSeF FA(3), the Polish structured invoice of the Ministry of Finance: the
 # XML schemas of the logical structure FA(3) (FX_KSEF_XSD), from the
 # repository CIRFMF/ksef-docs of the ministry under the MIT licence, from
@@ -381,6 +399,8 @@ vars=(
 	"FX_ONLINESZAMLA=$DEST/online-invoice/sample/Data sample"
 	"FX_ONLINESZAMLA_XSD=$DEST/onlineszamla-xsd"
 	"FX_EARVE=$DEST/earve"
+	"FX_TEAPPSXML=$DEST/teappsxml"
+	"FX_ESLOG=$DEST/eslog/e-SLOG-2.0-08-2020-EN.zip"
 	"FX_KSEF=$DEST/ksef"
 	"FX_KSEF_XSD=$DEST/ksef-xsd"
 )
