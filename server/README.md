@@ -101,7 +101,7 @@ The OpenAPI 3.1 description is served on `GET /openapi.json`, with the schema of
 | `POST /v1/validate` | PDF, or XML: CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, CDAR | Validation report, with the format of the document |
 | `POST /v1/sign` | PDF, or FatturaPA XML | The signed PDF (PAdES), or the `.p7m` (CAdES) / XAdES file |
 | `POST /v1/verify` | Signed PDF, `.p7m` or XAdES file | The signatures and their integrity |
-| `POST /v1/extract` | Factur-X PDF; XML with `?format=json` | The embedded XML, or the invoice as JSON |
+| `POST /v1/extract` | Factur-X PDF; with `?format=json`, XML (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice) or FatturaPA `.p7m` | The embedded XML, or the invoice as JSON |
 | `POST /v1/pdfa` | PDF | The PDF converted to PDF/A-3, or the reasons of the refusal |
 | `GET /v1/info` | | Version, signing certificate, formats, profiles, rule sets |
 | `GET /healthz`, `GET /readyz` | | Liveness and readiness probes, without credentials |

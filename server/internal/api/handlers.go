@@ -824,6 +824,10 @@ func parseInvoices(data []byte) ([]*invoice.Invoice, error) {
 		return fatturapa.ParseAll(data)
 	case perr == nil && facturae.IsFacturae(root):
 		return facturae.ParseAll(data)
+	case perr == nil && ebinterface.IsEbInterface(root):
+		inv, err = ebinterface.Parse(data)
+	case perr == nil && finvoice.IsFinvoice(root):
+		inv, err = finvoice.Parse(data)
 	case perr == nil && ubl.IsUBL(root):
 		inv, err = ubl.Parse(data)
 	default:
