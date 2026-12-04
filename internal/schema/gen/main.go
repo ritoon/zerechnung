@@ -362,37 +362,51 @@ var onlineSzamlaFiles = []struct{ ns, name, url, sum string }{
 	{nsNTCACommon, "common.xsd", "https://raw.githubusercontent.com/nav-gov-hu/Common/1f37f991fd9fb606b29aac9d8e367d52616e3d69/src/schemas/nav/gov/hu/NTCA/common.xsd", "9b323063773718c0bbd9ce3cb22e30e6fac409fb3b6327e39d59e7aab9759541"},
 }
 
-// The schemas of the Polish structured invoice FA(3) compiled with -ksef,
-// the main one first: schemat_FA(3)_v1-0E.xsd, the schema of the logical
+// The schemas of the Polish structured invoices compiled with -ksef, the
+// main ones first: schemat_FA(3)_v1-0E.xsd, the schema of the logical
 // structure FA(3) published by the Polish Ministry of Finance in the
 // Central Repository of Electronic Document Templates (crd.gov.pl/wzor/
-// 2025/06/25/13775), and the three schemas of the domain types it imports
+// 2025/06/25/13775), schemat_FA_RR(1)_v1-1E.xsd, that of the logical
+// structure FA_RR(1) of the VAT RR invoice, which the buyer of agricultural
+// products issues to a flat-rate farmer (crd.gov.pl/wzor/2026/03/06/14189),
+// and the three schemas of the domain types that both import
 // (StrukturyDanych_v10-0E.xsd, which includes ElementarneTypyDanych_v10-0E.xsd,
 // which includes KodyKrajow_v10-0E.xsd). The files are those of the
-// repository of the Ministry CIRFMF/ksef-docs (faktury/schemy/FA), under
-// the MIT licence, at a pinned commit: the main schema is the file of
-// crd.gov.pl, byte for byte; the domain schemas are those of crd.gov.pl
-// with relative includes. The main schema imports the domain types by
-// their absolute location on crd.gov.pl, which ksefFiles maps to its file,
-// as an XML catalog does.
+// repository of the Ministry CIRFMF/ksef-docs (faktury/schemy/FA and
+// faktury/schemy/RR), under the MIT licence, at a pinned commit: the main
+// schemas are the files of crd.gov.pl, byte for byte; the domain schemas
+// are those of crd.gov.pl with relative includes. The main schemas import
+// the domain types by their absolute location on crd.gov.pl, which
+// ksefFiles maps to its file, as an XML catalog does. The two structures
+// are compiled into one schema set with two roots, Faktura in the
+// namespace of each, which share the domain types.
 const (
-	ksefOrigin  = "Ministerstwo Finansów, logical structure FA(3) of 25.06.2025 (crd.gov.pl/wzor/2025/06/25/13775), repository CIRFMF/ksef-docs (commit dc1b4a21c698fef964d3ce6484012552874cb0e6), MIT licence"
+	ksefOrigin  = "Ministerstwo Finansów, logical structures FA(3) of 25.06.2025 (crd.gov.pl/wzor/2025/06/25/13775) and FA_RR(1) of 06.03.2026 (crd.gov.pl/wzor/2026/03/06/14189), repository CIRFMF/ksef-docs (commit dc1b4a21c698fef964d3ce6484012552874cb0e6), MIT licence"
 	ksefVersion = "FA(3)"
 	ksefRoot    = "Faktura"
 	nsKSeFFA3   = "http://crd.gov.pl/wzor/2025/06/25/13775/"
+	nsKSeFRR    = "http://crd.gov.pl/wzor/2026/03/06/14189/"
 	nsKSeFTypes = "http://crd.gov.pl/xml/schematy/dziedzinowe/mf/2022/01/05/eD/DefinicjeTypy/"
-	ksefRaw     = "https://raw.githubusercontent.com/CIRFMF/ksef-docs/dc1b4a21c698fef964d3ce6484012552874cb0e6/faktury/schemy/FA/"
+	ksefRaw     = "https://raw.githubusercontent.com/CIRFMF/ksef-docs/dc1b4a21c698fef964d3ce6484012552874cb0e6/faktury/schemy/"
 )
 
-// ksefFiles lists the schemas of FA(3): their file, the absolute location
-// by which another schema imports them ("" for none), their URL in the
-// repository and their SHA-256.
+// ksefFiles lists the schemas of FA(3) and FA_RR(1): their file, the
+// absolute location by which another schema imports them ("" for none),
+// their URL in the repository and their SHA-256. The main schemas are
+// ksefFiles[ksefMainFA3] and ksefFiles[ksefMainRR].
 var ksefFiles = []struct{ name, loc, url, sum string }{
-	{"schemat_FA(3)_v1-0E.xsd", "", ksefRaw + "schemat_FA%283%29_v1-0E.xsd", "b646b6b525f51adf1bb2545f111fc8ca6e7aa6dd2f98948f1667d3695c06d958"},
-	{"StrukturyDanych_v10-0E.xsd", nsKSeFTypes + "StrukturyDanych_v10-0E.xsd", ksefRaw + "bazowe/StrukturyDanych_v10-0E.xsd", "cb08348374598e1e716e086c40d740390fb9e1bfa3aba1f4ec4cba0e1ef6d60f"},
-	{"ElementarneTypyDanych_v10-0E.xsd", "", ksefRaw + "bazowe/ElementarneTypyDanych_v10-0E.xsd", "8daf4d3771de200b26b697294cc906a2add3de9acfbbd97f4b1bd4fc0e5ecb2f"},
-	{"KodyKrajow_v10-0E.xsd", "", ksefRaw + "bazowe/KodyKrajow_v10-0E.xsd", "48be2a9f181d7ff80f185c62491ba12604c5cacbbe21af8e2aaaf2c585bbd214"},
+	{"schemat_FA(3)_v1-0E.xsd", "", ksefRaw + "FA/schemat_FA%283%29_v1-0E.xsd", "b646b6b525f51adf1bb2545f111fc8ca6e7aa6dd2f98948f1667d3695c06d958"},
+	{"StrukturyDanych_v10-0E.xsd", nsKSeFTypes + "StrukturyDanych_v10-0E.xsd", ksefRaw + "FA/bazowe/StrukturyDanych_v10-0E.xsd", "cb08348374598e1e716e086c40d740390fb9e1bfa3aba1f4ec4cba0e1ef6d60f"},
+	{"ElementarneTypyDanych_v10-0E.xsd", "", ksefRaw + "FA/bazowe/ElementarneTypyDanych_v10-0E.xsd", "8daf4d3771de200b26b697294cc906a2add3de9acfbbd97f4b1bd4fc0e5ecb2f"},
+	{"KodyKrajow_v10-0E.xsd", "", ksefRaw + "FA/bazowe/KodyKrajow_v10-0E.xsd", "48be2a9f181d7ff80f185c62491ba12604c5cacbbe21af8e2aaaf2c585bbd214"},
+	{"schemat_FA_RR(1)_v1-1E.xsd", "", ksefRaw + "RR/schemat_FA_RR%281%29_v1-1E.xsd", "3edf1c313bbb38d933ca73c0d054f72aa3b7ecba3bf2b9b57847269b4f290c45"},
 }
+
+// The indexes of the main schemas in ksefFiles.
+const (
+	ksefMainFA3 = 0
+	ksefMainRR  = 4
+)
 
 // The schema of the Estonian e-invoice compiled with -earve: version 1.2.EN
 // of 28.08.2018, published by ITL with the descriptions of the format. The
@@ -543,6 +557,7 @@ var prefixes = map[string]string{
 	nsNTCACommon:       "common",
 
 	nsKSeFFA3:   "fa3",
+	nsKSeFRR:    "farr",
 	nsKSeFTypes: "etd",
 
 	"report":      "rep",
@@ -1187,16 +1202,19 @@ func compileKSeF(fsys fs.FS) ([]byte, error) {
 			c.catalog[f.loc] = f.name
 		}
 	}
-	main := ksefFiles[0]
-	if err := c.compileSingle(fsys, []rootDoc{{main.name, nsKSeFFA3, ksefRoot}}, nil); err != nil {
+	docs := []rootDoc{
+		{ksefFiles[ksefMainFA3].name, nsKSeFFA3, ksefRoot},
+		{ksefFiles[ksefMainRR].name, nsKSeFRR, ksefRoot},
+	}
+	if err := c.compileSingle(fsys, docs, nil); err != nil {
 		return nil, fmt.Errorf("ksef: %w", err)
 	}
 	return c.emit(ksefVersion, &setInfo{
 		prefix:  "ksef",
-		title:   "Polish structured invoice " + ksefVersion + " (KSeF)",
-		source:  "Source: " + ksefOrigin + ",\n// files schemat_FA(3)_v1-0E.xsd, StrukturyDanych_v10-0E.xsd, ElementarneTypyDanych_v10-0E.xsd and KodyKrajow_v10-0E.xsd (SHA-256 of the first 8 bytes below):",
+		title:   "Polish structured invoices " + ksefVersion + " and FA_RR(1) (KSeF)",
+		source:  "Source: " + ksefOrigin + ",\n// files schemat_FA(3)_v1-0E.xsd, StrukturyDanych_v10-0E.xsd, ElementarneTypyDanych_v10-0E.xsd, KodyKrajow_v10-0E.xsd and schemat_FA_RR(1)_v1-1E.xsd (SHA-256 of the first 8 bytes below):",
 		schemas: "schema of the logical structure",
-		roots:   "the root element of a structured invoice, Faktura",
+		roots:   "the root elements of a structured invoice FA(3) and of a VAT RR invoice FA_RR(1), Faktura in the namespace of each",
 	})
 }
 

@@ -325,7 +325,7 @@
     "cp_pl_fa3": "Fatura estruturada FA(3) do KSeF: o esquema XML do Ministério das Finanças e os valores ilegíveis",
     "cp_pl_read": "Faturas FA(3) lidas no modelo de fatura, que segue a EN 16931, com os dados polacos num bloco nacional, e escritas a partir de uma fatura lida em UBL ou CII",
     "cp_pl_rules": "Regras de conteúdo da brochura do ministério sobre a FA(3) (coerência das anotações, dos grupos de IVA e dos totais)",
-    "cp_pl_farr": "Faturas dos agricultores em regime forfetário (estrutura lógica FA_RR(1))",
+    "cp_pl_farr": "Faturas VAT RR das compras a agricultores em regime forfetário (estrutura lógica FA_RR(1)): o esquema XML do Ministério das Finanças, lidas no modelo de fatura e escritas a partir dele",
     "cp_pl_qr": "Códigos QR do KSeF impressos na representação visual da fatura (código I, e código II dos modos offline)",
     "cp_pl_send": "Envio ao KSeF pela sua API (sessões, tokens), e o JPK",
     "cp_ie_intro": "As entidades públicas aceitam faturas EN 16931 e Peppol desde 2019. A administração fiscal irlandesa (Revenue) prevê a fatura eletrónica entre empresas, com comunicação em tempo real, a partir de 1 de novembro de 2028, começando pelas grandes empresas.",

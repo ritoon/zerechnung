@@ -12,17 +12,19 @@ import (
 	"testing/fstest"
 )
 
-// ksefTemplates are small schemas in the style of those of FA(3), in the
-// order of ksefFiles: the main schema imports the domain types by their
-// absolute location, which include the elementary types, which include the
-// country codes. The root type has groups that nest (an optional sequence
+// ksefTemplates are small schemas in the style of those of FA(3) and
+// FA_RR(1), in the order of ksefFiles: the main schema of FA(3) imports the
+// domain types by their absolute location, which include the elementary
+// types, which include the country codes; the main schema of FA_RR(1)
+// imports them too, and declares a type of the same name as one of FA(3). The root type has groups that nest (an optional sequence
 // with required elements, a choice of a sequence and of elements in a named
 // type, a repeated sequence of optional elements), a dateTime with bounds,
 // an element repeated up to 1000 times, a union of patterns and xs:byte
-// enumerations. %[1]s and %[2]s are the namespaces of the invoice and of the
-// domain types, %[3]s the absolute location of the domain types, %[4]s
-// extra particles of the root type (main schema) or extra declarations
-// (elementary types).
+// enumerations. %[1]s and %[2]s are the namespaces of the invoice FA(3) and
+// of the domain types, %[3]s the absolute location of the domain types,
+// %[4]s extra particles of the root type (main schema of FA(3)) or extra
+// declarations (elementary types), %[5]s the namespace of the invoice
+// FA_RR(1).
 var ksefTemplates = [...]string{`<?xml version="1.0" encoding="UTF-8"?>
 <xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:etd="%[2]s" xmlns:tns="%[1]s"
     targetNamespace="%[1]s" elementFormDefault="qualified" attributeFormDefault="unqualified">
@@ -112,6 +114,28 @@ var ksefTemplates = [...]string{`<?xml version="1.0" encoding="UTF-8"?>
     <xsd:restriction base="xsd:normalizedString"><xsd:enumeration value="PL"/><xsd:enumeration value="DE"/></xsd:restriction>
   </xsd:simpleType>
 </xsd:schema>
+`, `<?xml version="1.0" encoding="UTF-8"?>
+<xsd:schema xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:etd="%[2]s" xmlns:tns="%[5]s"
+    targetNamespace="%[5]s" elementFormDefault="qualified" attributeFormDefault="unqualified">
+  <xsd:import namespace="%[2]s" schemaLocation="%[3]s"/>
+  <xsd:element name="Faktura">
+    <xsd:complexType>
+      <xsd:sequence>
+        <xsd:element name="Podmiot2" type="tns:TPodmiot2"/>
+        <xsd:element name="P_9" type="tns:TStawkaPodatku" maxOccurs="unbounded"/>
+      </xsd:sequence>
+    </xsd:complexType>
+  </xsd:element>
+  <xsd:complexType name="TPodmiot2">
+    <xsd:sequence>
+      <xsd:element name="NIP" type="etd:TNrNIP"/>
+      <xsd:element name="StatusInfoPodatnika" type="etd:TWybor1_2" minOccurs="0"/>
+    </xsd:sequence>
+  </xsd:complexType>
+  <xsd:simpleType name="TStawkaPodatku">
+    <xsd:restriction base="xsd:decimal"><xsd:enumeration value="6.5"/><xsd:enumeration value="7"/></xsd:restriction>
+  </xsd:simpleType>
+</xsd:schema>
 `}
 
 // ksefFS returns the schemas of ksefFiles written from ksefTemplates, with
@@ -127,7 +151,7 @@ func ksefFS(root, types string) fstest.MapFS {
 		case 2:
 			extra = types
 		}
-		fsys[f.name] = &fstest.MapFile{Data: fmt.Appendf(nil, ksefTemplates[i], nsKSeFFA3, nsKSeFTypes, ksefFiles[1].loc, extra)}
+		fsys[f.name] = &fstest.MapFile{Data: fmt.Appendf(nil, ksefTemplates[i], nsKSeFFA3, nsKSeFTypes, ksefFiles[1].loc, extra, nsKSeFRR)}
 	}
 	return fsys
 }
@@ -144,6 +168,14 @@ func TestGenerateKSeF(t *testing.T) {
 		`const ksefSchemaVersion = "FA(3)"`,
 		`var ksefRoots = [...]particle{`,
 		`{"Faktura", 1, `,
+		// The root of FA_RR(1) in its namespace, with its own types, one of
+		// the same name as a type of FA(3), and the domain types they share.
+		`{"Faktura", 2, `,
+		`{name: "farr:TPodmiot2", content: contentElements, `,
+		`{name: "farr:TStawkaPodatku", content: contentSimple, simple: kDecimal, facets: `,
+		`{enum: []string{"6.5", "7"}, `,
+		`{"StatusInfoPodatnika", 2, `,
+		`{"P_9", 2, 8, 1, unbounded},`,
 		// The import by absolute location is resolved by the catalog: the
 		// types of the included schemas are compiled.
 		`{name: "etd:TNrNIP", content: contentSimple, simple: kString, facets: `,
@@ -158,7 +190,7 @@ func TestGenerateKSeF(t *testing.T) {
 		// The groups of the root type: the root model lists its groups only
 		// (the optional sequence), whose elements are optional in the
 		// flattened sequence but required in the group.
-		`{name: "type of fa3:Faktura", content: contentElements, first: 7, n: 9, model: 4}`,
+		`{name: "type of fa3:Faktura", content: contentElements, first: 9, n: 9, model: 4}`,
 		`{choice: false, optional: false, first: 6, n: 1}, // 3 type of fa3:Faktura`,
 		`{choice: false, optional: true, first: 7, n: 3},  // 4 type of fa3:Faktura`,
 		`{group: true, index: 4},`,
@@ -233,8 +265,8 @@ func TestKSeFChecksum(t *testing.T) {
 	}
 }
 
-// TestUpToDateKSeF checks that ksef_tables_gen.go matches the FA(3) schemas
-// of the directory named by FX_KSEF_XSD.
+// TestUpToDateKSeF checks that ksef_tables_gen.go matches the schemas of
+// FA(3) and FA_RR(1) of the directory named by FX_KSEF_XSD.
 func TestUpToDateKSeF(t *testing.T) {
 	dir := os.Getenv("FX_KSEF_XSD")
 	if dir == "" {

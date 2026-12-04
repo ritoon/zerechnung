@@ -24,8 +24,10 @@ import (
 // The test documents of testdata are fictitious invoices written for the
 // tests, whose NIP have valid check digits: a domestic sale with a factor,
 // an intra-Community supply in euros, a correction, a sale under the margin
-// scheme and a distance sale under the one-stop shop procedure; and the
-// example invoice of the PDF generator of the Ministry of Finance (see
+// scheme and a distance sale under the one-stop shop procedure; three VAT RR
+// invoices FA_RR(1) of purchases from flat-rate farmers: in zlotys, its
+// correction and in euros with the amounts in zlotys; and the example
+// invoice of the PDF generator of the Ministry of Finance (see
 // testdata/NOTICE). TestOfficialSamples reads the examples of the ministry
 // from FX_KSEF.
 const (
@@ -35,11 +37,14 @@ const (
 	margin        = "testdata/marza.xml"
 	oneStopShop   = "testdata/oss.xml"
 	generator     = "testdata/pdf-generator-invoice.xml"
+	rr            = "testdata/rr.xml"
+	rrCorrection  = "testdata/rr-korekta.xml"
+	rrEUR         = "testdata/rr-eur.xml"
 	germanInvoice = "../testdata/EN16931_Einfach.cii.xml"
 	creditNote    = "../testdata/ubl-tc434-creditnote1.xml"
 )
 
-var samples = []string{sale, intraEU, correction, margin, oneStopShop, generator}
+var samples = []string{sale, intraEU, correction, margin, oneStopShop, generator, rr, rrCorrection, rrEUR}
 
 func read(t testing.TB, name string) []byte {
 	t.Helper()
@@ -296,11 +301,13 @@ func TestParseOneStopShop(t *testing.T) {
 }
 
 // TestEN16931 writes the invoices of testdata in UBL and checks them against
-// the EN 16931 rules: only the data that FA(3) does not require is missing,
-// the VAT identifier of a seller whose NIP has no prefix (BR-CO-26) and the
-// country of delivery of an intra-Community supply (BR-IC-12).
+// the EN 16931 rules: only the data that FA(3) and FA_RR(1) do not require
+// is missing, an identifier of a seller whose NIP has no prefix (BR-CO-26:
+// the VAT identifier in FA(3), the number of the farmer at the buyer,
+// NrKontrahenta, in FA_RR(1)) and the country of delivery of an
+// intra-Community supply (BR-IC-12).
 func TestEN16931(t *testing.T) {
-	want := map[string][]string{generator: {"BR-CO-26"}, intraEU: {"BR-IC-12"}}
+	want := map[string][]string{generator: {"BR-CO-26"}, intraEU: {"BR-IC-12"}, rrEUR: {"BR-CO-26"}}
 	for _, name := range samples {
 		out, err := ubl.Marshal(parse(t, name), nil)
 		if err != nil {
@@ -531,12 +538,12 @@ func TestMarshalVATCategories(t *testing.T) {
 	}
 }
 
-// TestNotFaktura checks that the documents that are not invoices FA(3) are
-// refused.
+// TestNotFaktura checks that the documents that are not invoices FA(3) or
+// FA_RR(1) are refused.
 func TestNotFaktura(t *testing.T) {
 	for _, doc := range []string{
 		`<Faktura xmlns="http://crd.gov.pl/wzor/2023/06/29/12648/"/>`,
-		`<Faktura xmlns="http://crd.gov.pl/wzor/2026/03/06/14189/"/>`,
+		`<Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775"/>`,
 		`<Faktura/>`,
 		`<Invoice xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/"/>`,
 	} {

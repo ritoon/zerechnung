@@ -7,7 +7,8 @@ import (
 
 // Poland holds the data of the Polish structured invoice FA(3) of the KSeF
 // (Krajowy System e-Faktur, schema of the logical structure FA(3) of the
-// Ministry of Finance) that the EN 16931 fields of the model do not carry.
+// Ministry of Finance), and of its VAT RR invoice FA_RR(1), that the
+// EN 16931 fields of the model do not carry.
 // It is the national block of the invoice; Party.Poland, Line.Poland,
 // VATBreakdown.Poland and DocumentReference.Poland hold the FA(3) data of
 // these values. Package ksef reads and writes these blocks; the other
@@ -27,8 +28,11 @@ type Poland struct {
 	SystemInfo string
 	// Kind is the kind of invoice (RodzajFaktury): VAT, KOR (correction),
 	// ZAL (advance), ROZ (settlement of advances), UPR (simplified), KOR_ZAL
-	// and KOR_ROZ (corrections of an advance or settlement invoice).
-	// ksef.Marshal derives it from the type code (BT-3) when it is empty.
+	// and KOR_ROZ (corrections of an advance or settlement invoice) in
+	// FA(3); VAT_RR and KOR_VAT_RR (a VAT RR invoice of the purchase from a
+	// flat-rate farmer and its correction) in FA_RR(1), which ksef.Marshal
+	// writes for these two kinds. ksef.Marshal derives it from the type
+	// code (BT-3) when it is empty.
 	Kind string
 	// IssuePlace is the place of issue (P_1M).
 	IssuePlace string
@@ -97,8 +101,10 @@ type PolandExemption struct {
 type PolandParty struct {
 	// EORI is the EORI number of the party (NrEORI).
 	EORI string
-	// Status is the status of the seller (StatusInfoPodatnika): 1 in
-	// liquidation, 2 in restructuring, 3 in bankruptcy, 4 an inheritance.
+	// Status is the status of the seller of an invoice FA(3), or of the
+	// buyer, which issues it, of a VAT RR invoice FA_RR(1)
+	// (StatusInfoPodatnika): 1 in liquidation, 2 in restructuring, 3 in
+	// bankruptcy, 4 an inheritance.
 	Status string
 	// IDCountry is the country of the tax identifier of the buyer outside
 	// the Union (KodKraju of NrID, the identifier being the first party
@@ -136,7 +142,9 @@ type PolandLine struct {
 	// the line gives no net price or amount (P_9A, P_11), the net price
 	// (BT-146) and the net amount (BT-131) are derived from them and
 	// PriceFromGross or AmountFromGross is set: ksef.Marshal then writes
-	// the amounts with VAT alone.
+	// the amounts with VAT alone. In a VAT RR invoice FA_RR(1), VATAmount
+	// is the flat-rate refund of the line (P_10) and GrossAmount its amount
+	// with the refund (P_11).
 	GrossPrice      Decimal
 	GrossAmount     Decimal
 	VATAmount       Decimal

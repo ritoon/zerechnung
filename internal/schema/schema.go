@@ -86,9 +86,10 @@
 //     the Hungarian Online Számla 3.0 system of the NAV (invoiceData.xsd
 //     with invoiceBase.xsd and common.xsd), against which CheckOnlineSzamla
 //     checks an InvoiceData document.
-//   - ksef_tables_gen.go holds the schema of the logical structure FA(3) of
-//     the Polish structured invoice (KSeF) of the Ministry of Finance, with
-//     its domain types, against which CheckKSeF checks a Faktura document.
+//   - ksef_tables_gen.go holds the schemas of the logical structures FA(3)
+//     of the Polish structured invoice (KSeF) and FA_RR(1) of the VAT RR
+//     invoice, of the Ministry of Finance, with their domain types, against
+//     which CheckKSeF checks a Faktura document of either namespace.
 //     Its content models nest groups (choices of sequences that hold
 //     choices, optional sequences with required elements): their elements
 //     are flattened into the sequence of the type, and a tree of groups
@@ -149,8 +150,8 @@ const (
 // Catalog lists the rules implemented by this package.
 var Catalog = []rules.RuleInfo{
 	{ID: RuleProfile, Severity: rules.Warning, Description: "The profile (BT-24) is unknown: the structure is checked against the EXTENDED schema, the most permissive."},
-	{ID: RuleRoot, Severity: rules.Error, Description: "The root element shall be rsm:CrossIndustryInvoice (CII), Invoice or CreditNote (UBL 2.1), p:FatturaElettronica (FatturaPA), Facturae in the namespace of Facturae 3.2, 3.2.1 or 3.2.2, Invoice in the namespace of ebInterface 4.3, 5.0, 6.0 or 6.1, Finvoice in no namespace, E_Invoice in no namespace (Estonian e-invoice), rsm:CrossDomainAcknowledgementAndResponse (CDAR), or Report in no namespace (French e-reporting), InvoiceData in the namespace of Online Számla 3.0, or Faktura in the namespace of KSeF FA(3)."},
-	{ID: RuleNamespace, Severity: rules.Error, Description: "Each element shall be in the namespace defined by the schema (rsm, ram, udt or qdt in CII and CDAR; cac, cbc or ext in UBL, hrextac in the Croatian extension; none below the root in FatturaPA and Facturae, the namespace of the version in ebInterface, none at all in Finvoice, in an e-arve file and in an e-reporting report, data or base in Online Számla, the namespace of FA(3) in a KSeF invoice)."},
+	{ID: RuleRoot, Severity: rules.Error, Description: "The root element shall be rsm:CrossIndustryInvoice (CII), Invoice or CreditNote (UBL 2.1), p:FatturaElettronica (FatturaPA), Facturae in the namespace of Facturae 3.2, 3.2.1 or 3.2.2, Invoice in the namespace of ebInterface 4.3, 5.0, 6.0 or 6.1, Finvoice in no namespace, E_Invoice in no namespace (Estonian e-invoice), rsm:CrossDomainAcknowledgementAndResponse (CDAR), or Report in no namespace (French e-reporting), InvoiceData in the namespace of Online Számla 3.0, or Faktura in the namespace of KSeF FA(3) or FA_RR(1)."},
+	{ID: RuleNamespace, Severity: rules.Error, Description: "Each element shall be in the namespace defined by the schema (rsm, ram, udt or qdt in CII and CDAR; cac, cbc or ext in UBL, hrextac in the Croatian extension; none below the root in FatturaPA and Facturae, the namespace of the version in ebInterface, none at all in Finvoice, in an e-arve file and in an e-reporting report, data or base in Online Számla, the namespace of FA(3) or FA_RR(1) in a KSeF invoice)."},
 	{ID: RuleUnexpected, Severity: rules.Error, Description: "Each element shall be allowed in its parent by the schema (for CII, the schema of the profile; the CII D16B schema for XRECHNUNG, and for EN 16931 outside a Factur-X PDF)."},
 	{ID: RuleOrder, Severity: rules.Error, Description: "Child elements shall appear in the order defined by the schema."},
 	{ID: RuleMissing, Severity: rules.Error, Description: "Elements required by the schema (minOccurs > 0) shall be present."},
@@ -576,24 +577,27 @@ func CheckEReporting(c *rules.Checker, root *xmltree.Node) {
 }
 
 // KSeFVersion returns the version of the schema of the Polish structured
-// invoice the tables were generated from ("FA(3)").
+// invoice the tables were generated from ("FA(3)"); the tables also hold
+// the schema of the VAT RR invoice FA_RR(1).
 func KSeFVersion() string { return ksefSchemaVersion }
 
 // CheckKSeF validates the structure of root, a Polish structured invoice of
-// the logical structure FA(3) (Faktura), against its schema and records the
-// findings in c.Report. c.Doc may be nil.
+// the logical structure FA(3) or a VAT RR invoice of the logical structure
+// FA_RR(1) (Faktura, in the namespace of each), against the schema of its
+// namespace and records the findings in c.Report. c.Doc may be nil.
 func CheckKSeF(c *rules.Checker, root *xmltree.Node) {
 	if root == nil {
 		return
 	}
 	v := validator{c: c, t: ksefTables()}
-	r := &ksefRoots[0]
-	if root.Name != r.name || root.Space != ksefNamespaces[r.ns] {
-		c.Fail(RuleRoot, rules.Error, root, "the root element is %s in namespace %q, expected Faktura in namespace %q",
-			display(root), root.Space, ksefNamespaces[r.ns])
-		return
+	for i := range ksefRoots {
+		if r := &ksefRoots[i]; root.Name == r.name && root.Space == ksefNamespaces[r.ns] {
+			v.element(root, &ksefTypes[r.typ])
+			return
+		}
 	}
-	v.element(root, &ksefTypes[r.typ])
+	c.Fail(RuleRoot, rules.Error, root, "the root element is %s in namespace %q, expected Faktura in namespace %q (FA(3)) or %q (FA_RR(1))",
+		display(root), root.Space, ksefNamespaces[ksefRoots[0].ns], ksefNamespaces[ksefRoots[1].ns])
 }
 
 // OnlineSzamlaVersion returns the version of the schemas of the invoice data

@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Faktura xmlns="http://crd.gov.pl/wzor/2026/03/06/14189/">
+	<Naglowek>
+		<KodFormularza kodSystemowy="FA_RR (1)" wersjaSchemy="1-1E">FA_RR</KodFormularza>
+		<WariantFormularza>1</WariantFormularza>
+		<DataWytworzeniaFa>2026-03-09T12:00:00Z</DataWytworzeniaFa>
+	</Naglowek>
+	<Podmiot1>
+		<DaneIdentyfikacyjne>
+			<NIP>8291003006</NIP>
+			<Nazwa>Gospodarstwo Rolne Anna Testowa</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>Wola Przykładowa 7</AdresL1>
+			<AdresL2>05-600 Grójec</AdresL2>
+		</Adres>
+		<AdresKoresp>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>skr. poczt. 15</AdresL1>
+			<AdresL2>05-600 Grójec</AdresL2>
+		</AdresKoresp>
+	</Podmiot1>
+	<Podmiot2>
+		<DaneIdentyfikacyjne>
+			<NIP>9510001204</NIP>
+			<Nazwa>Zakłady Zbożowe Testowe Sp. z o.o.</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Młyńska 1</AdresL1>
+			<AdresL2>05-500 Piaseczno</AdresL2>
+		</Adres>
+		<StatusInfoPodatnika>2</StatusInfoPodatnika>
+	</Podmiot2>
+	<Podmiot3>
+		<DaneIdentyfikacyjne>
+			<IDWew>9510001204-00001</IDWew>
+			<Nazwa>Oddział Skupu w Grójcu</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Rola>2</Rola>
+	</Podmiot3>
+	<FakturaRR>
+		<KodWaluty>EUR</KodWaluty>
+		<P_4B>2026-03-09</P_4B>
+		<P_4C>RR/2026/03/009</P_4C>
+		<P_11_1>4300.00</P_11_1>
+		<P_11_1W>18293.00</P_11_1W>
+		<P_11_2>279.50</P_11_2>
+		<P_11_2W>1189.05</P_11_2W>
+		<P_12_1>4579.50</P_12_1>
+		<P_12_1W>19482.05</P_12_1W>
+		<P_12_2>cztery tysiące pięćset siedemdziesiąt dziewięć euro 50/100</P_12_2>
+		<RodzajFaktury>VAT_RR</RodzajFaktury>
+		<DodatkowyOpis>
+			<Klucz>Numer umowy kontraktacyjnej</Klucz>
+			<Wartosc>K/2026/017</Wartosc>
+		</DodatkowyOpis>
+		<FakturaRRWiersz>
+			<NrWierszaFa>1</NrWierszaFa>
+			<UU_ID>3f2a9c1e-5b7d-4e8a-9f10-2c4d6e8a0b12</UU_ID>
+			<P_4AA>2026-03-02</P_4AA>
+			<P_5>Pszenica konsumpcyjna</P_5>
+			<PKWiU>01.11.12.0</PKWiU>
+			<P_6A>t</P_6A>
+			<P_6B>12.5</P_6B>
+			<P_6C>klasa A</P_6C>
+			<P_7>200.00</P_7>
+			<P_8>2500.00</P_8>
+			<P_9>6.5</P_9>
+			<P_10>162.50</P_10>
+			<P_11>2662.50</P_11>
+			<KursWaluty>4.25</KursWaluty>
+		</FakturaRRWiersz>
+		<FakturaRRWiersz>
+			<NrWierszaFa>2</NrWierszaFa>
+			<P_4AA>2026-03-05</P_4AA>
+			<P_5>Rzepak ozimy</P_5>
+			<GTIN>5901234123457</GTIN>
+			<P_6A>t</P_6A>
+			<P_6B>4</P_6B>
+			<P_6C>standard</P_6C>
+			<P_7>450.00</P_7>
+			<P_8>1800.00</P_8>
+			<P_9>6.5</P_9>
+			<P_10>117.00</P_10>
+			<P_11>1917.00</P_11>
+			<KursWaluty>4.26</KursWaluty>
+		</FakturaRRWiersz>
+		<Rozliczenie>
+			<Odliczenia>
+				<Kwota>100.00</Kwota>
+				<Powod>Koszt transportu</Powod>
+			</Odliczenia>
+			<SumaOdliczen>100.00</SumaOdliczen>
+			<DoZaplaty>4479.50</DoZaplaty>
+		</Rozliczenie>
+		<Platnosc>
+			<FormaPlatnosci>1</FormaPlatnosci>
+			<RachunekBankowy1>
+				<NrRB>PL61109010140000071219812874</NrRB>
+				<SWIFT>TESTPLPW</SWIFT>
+			</RachunekBankowy1>
+			<RachunekBankowy2>
+				<NrRB>91116022020000000123456789</NrRB>
+			</RachunekBankowy2>
+		</Platnosc>
+	</FakturaRR>
+	<Stopka>
+		<Rejestry>
+			<KRS>0000123456</KRS>
+			<REGON>012345678</REGON>
+		</Rejestry>
+	</Stopka>
+</Faktura>

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Faktura xmlns="http://crd.gov.pl/wzor/2026/03/06/14189/">
+	<Naglowek>
+		<KodFormularza kodSystemowy="FA_RR (1)" wersjaSchemy="1-1E">FA_RR</KodFormularza>
+		<WariantFormularza>1</WariantFormularza>
+		<DataWytworzeniaFa>2026-03-20T10:00:00Z</DataWytworzeniaFa>
+	</Naglowek>
+	<Podmiot1>
+		<DaneIdentyfikacyjne>
+			<NIP>8291003006</NIP>
+			<Nazwa>Gospodarstwo Sadownicze Jan Przykładowy</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>Jabłonna 12</AdresL1>
+			<AdresL2>05-110 Jabłonna</AdresL2>
+		</Adres>
+		<NrKontrahenta>D-0457</NrKontrahenta>
+	</Podmiot1>
+	<Podmiot2>
+		<DaneIdentyfikacyjne>
+			<NIP>9510001204</NIP>
+			<Nazwa>Zakłady Przetwórstwa Owoców Testowe Sp. z o.o.</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Sadowa 5</AdresL1>
+			<AdresL2>05-500 Piaseczno</AdresL2>
+		</Adres>
+	</Podmiot2>
+	<FakturaRR>
+		<KodWaluty>PLN</KodWaluty>
+		<P_4B>2026-03-20</P_4B>
+		<P_4C>RR/2026/03/014/K1</P_4C>
+		<P_11_1>-75.00</P_11_1>
+		<P_11_2>-5.25</P_11_2>
+		<P_12_1>-80.25</P_12_1>
+		<P_12_2>minus osiemdziesiąt złotych 25/100</P_12_2>
+		<RodzajFaktury>KOR_VAT_RR</RodzajFaktury>
+		<PrzyczynaKorekty>Zmniejszenie ilości po ponownym ważeniu</PrzyczynaKorekty>
+		<TypKorekty>2</TypKorekty>
+		<DaneFaKorygowanej>
+			<DataWystFaKorygowanej>2026-03-16</DataWystFaKorygowanej>
+			<NrFaKorygowanej>RR/2026/03/014</NrFaKorygowanej>
+			<NrKSeF>1</NrKSeF>
+			<NrKSeFFaKorygowanej>9510001204-20260316-1A2B3C-4D5E6F-B8</NrKSeFFaKorygowanej>
+		</DaneFaKorygowanej>
+		<FakturaRRWiersz>
+			<NrWierszaFa>1</NrWierszaFa>
+			<P_4AA>2026-03-13</P_4AA>
+			<P_5>Jabłka deserowe Ligol</P_5>
+			<P_6A>kg</P_6A>
+			<P_6B>1200</P_6B>
+			<P_6C>klasa I</P_6C>
+			<P_7>1.50</P_7>
+			<P_8>1800.00</P_8>
+			<P_9>7</P_9>
+			<P_10>126.00</P_10>
+			<P_11>1926.00</P_11>
+			<StanPrzed>1</StanPrzed>
+		</FakturaRRWiersz>
+		<FakturaRRWiersz>
+			<NrWierszaFa>2</NrWierszaFa>
+			<P_4AA>2026-03-13</P_4AA>
+			<P_5>Jabłka deserowe Ligol</P_5>
+			<P_6A>kg</P_6A>
+			<P_6B>1150</P_6B>
+			<P_6C>klasa I</P_6C>
+			<P_7>1.50</P_7>
+			<P_8>1725.00</P_8>
+			<P_9>7</P_9>
+			<P_10>120.75</P_10>
+			<P_11>1845.75</P_11>
+		</FakturaRRWiersz>
+	</FakturaRR>
+</Faktura>

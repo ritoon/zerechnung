@@ -325,7 +325,7 @@
     "cp_pl_fa3": "Structured invoice FA(3) of the KSeF: the XML schema of the Ministry of Finance and the values that cannot be read",
     "cp_pl_read": "FA(3) invoices read into the invoice model, which follows EN 16931, the Polish data in a national block, and written from an invoice read in UBL or CII",
     "cp_pl_rules": "Content rules of the brochure of the ministry on FA(3) (consistency of the annotations, the VAT groups and the totals)",
-    "cp_pl_farr": "Invoices of the farmers under the flat-rate scheme (logical structure FA_RR(1))",
+    "cp_pl_farr": "VAT RR invoices of the purchases from flat-rate farmers (logical structure FA_RR(1)): the XML schema of the Ministry of Finance, read into the invoice model and written from it",
     "cp_pl_qr": "QR codes of the KSeF printed on the visual form of the invoice (code I, and code II of the offline modes)",
     "cp_pl_send": "Sending to the KSeF through its API (sessions, tokens), and the JPK",
     "cp_ie_intro": "Public buyers accept EN 16931 and Peppol invoices since 2019. Revenue plans e-invoices between companies, with real-time reporting, from 1 November 2028, starting with large companies.",
