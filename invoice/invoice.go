@@ -139,6 +139,9 @@ type Invoice struct {
 	// Denmark is the national block of the Danish OIOUBL 2.1 format (see
 	// Denmark), read by package ubl only.
 	Denmark *Denmark
+	// Estonia is the national block of the Estonian e-invoice (e-arve, see
+	// Estonia), read and written by package earve only.
+	Estonia *Estonia
 	// Finland is the national block of the Finnish Finvoice format (see
 	// Finland), read and written by package finvoice only.
 	Finland *Finland
@@ -200,6 +203,7 @@ type Party struct {
 	Italy   *ItalyParty   // FatturaPA data of the party (package fatturapa, see Italy)
 	Spain   *SpainParty   // Facturae data of the party (package facturae, see Spain)
 	Austria *AustriaParty // ebInterface data of the party (package ebinterface, see Austria)
+	Estonia *EstoniaParty // e-arve data of the party (package earve, see Estonia)
 
 	// Extensions hold, for instance, the role code, the contacts after the
 	// first one, or the fax number of the contact (EXT, see Extension).
@@ -211,7 +215,7 @@ func (p *Party) IsZero() bool {
 	return p == nil || (len(p.IDs) == 0 && p.Name == "" && p.Description == "" &&
 		p.LegalRegistration.IsZero() && p.TradingName == "" && p.Contact == nil &&
 		p.Address.IsZero() && p.ElectronicAddress.IsZero() && p.VATID == "" && p.TaxRegistrationID == "" &&
-		p.Italy == nil && p.Spain == nil && p.Austria == nil && len(p.Extensions) == 0)
+		p.Italy == nil && p.Spain == nil && p.Austria == nil && p.Estonia == nil && len(p.Extensions) == 0)
 }
 
 // Contact is a contact point (BG-6, BG-9).

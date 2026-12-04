@@ -276,6 +276,17 @@ fetch_file "$DEST/ticketbai/araba-esquemas-1_2_2.zip" \
 	"$ARABA/Version+1.2.2.zip/76fbe33b-aab5-26a9-d14c-37931c8ae67b" \
 	2f0a9600e809b849fed3c2aaf91673f772e3bece5087ed56a8cff1d3b309f3c9
 
+# e-arve, the Estonian e-invoice of ITL (FX_EARVE, the directory): the schema
+# of version 1.2.EN of 28.08.2018, from which
+# internal/schema/earve_tables_gen.go is generated, and the archive of the
+# examples of version 1.2, which the tests of package earve read. Not copied
+# into the repository: ITL states no licence for them.
+ITL=https://wp.itl.ee/files
+fetch_file "$DEST/earve/e-invoice_ver1.2.EN.xsd" "$ITL/IoB/uued/e-invoice_ver1.2.EN.xsd" \
+	f62932cd7ad2ebe28f7403d1ecaab13e95dcceb5c8f36993cbaeb5ccafec73c7
+fetch_file "$DEST/earve/EE_einvoice_1.2.zip" "$ITL/EE_einvoice_1.2.zip" \
+	3b28246c95368f78126160cc3ec5023ef5e8c9343b35fb051a0450fb412f49c3
+
 # Reference XML of the valid PDFs of the corpus (FX_CORPUS_XML), extracted by
 # pdfdetach: the attachment named factur-x.xml, xrechnung.xml or
 # zugferd-invoice.xml (any case), else the only XML attachment. Each file has
@@ -329,5 +340,6 @@ vars=(
 	"FX_HR_XSD=$DEST/cius-hr/ubl21-eracun.zip"
 	"FX_DK=$DEST/oioubl/OIOUBL_Schematron_2026-05-01_v1.17.2.ec0bcd89.zip"
 	"FX_TBAI=$DEST/ticketbai"
+	"FX_EARVE=$DEST/earve"
 )
 export_vars "${vars[@]}"
