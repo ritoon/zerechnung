@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<INVOICE_CENTER>
+  <CONTENT_FRAME>
+    <CF_CODE>CF01</CF_CODE>
+    <NET_SERVICE_ID>003712345671</NET_SERVICE_ID>
+    <INTERMEDIATOR>OPERAATTORI1</INTERMEDIATOR>
+    <BLOCK_ID>2026-0431</BLOCK_ID>
+    <TIMESTAMP>20261210093000000</TIMESTAMP>
+    <BLOCK_RULES>
+      <TRANSACTION_TYPE>00</TRANSACTION_TYPE>
+      <BLOCK_ACTION>00</BLOCK_ACTION>
+      <BLOCK_FORMAT>TEAPPSXML</BLOCK_FORMAT>
+      <FORMAT_VERSION>3.0</FORMAT_VERSION>
+      <CHARACTER_SET>ISO-8859-1</CHARACTER_SET>
+    </BLOCK_RULES>
+    <INVOICES>
+      <INVOICE>
+        <HEADER>
+          <INVOICE_ID>2026-0431</INVOICE_ID>
+          <INVOICE_TYPE UNTDID_CODE="381">01</INVOICE_TYPE>
+          <SPECIFICATION_ID>urn:cen.eu:en16931:2017</SPECIFICATION_ID>
+          <SUBJECT>HYVITYSLASKU</SUBJECT>
+          <CREDIT_INVOICE_NUMBER>2026-0412</CREDIT_INVOICE_NUMBER>
+          <CREDIT_INVOICE_DATE>
+            <DATE>
+              <DAY>03</DAY>
+              <MONTH>12</MONTH>
+              <CENTURY>20</CENTURY>
+              <DECADE_AND_YEAR>26</DECADE_AND_YEAR>
+            </DATE>
+          </CREDIT_INVOICE_DATE>
+          <INVOICE_DATE>
+            <DATE>
+              <DAY>10</DAY>
+              <MONTH>12</MONTH>
+              <CENTURY>20</CENTURY>
+              <DECADE_AND_YEAR>26</DECADE_AND_YEAR>
+            </DATE>
+          </INVOICE_DATE>
+          <TAX_POINT_DATE>
+            <DATE_CODE>432</DATE_CODE>
+          </TAX_POINT_DATE>
+          <START_PERIOD>
+            <DATE>
+              <DAY>01</DAY>
+              <MONTH>12</MONTH>
+              <CENTURY>20</CENTURY>
+              <DECADE_AND_YEAR>26</DECADE_AND_YEAR>
+            </DATE>
+          </START_PERIOD>
+          <END_PERIOD>
+            <DATE>
+              <DAY>31</DAY>
+              <MONTH>12</MONTH>
+              <CENTURY>20</CENTURY>
+              <DECADE_AND_YEAR>26</DECADE_AND_YEAR>
+            </DATE>
+          </END_PERIOD>
+          <TERMS_OF_PAYMENT>Hyvitetään seuraavasta laskusta</TERMS_OF_PAYMENT>
+          <CURRENCY>
+            <CODE>EUR</CODE>
+          </CURRENCY>
+          <ORDER_INFORMATION ORDER_TYPE="CO">
+            <ORDER_REFERENCE>Hankinnat/IT</ORDER_REFERENCE>
+          </ORDER_INFORMATION>
+          <PROJECT_INFORMATION>
+            <PROJECT_NUMBER>PRJ-7</PROJECT_NUMBER>
+          </PROJECT_INFORMATION>
+          <TRANSPORT_INFORMATION>
+            <FINAL_DESTINATION SCHEME_ID="0088">6401234567897</FINAL_DESTINATION>
+          </TRANSPORT_INFORMATION>
+          <HEADER_INFO>
+            <TITLE INFO_TYPE="AAI"></TITLE>
+            <CONTENT>Hyvitys palautetusta lisenssistä.</CONTENT>
+          </HEADER_INFO>
+        </HEADER>
+        <PAYEE>
+          <CUSTOMER_INFORMATION>
+            <CUSTOMER_NAME>Esimerkki Ohjelmistot Oy</CUSTOMER_NAME>
+            <ADDRESS>
+              <STREET_ADDRESS1>Mallikatu 4 B</STREET_ADDRESS1>
+              <POSTAL_CODE>33100</POSTAL_CODE>
+              <POST_OFFICE>TAMPERE</POST_OFFICE>
+              <COUNTRY_CODE>FI</COUNTRY_CODE>
+            </ADDRESS>
+            <VAT_NUMBER>FI12345671</VAT_NUMBER>
+            <ORGANIZATION_NUMBER SCHEME_ID="0212">1234567-1</ORGANIZATION_NUMBER>
+          </CUSTOMER_INFORMATION>
+          <BANKS>
+            <SWIFT_CODE>NDEAFIHH</SWIFT_CODE>
+            <IBAN_ACCOUNT_NUMBER>FI2112345600000785</IBAN_ACCOUNT_NUMBER>
+          </BANKS>
+          <NET_SERVICE_ID>003712345671</NET_SERVICE_ID>
+          <INTERMEDIATOR>OPERAATTORI1</INTERMEDIATOR>
+          <EADDRESS_SCHEME_ID>EAS</EADDRESS_SCHEME_ID>
+          <EADDRESS_SCHEME_ID_CODE>0037</EADDRESS_SCHEME_ID_CODE>
+          <PAYMENT_MEANS PAYMENT_MEANS_CODE="58">SEPA-tilisiirto</PAYMENT_MEANS>
+          <DETAILS_OF_PAYMENT>
+            <FI_PAYMENT_REFERENCE>20260435</FI_PAYMENT_REFERENCE>
+          </DETAILS_OF_PAYMENT>
+        </PAYEE>
+        <RECEIVER>
+          <CUSTOMER_INFORMATION>
+            <CUSTOMER_NAME>Asiakas Kuljetus Ab</CUSTOMER_NAME>
+            <ADDRESS>
+              <STREET_ADDRESS1>Satamatie 12</STREET_ADDRESS1>
+              <POSTAL_CODE>65100</POSTAL_CODE>
+              <POST_OFFICE>VAASA</POST_OFFICE>
+              <COUNTRY_CODE>FI</COUNTRY_CODE>
+            </ADDRESS>
+            <VAT_NUMBER>FI76543212</VAT_NUMBER>
+            <ORGANIZATION_NUMBER SCHEME_ID="0212">7654321-2</ORGANIZATION_NUMBER>
+          </CUSTOMER_INFORMATION>
+          <NET_SERVICE_ID>003776543212</NET_SERVICE_ID>
+          <INTERMEDIATOR>OPERAATTORI2</INTERMEDIATOR>
+          <EADDRESS_SCHEME_ID>EAS</EADDRESS_SCHEME_ID>
+          <EADDRESS_SCHEME_ID_CODE>0037</EADDRESS_SCHEME_ID_CODE>
+        </RECEIVER>
+        <DELIVERY_PARTY>
+          <CUSTOMER_INFORMATION>
+            <CUSTOMER_NAME>Asiakas Kuljetus Ab, varasto</CUSTOMER_NAME>
+            <ADDRESS>
+              <STREET_ADDRESS1>Varastotie 3</STREET_ADDRESS1>
+              <POSTAL_CODE>65200</POSTAL_CODE>
+              <POST_OFFICE>VAASA</POST_OFFICE>
+              <COUNTRY_CODE>FI</COUNTRY_CODE>
+            </ADDRESS>
+          </CUSTOMER_INFORMATION>
+        </DELIVERY_PARTY>
+        <OTHER_PARTNER PARTNER_TYPE="PaymentReceiver" PARTNER_TEXT="MUU MAKSUNSAAJA">
+          <CUSTOMER_INFORMATION>
+            <CUSTOMER_NAME>Rahoitus Esimerkki Oy</CUSTOMER_NAME>
+            <ORGANIZATION_NUMBER SCHEME_ID="0212">2345678-6</ORGANIZATION_NUMBER>
+          </CUSTOMER_INFORMATION>
+        </OTHER_PARTNER>
+        <ROWS>
+          <ROW>
+            <ROW_NUMBER>1</ROW_NUMBER>
+            <ARTICLE>
+              <ARTICLE_ID>LIS-100</ARTICLE_ID>
+              <ARTICLE_NAME>Ohjelmistolisenssi, vuosi</ARTICLE_NAME>
+              <EAN_CODE SCHEME_ID="0160">6401234567897</EAN_CODE>
+              <PRODUCT_GROUP SCHEME_ID="TST">43232300</PRODUCT_GROUP>
+              <FREE_TEXT>Vuosilisenssi, palautettu</FREE_TEXT>
+              <ARTICLE_DESCRIPTIONS>
+                <ARTICLE_DESCRIPTION>
+                  <DESCRIPTION_TYPE>Versio</DESCRIPTION_TYPE>
+                  <DESCRIPTION_VALUE>2026.1</DESCRIPTION_VALUE>
+                </ARTICLE_DESCRIPTION>
+              </ARTICLE_DESCRIPTIONS>
+            </ARTICLE>
+            <START_PERIOD>
+              <DATE>
+                <DAY>01</DAY>
+                <MONTH>12</MONTH>
+                <CENTURY>20</CENTURY>
+                <DECADE_AND_YEAR>26</DECADE_AND_YEAR>
+              </DATE>
+            </START_PERIOD>
+            <END_PERIOD>
+              <DATE>
+                <DAY>31</DAY>
+                <MONTH>12</MONTH>
+                <CENTURY>20</CENTURY>
+                <DECADE_AND_YEAR>26</DECADE_AND_YEAR>
+              </DATE>
+            </END_PERIOD>
+            <QUANTITY>
+              <CHARGED SIGN="-" Q_UNIT_UNECE_CODE="C62">1</CHARGED>
+            </QUANTITY>
+            <ORDER_INFORMATION ORDER_TYPE="CO">
+              <ORDER_POSITION>1</ORDER_POSITION>
+            </ORDER_INFORMATION>
+            <PRICE_PER_UNIT PR_UNIT_UNECE_CODE="C62">
+              <AMOUNT SIGN="+" VAT="EXCLUDED">450.00</AMOUNT>
+            </PRICE_PER_UNIT>
+            <PRICE_PER_UNIT_NET>
+              <AMOUNT SIGN="+" VAT="EXCLUDED">450.00</AMOUNT>
+            </PRICE_PER_UNIT_NET>
+            <ROW_TOTAL>
+              <AMOUNT SIGN="-" VAT="EXCLUDED">450.00</AMOUNT>
+            </ROW_TOTAL>
+            <VAT VAT_TYPE="S">
+              <RATE>25.5</RATE>
+            </VAT>
+            <DEFAULT_ROW_POSTING>
+              <ACCOUNT_REFERENCE>3000</ACCOUNT_REFERENCE>
+            </DEFAULT_ROW_POSTING>
+            <FREE_TEXT>Palautettu käyttämättömänä</FREE_TEXT>
+          </ROW>
+        </ROWS>
+        <SUMMARY>
+          <ROWS_TOTAL>
+            <AMOUNT SIGN="-" VAT="EXCLUDED">450.00</AMOUNT>
+          </ROWS_TOTAL>
+          <INVOICE_TOTAL>
+            <AMOUNT SIGN="-" VAT="EXCLUDED">460.00</AMOUNT>
+            <AMOUNT SIGN="-" VAT="INCLUDED">577.00</AMOUNT>
+          </INVOICE_TOTAL>
+          <VAT_SUMMARY VAT_TYPE="S">
+            <RATE>25.5</RATE>
+            <ACCORDING>
+              <AMOUNT SIGN="-" VAT="EXCLUDED">460.00</AMOUNT>
+            </ACCORDING>
+            <VAT_RATE_TOTAL>
+              <AMOUNT SIGN="-">117.30</AMOUNT>
+            </VAT_RATE_TOTAL>
+          </VAT_SUMMARY>
+          <VAT_TOTAL>
+            <AMOUNT SIGN="-">117.30</AMOUNT>
+          </VAT_TOTAL>
+          <ROUNDINGS>0.30</ROUNDINGS>
+          <CHARGES>
+            <CHARGE_NAME>Toimituskulut</CHARGE_NAME>
+            <CHARGE_AMOUNT>
+              <AMOUNT SIGN="-" VAT="EXCLUDED">10.00</AMOUNT>
+            </CHARGE_AMOUNT>
+            <VAT VAT_TYPE="S">
+              <RATE>25.5</RATE>
+            </VAT>
+          </CHARGES>
+          <CHARGES_TOTAL>
+            <AMOUNT SIGN="-" VAT="EXCLUDED">10.00</AMOUNT>
+          </CHARGES_TOTAL>
+          <INVOICE_TOTAL_WITHOUT_ADVANCE_PAYMENT>
+            <AMOUNT SIGN="-" VAT="EXCLUDED">460.00</AMOUNT>
+            <AMOUNT SIGN="-" VAT="INCLUDED">577.30</AMOUNT>
+          </INVOICE_TOTAL_WITHOUT_ADVANCE_PAYMENT>
+        </SUMMARY>
+      </INVOICE>
+    </INVOICES>
+  </CONTENT_FRAME>
+</INVOICE_CENTER>

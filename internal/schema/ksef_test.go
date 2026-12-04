@@ -120,7 +120,7 @@ var ksefMutations = []ksefMutation{
 	{name: "wrong system code", old: `kodSystemowy="FA (3)"`, new: `kodSystemowy="FA (2)"`, rule: RuleType},
 	{name: "no schema version", old: ` wersjaSchemy="1-0E"`, rule: RuleAttributeMissing},
 	{name: "REGON of 14 digits", old: "<REGON>012345678</REGON>", new: "<REGON>01234567890123</REGON>"},
-	{name: "REGON of 10 digits", old: "<REGON>012345678</REGON>", new: "<REGON>0123456789</REGON>", rule: RuleType, msg: "does not match the pattern"},
+	{name: "REGON of 10 digits", old: "<REGON>012345678</REGON>", new: "<REGON>0123456789</REGON>", rule: RuleType, msg: "does not match any member type"},
 	{name: "bad NIP", old: "<NIP>7771002006</NIP>", new: "<NIP>7701002006</NIP>"},
 	{name: "NIP starting with 0", old: "<NIP>7771002006</NIP>", new: "<NIP>0771002006</NIP>", rule: RuleType, msg: "does not match the pattern"},
 	{name: "three decimals in an amount", old: "<P_15>19175.00</P_15>", new: "<P_15>19175.001</P_15>", rule: RuleType, msg: "does not match the pattern"},
