@@ -25,7 +25,7 @@
     {"code": "PT", "eu": true, "b2g": "since 2021", "b2b": "none", "cover": [["CIUS-PT", "yes"], ["ATCUD + QR", "yes"]]},
     {"code": "RO", "eu": true, "b2g": "since 2022", "b2b": "since 2024", "cover": [["CIUS-RO", "yes"]]},
     {"code": "SK", "eu": true, "b2g": "from 2027", "b2b": "from 2027", "cover": [["Peppol BIS 3.0", "yes"]]},
-    {"code": "SI", "eu": true, "b2g": "since 2015", "b2b": "from 2028", "cover": [["Peppol BIS 3.0", "yes"], ["e-SLOG 2.0", "no"]]},
+    {"code": "SI", "eu": true, "b2g": "since 2015", "b2b": "from 2028", "cover": [["Peppol BIS 3.0", "yes"], ["e-SLOG 2.0", "yes"]]},
     {"code": "ES", "eu": true, "b2g": "since 2015", "b2b": "from 2027", "cover": [["UBL", "yes"], ["CII", "yes"], ["Facturae", "yes"], ["VERI*FACTU", "yes"], ["TicketBAI", "yes"], ["UBL AEAT", "partial"]]},
     {"code": "SE", "eu": true, "b2g": "since 2019", "b2b": "none", "cover": [["Peppol BIS 3.0", "yes"]]},
     {"code": "IS", "eu": false, "b2g": "since 2020", "b2b": "none", "cover": [["Peppol BIS 3.0", "yes"]]},
@@ -166,6 +166,16 @@
         {"text": "cp_hu_read", "status": "yes", "rules": ["onlineszamla.Parse", "onlineszamla.Marshal"]},
         {"text": "cp_hu_nav", "status": "no"},
         {"text": "cp_hu_send", "status": "no"}
+      ]
+    },
+    {
+      "code": "SI",
+      "checks": [
+        {"text": "cp_si_en16931", "status": "yes", "rules": ["EN16931", "Peppol"]},
+        {"text": "cp_si_eslog", "status": "yes", "rules": ["eslog", "Schema"]},
+        {"text": "cp_si_read", "status": "yes", "rules": ["eslog.Parse", "eslog.Marshal"]},
+        {"text": "cp_si_rules", "status": "no"},
+        {"text": "cp_si_send", "status": "no"}
       ]
     },
     {

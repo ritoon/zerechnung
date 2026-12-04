@@ -9,7 +9,7 @@ import "github.com/ritoon/zerechnung/invoice"
 type Type struct {
 	t     uint16 // index in types, plus one
 	pos   uint16 // position of the element among the children of its parent
-	max   uint8  // maxOccurs of the element (unbounded = 255)
+	max   uint32 // maxOccurs of the element (unbounded = 255)
 	min   uint8  // minOccurs of the element
 	name  string // local name of the element
 	space string // namespace URI of the element

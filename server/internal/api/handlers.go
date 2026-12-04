@@ -21,6 +21,7 @@ import (
 	"github.com/ritoon/zerechnung/cii"
 	"github.com/ritoon/zerechnung/earve"
 	"github.com/ritoon/zerechnung/ebinterface"
+	"github.com/ritoon/zerechnung/eslog"
 	"github.com/ritoon/zerechnung/facturae"
 	"github.com/ritoon/zerechnung/fatturapa"
 	"github.com/ritoon/zerechnung/finvoice"
@@ -473,8 +474,8 @@ func (s *Server) validate(w http.ResponseWriter, r *http.Request) {
 // xmlFormat names the syntax of an XML invoice, or of a CDAR status. An
 // OIOUBL document, a UBL one, is named OIOUBL: the OIOUBL schematron
 // applies to it, not the rules of EN 16931. The national syntaxes outside
-// EN 16931 (FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-arve,
-// Online Számla) come with their version.
+// EN 16931 (FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG,
+// e-arve, Online Számla) come with their version.
 func xmlFormat(data []byte) string {
 	root, err := xmltree.Parse(data)
 	switch {
@@ -492,6 +493,8 @@ func xmlFormat(data []byte) string {
 		return "Finvoice " + finvoice.Version(root)
 	case teappsxml.IsTEAPPSXML(root):
 		return "TEAPPSXML " + teappsxml.Version
+	case eslog.IsESLOG(root):
+		return "e-SLOG " + eslog.SchemaVersion
 	case earve.IsEArve(root):
 		return strings.TrimSpace("e-arve " + earve.Version(root))
 	case onlineszamla.IsInvoiceData(root):
@@ -837,6 +840,8 @@ func parseInvoices(data []byte) ([]*invoice.Invoice, error) {
 		inv, err = ebinterface.Parse(data)
 	case perr == nil && finvoice.IsFinvoice(root):
 		inv, err = finvoice.Parse(data)
+	case perr == nil && eslog.IsESLOG(root):
+		inv, err = eslog.Parse(data)
 	case perr == nil && teappsxml.IsTEAPPSXML(root):
 		return teappsxml.ParseAll(data)
 	case perr == nil && earve.IsEArve(root):

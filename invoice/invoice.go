@@ -150,6 +150,9 @@ type Invoice struct {
 	// Online Számla system (see Hungary), read and written by package
 	// onlineszamla only.
 	Hungary *Hungary
+	// Slovenia is the national block of the Slovenian e-SLOG 2.0 format
+	// (see Slovenia), read and written by package eslog only.
+	Slovenia *Slovenia
 
 	// Extensions are the elements and attributes of the document that the
 	// other fields do not carry, outside the values that have Extensions of
@@ -529,6 +532,10 @@ type Line struct {
 	Croatia *CroatiaLine // Croatian data of the line (package ubl, see Croatia)
 	Denmark *DenmarkLine // OIOUBL data of the line (package ubl, see Denmark)
 	Hungary *HungaryLine // Online Számla data of the line (package onlineszamla, see Hungary)
+
+	// Slovenia is the e-SLOG national extension of the line (package
+	// eslog, see Slovenia).
+	Slovenia *SloveniaLine
 
 	// Extensions are the elements and attributes of the line that the
 	// other fields do not carry, such as the brand name of the item or the
