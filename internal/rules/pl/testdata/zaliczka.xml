@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+	<Naglowek>
+		<KodFormularza kodSystemowy="FA (3)" wersjaSchemy="1-0E">FA</KodFormularza>
+		<WariantFormularza>3</WariantFormularza>
+		<DataWytworzeniaFa>2026-03-12T10:00:00Z</DataWytworzeniaFa>
+		<SystemInfo>Fikcyjny system fakturowy 1.0</SystemInfo>
+	</Naglowek>
+	<Podmiot1>
+		<DaneIdentyfikacyjne>
+			<NIP>5250000015</NIP>
+			<Nazwa>Warsztat Stolarski Fikcja sp. z o.o.</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Przykładowa 12</AdresL1>
+			<AdresL2>00-950 Warszawa</AdresL2>
+		</Adres>
+	</Podmiot1>
+	<Podmiot2>
+		<DaneIdentyfikacyjne>
+			<NIP>7771002006</NIP>
+			<Nazwa>Hurtownia Testowa S.A.</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Zmyślona 5</AdresL1>
+			<AdresL2>60-001 Poznań</AdresL2>
+		</Adres>
+		<JST>2</JST>
+		<GV>2</GV>
+	</Podmiot2>
+	<Fa>
+		<KodWaluty>PLN</KodWaluty>
+		<P_1>2026-03-12</P_1>
+		<P_2>ZAL/2026/03/0004</P_2>
+		<P_6>2026-03-11</P_6>
+		<P_13_1>3300.00</P_13_1>
+		<P_14_1>759.00</P_14_1>
+		<P_15>4059.00</P_15>
+		<Adnotacje>
+			<P_16>2</P_16>
+			<P_17>2</P_17>
+			<P_18>2</P_18>
+			<P_18A>2</P_18A>
+			<Zwolnienie>
+				<P_19N>1</P_19N>
+			</Zwolnienie>
+			<NoweSrodkiTransportu>
+				<P_22N>1</P_22N>
+			</NoweSrodkiTransportu>
+			<P_23>2</P_23>
+			<PMarzy>
+				<P_PMarzyN>1</P_PMarzyN>
+			</PMarzy>
+		</Adnotacje>
+		<RodzajFaktury>ZAL</RodzajFaktury>
+		<Platnosc>
+			<ZnacznikZaplatyCzesciowej>2</ZnacznikZaplatyCzesciowej>
+			<ZaplataCzesciowa>
+				<KwotaZaplatyCzesciowej>2000.00</KwotaZaplatyCzesciowej>
+				<DataZaplatyCzesciowej>2026-03-04</DataZaplatyCzesciowej>
+				<FormaPlatnosci>6</FormaPlatnosci>
+			</ZaplataCzesciowa>
+			<ZaplataCzesciowa>
+				<KwotaZaplatyCzesciowej>2059.00</KwotaZaplatyCzesciowej>
+				<DataZaplatyCzesciowej>2026-03-11</DataZaplatyCzesciowej>
+				<FormaPlatnosci>6</FormaPlatnosci>
+			</ZaplataCzesciowa>
+		</Platnosc>
+		<Zamowienie>
+			<WartoscZamowienia>13530.00</WartoscZamowienia>
+			<ZamowienieWiersz>
+				<NrWierszaZam>1</NrWierszaZam>
+				<P_7Z>Szafa wnękowa na wymiar</P_7Z>
+				<P_8AZ>szt.</P_8AZ>
+				<P_8BZ>1</P_8BZ>
+				<P_9AZ>10000.00</P_9AZ>
+				<P_11NettoZ>10000.00</P_11NettoZ>
+				<P_11VatZ>2300.00</P_11VatZ>
+				<P_12Z>23</P_12Z>
+			</ZamowienieWiersz>
+			<ZamowienieWiersz>
+				<NrWierszaZam>2</NrWierszaZam>
+				<P_7Z>Montaż szafy</P_7Z>
+				<P_8AZ>usł.</P_8AZ>
+				<P_8BZ>1</P_8BZ>
+				<P_9AZ>1000.00</P_9AZ>
+				<P_11NettoZ>1000.00</P_11NettoZ>
+				<P_11VatZ>230.00</P_11VatZ>
+				<P_12Z>23</P_12Z>
+			</ZamowienieWiersz>
+		</Zamowienie>
+	</Fa>
+</Faktura>

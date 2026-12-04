@@ -153,6 +153,9 @@ type Invoice struct {
 	// Slovenia is the national block of the Slovenian e-SLOG 2.0 format
 	// (see Slovenia), read and written by package eslog only.
 	Slovenia *Slovenia
+	// Poland is the national block of the Polish structured invoice FA(3)
+	// of the KSeF (see Poland), read and written by package ksef only.
+	Poland *Poland
 
 	// Extensions are the elements and attributes of the document that the
 	// other fields do not carry, outside the values that have Extensions of
@@ -213,6 +216,7 @@ type Party struct {
 	Austria *AustriaParty // ebInterface data of the party (package ebinterface, see Austria)
 	Hungary *HungaryParty // Online Számla data of the party (package onlineszamla, see Hungary)
 	Estonia *EstoniaParty // e-arve data of the party (package earve, see Estonia)
+	Poland  *PolandParty  // FA(3) data of the party (package ksef, see Poland)
 
 	// Extensions hold, for instance, the role code, the contacts after the
 	// first one, or the fax number of the contact (EXT, see Extension).
@@ -224,7 +228,7 @@ func (p *Party) IsZero() bool {
 	return p == nil || (len(p.IDs) == 0 && p.Name == "" && p.Description == "" &&
 		p.LegalRegistration.IsZero() && p.TradingName == "" && p.Contact == nil &&
 		p.Address.IsZero() && p.ElectronicAddress.IsZero() && p.VATID == "" && p.TaxRegistrationID == "" &&
-		p.Italy == nil && p.Spain == nil && p.Austria == nil && p.Estonia == nil && p.Hungary == nil && len(p.Extensions) == 0)
+		p.Italy == nil && p.Spain == nil && p.Austria == nil && p.Estonia == nil && p.Hungary == nil && p.Poland == nil && len(p.Extensions) == 0)
 }
 
 // Contact is a contact point (BG-6, BG-9).
@@ -270,13 +274,14 @@ type DocumentReference struct {
 
 	Croatia *CroatiaReference // Croatian data of a preceding invoice (package ubl, see Croatia)
 	Austria *AustriaReference // ebInterface data of a preceding invoice (package ebinterface, see Austria)
+	Poland  *PolandReference  // FA(3) data of a corrected invoice (package ksef, see Poland)
 
 	Extensions []Extension // see Extension
 }
 
 // IsZero reports whether the reference holds no data.
 func (r *DocumentReference) IsZero() bool {
-	return r == nil || (r.ID == "" && r.IssueDate.IsZero() && r.TypeCode == "" && r.LineID == "" && r.Croatia == nil && r.Austria == nil && len(r.Extensions) == 0)
+	return r == nil || (r.ID == "" && r.IssueDate.IsZero() && r.TypeCode == "" && r.LineID == "" && r.Croatia == nil && r.Austria == nil && r.Poland == nil && len(r.Extensions) == 0)
 }
 
 // AdditionalDocument is an additional supporting document (BG-24), or in CII
@@ -459,6 +464,9 @@ type VATBreakdown struct {
 	// Hungary is the Online Számla data of the VAT rate (package
 	// onlineszamla, see Hungary).
 	Hungary *HungaryVAT
+	// Poland is the FA(3) data of the VAT breakdown (package ksef, see
+	// Poland).
+	Poland *PolandVAT
 
 	Extensions []Extension // see Extension
 }
@@ -532,6 +540,7 @@ type Line struct {
 	Croatia *CroatiaLine // Croatian data of the line (package ubl, see Croatia)
 	Denmark *DenmarkLine // OIOUBL data of the line (package ubl, see Denmark)
 	Hungary *HungaryLine // Online Számla data of the line (package onlineszamla, see Hungary)
+	Poland  *PolandLine  // FA(3) data of the line (package ksef, see Poland)
 
 	// Slovenia is the e-SLOG national extension of the line (package
 	// eslog, see Slovenia).

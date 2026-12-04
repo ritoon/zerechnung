@@ -184,7 +184,7 @@ func TestParseInvoice(t *testing.T) {
 		"line 0":             "1 2 C62 450.00 450.00 900.00 S25.5 LIS-100 Ohjelmistolisenssi, vuosi",
 		"line 1":             `3.5 HUR 80.00 252.00 Asennustyö ""`,
 		"line 1 discount":    `false 28.00 280.00 10 "Kanta-asiakasalennus"`,
-		"vat":                "[{S 25.5 1152.00 293.76   <nil> <nil> <nil> []}]",
+		"vat":                "[{S 25.5 1152.00 293.76   <nil> <nil> <nil> <nil> []}]",
 		"totals":             "1152.00 1152.00 293.76 1445.76 1445.76",
 		"means":              `58 FI2112345600000785 NDEAFIHH "SEPA-tilisiirto"`,
 		"remittance (BT-83)": "RF18539007547034",
@@ -223,7 +223,7 @@ func TestCreditNote(t *testing.T) {
 		"national":   inv.NationalData(),
 	}, map[string]string{
 		"number":     "2026-0431 381 2026-12-10 72",
-		"preceding":  "[{2026-0412 2026-12-03   <nil> <nil> []}]",
+		"preceding":  "[{2026-0412 2026-12-03   <nil> <nil> <nil> []}]",
 		"period":     "2026-12-01 2026-12-31",
 		"project":    "PRJ-7 ",
 		"note":       `AAI "Hyvitys palautetusta lisenssistä."`,

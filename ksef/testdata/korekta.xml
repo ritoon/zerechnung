@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+	<Naglowek>
+		<KodFormularza kodSystemowy="FA (3)" wersjaSchemy="1-0E">FA</KodFormularza>
+		<WariantFormularza>3</WariantFormularza>
+		<DataWytworzeniaFa>2026-02-10T08:15:00Z</DataWytworzeniaFa>
+	</Naglowek>
+	<Podmiot1>
+		<PrefiksPodatnika>PL</PrefiksPodatnika>
+		<DaneIdentyfikacyjne>
+			<NIP>6010007774</NIP>
+			<Nazwa>Sklep Internetowy Przykład sp. j.</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Handlowa 3</AdresL1>
+			<AdresL2>30-001 Kraków</AdresL2>
+		</Adres>
+	</Podmiot1>
+	<Podmiot2>
+		<DaneIdentyfikacyjne>
+			<NIP>8420003104</NIP>
+			<Nazwa>Biuro Rachunkowe Fikcja</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Księgowa 7</AdresL1>
+			<AdresL2>80-001 Gdańsk</AdresL2>
+		</Adres>
+		<JST>2</JST>
+		<GV>2</GV>
+	</Podmiot2>
+	<Fa>
+		<KodWaluty>PLN</KodWaluty>
+		<P_1>2026-02-10</P_1>
+		<P_2>KOR/2026/02/0003</P_2>
+		<P_13_1>-900.00</P_13_1>
+		<P_14_1>-207.00</P_14_1>
+		<P_15>-1107.00</P_15>
+		<Adnotacje>
+			<P_16>2</P_16>
+			<P_17>2</P_17>
+			<P_18>2</P_18>
+			<P_18A>2</P_18A>
+			<Zwolnienie>
+				<P_19N>1</P_19N>
+			</Zwolnienie>
+			<NoweSrodkiTransportu>
+				<P_22N>1</P_22N>
+			</NoweSrodkiTransportu>
+			<P_23>2</P_23>
+			<PMarzy>
+				<P_PMarzyN>1</P_PMarzyN>
+			</PMarzy>
+		</Adnotacje>
+		<RodzajFaktury>KOR</RodzajFaktury>
+		<PrzyczynaKorekty>Zwrot jednego monitora</PrzyczynaKorekty>
+		<TypKorekty>2</TypKorekty>
+		<DaneFaKorygowanej>
+			<DataWystFaKorygowanej>2026-01-20</DataWystFaKorygowanej>
+			<NrFaKorygowanej>FV/2026/01/0101</NrFaKorygowanej>
+			<NrKSeF>1</NrKSeF>
+			<NrKSeFFaKorygowanej>6010007774-20260120-0A1B2C-3D4E5F-A7</NrKSeFFaKorygowanej>
+		</DaneFaKorygowanej>
+		<FaWiersz>
+			<NrWierszaFa>1</NrWierszaFa>
+			<P_7>Monitor 27 cali</P_7>
+			<P_8A>szt.</P_8A>
+			<P_8B>4</P_8B>
+			<P_9A>900.00</P_9A>
+			<P_11>3600.00</P_11>
+			<P_12>23</P_12>
+			<StanPrzed>1</StanPrzed>
+		</FaWiersz>
+		<FaWiersz>
+			<NrWierszaFa>2</NrWierszaFa>
+			<P_7>Monitor 27 cali</P_7>
+			<P_8A>szt.</P_8A>
+			<P_8B>3</P_8B>
+			<P_9A>900.00</P_9A>
+			<P_11>2700.00</P_11>
+			<P_12>23</P_12>
+		</FaWiersz>
+		<Platnosc>
+			<FormaPlatnosci>6</FormaPlatnosci>
+			<RachunekBankowy>
+				<NrRB>PL61109010140000071219812874</NrRB>
+			</RachunekBankowy>
+		</Platnosc>
+	</Fa>
+</Faktura>

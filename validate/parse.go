@@ -14,6 +14,7 @@ import (
 	"github.com/ritoon/zerechnung/finvoice"
 	"github.com/ritoon/zerechnung/internal/xmltree"
 	"github.com/ritoon/zerechnung/invoice"
+	"github.com/ritoon/zerechnung/ksef"
 	"github.com/ritoon/zerechnung/onlineszamla"
 	"github.com/ritoon/zerechnung/teappsxml"
 	ublxml "github.com/ritoon/zerechnung/ubl"
@@ -21,16 +22,17 @@ import (
 
 // ErrNotInvoice is returned by Parse for an XML document whose root element
 // is not that of an invoice of a syntax it reads.
-var ErrNotInvoice = errors.New("validate: not a CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-arve, Online Számla or e-SLOG invoice")
+var ErrNotInvoice = errors.New("validate: not a CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-arve, Online Számla, e-SLOG or KSeF invoice")
 
 // Parse reads and validates an invoice, parsing the XML once instead of
 // twice for a Parse function followed by XML. The report is the one XML
 // returns. The invoice and the error are those of the Parse function of
 // the syntax of the document: cii.Parse for a CII invoice (ZUGFeRD 1.0
 // included), ubl.Parse, fatturapa.Parse, facturae.Parse, ebinterface.Parse,
-// finvoice.Parse, teappsxml.Parse, earve.Parse, onlineszamla.Parse or
-// eslog.Parse; as with them, an invoice with values that cannot be read
-// comes with an *IssuesError of its package, which lists them. An XML that cannot be parsed, or whose
+// finvoice.Parse, teappsxml.Parse, earve.Parse, onlineszamla.Parse,
+// eslog.Parse or ksef.Parse; as with them, an invoice with values that
+// cannot be read comes with an *IssuesError of its package, which lists
+// them. An XML that cannot be parsed, or whose
 // root element is none of these, gives no invoice, an error (ErrNotInvoice
 // for the latter) and the report that says why.
 func Parse(data []byte, opts *Options) (*invoice.Invoice, *Report, error) {
@@ -139,6 +141,12 @@ func readTree(root *xmltree.Node) (*invoice.Invoice, error) {
 		inv, issues := eslog.ParseTree(root)
 		if len(issues) > 0 {
 			return inv, &eslog.IssuesError{Issues: issues}
+		}
+		return inv, nil
+	case ksef.IsFaktura(root):
+		inv, issues := ksef.ParseTree(root)
+		if len(issues) > 0 {
+			return inv, &ksef.IssuesError{Issues: issues}
 		}
 		return inv, nil
 	}

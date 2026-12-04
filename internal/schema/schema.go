@@ -9,10 +9,11 @@
 // against the schema 1.2.EN of ITL, a status of the life cycle of a
 // French invoice (CDAR message) against the CDAR D22B schema, a report
 // of the French e-reporting (flux 10) against its schema, the invoice data
-// of the Hungarian Online Számla system against its schema 3.0, and a
-// Slovenian e-SLOG invoice against the schema 2.0 of GZS. It checks the
-// allowed elements, their order, cardinalities, attributes, namespaces and
-// simple types.
+// of the Hungarian Online Számla system against its schema 3.0, a
+// Slovenian e-SLOG invoice against the schema 2.0 of GZS, and a Polish
+// structured invoice against the schema of the logical structure FA(3). It
+// checks the allowed elements, their order, cardinalities, attributes,
+// namespaces and simple types.
 //
 // The schemas are compiled ahead of time by the generator in ./gen, so
 // validation needs no schema engine and does not allocate while the document
@@ -98,6 +99,13 @@
 //     CheckESLOG checks an invoice (root Invoice, namespace urn:eslog:2.00).
 //     Its decimal types are unions, and the maxOccurs of its segment groups
 //     go up to 9999999. The XML signature (ds:Signature) is not checked.
+//   - ksef_tables_gen.go holds the schema of the logical structure FA(3) of
+//     the Polish structured invoice (KSeF) of the Ministry of Finance, with
+//     its domain types, against which CheckKSeF checks a Faktura document.
+//     Its content models nest groups (choices of sequences that hold
+//     choices, optional sequences with required elements): their elements
+//     are flattened into the sequence of the type, and a tree of groups
+//     (models) checks which of them appear together.
 //
 // EXTENDED-CTC-FR invoices keep the Factur-X EXTENDED schema although the
 // FNFE-MPE package validates them against the complete CII D22B schema: the
@@ -120,6 +128,7 @@ package schema
 //go:generate go run ./gen -cdar -o cdar_tables_gen.go
 //go:generate go run ./gen -ereporting -o ereporting_tables_gen.go
 //go:generate go run ./gen -onlineszamla -o onlineszamla_tables_gen.go
+//go:generate go run ./gen -ksef -o ksef_tables_gen.go
 
 import (
 	"regexp"
@@ -127,6 +136,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 	"unicode/utf8"
 
 	"github.com/ritoon/zerechnung/internal/rules"
@@ -152,8 +162,8 @@ const (
 // Catalog lists the rules implemented by this package.
 var Catalog = []rules.RuleInfo{
 	{ID: RuleProfile, Severity: rules.Warning, Description: "The profile (BT-24) is unknown: the structure is checked against the EXTENDED schema, the most permissive."},
-	{ID: RuleRoot, Severity: rules.Error, Description: "The root element shall be rsm:CrossIndustryInvoice (CII), Invoice or CreditNote (UBL 2.1), p:FatturaElettronica (FatturaPA), Facturae in the namespace of Facturae 3.2, 3.2.1 or 3.2.2, Invoice in the namespace of ebInterface 4.3, 5.0, 6.0 or 6.1, Finvoice in no namespace, INVOICE_CENTER in no namespace (TEAPPSXML 3.0), E_Invoice in no namespace (Estonian e-invoice), rsm:CrossDomainAcknowledgementAndResponse (CDAR), Report in no namespace (French e-reporting), InvoiceData in the namespace of Online Számla 3.0, or Invoice in the namespace urn:eslog:2.00 (e-SLOG 2.0)."},
-	{ID: RuleNamespace, Severity: rules.Error, Description: "Each element shall be in the namespace defined by the schema (rsm, ram, udt or qdt in CII and CDAR; cac, cbc or ext in UBL, hrextac in the Croatian extension; none below the root in FatturaPA and Facturae, the namespace of the version in ebInterface, none at all in Finvoice, in TEAPPSXML, in an e-arve file and in an e-reporting report, data or base in Online Számla, urn:eslog:2.00 in e-SLOG, ds for its signature)."},
+	{ID: RuleRoot, Severity: rules.Error, Description: "The root element shall be rsm:CrossIndustryInvoice (CII), Invoice or CreditNote (UBL 2.1), p:FatturaElettronica (FatturaPA), Facturae in the namespace of Facturae 3.2, 3.2.1 or 3.2.2, Invoice in the namespace of ebInterface 4.3, 5.0, 6.0 or 6.1, Finvoice in no namespace, INVOICE_CENTER in no namespace (TEAPPSXML 3.0), E_Invoice in no namespace (Estonian e-invoice), rsm:CrossDomainAcknowledgementAndResponse (CDAR), Report in no namespace (French e-reporting), InvoiceData in the namespace of Online Számla 3.0, Invoice in the namespace urn:eslog:2.00 (e-SLOG 2.0), or Faktura in the namespace of KSeF FA(3)."},
+	{ID: RuleNamespace, Severity: rules.Error, Description: "Each element shall be in the namespace defined by the schema (rsm, ram, udt or qdt in CII and CDAR; cac, cbc or ext in UBL, hrextac in the Croatian extension; none below the root in FatturaPA and Facturae, the namespace of the version in ebInterface, none at all in Finvoice, in TEAPPSXML, in an e-arve file and in an e-reporting report, data or base in Online Számla, urn:eslog:2.00 in e-SLOG, ds for its signature, the namespace of FA(3) in a KSeF invoice)."},
 	{ID: RuleUnexpected, Severity: rules.Error, Description: "Each element shall be allowed in its parent by the schema (for CII, the schema of the profile; the CII D16B schema for XRECHNUNG, and for EN 16931 outside a Factur-X PDF)."},
 	{ID: RuleOrder, Severity: rules.Error, Description: "Child elements shall appear in the order defined by the schema."},
 	{ID: RuleMissing, Severity: rules.Error, Description: "Elements required by the schema (minOccurs > 0) shall be present."},
@@ -211,8 +221,8 @@ var profileNames = [numProfiles]string{"MINIMUM", "BASIC WL", "BASIC", "EN 16931
 type ctype struct {
 	name       string // type name, with the conventional prefix ("ram:TradePartyType")
 	content    contentKind
-	choice     bool  // the elements form a choice rather than a sequence
-	min, max   uint8 // occurrences of the choice, or of the wildcard
+	choice     bool   // the elements form a choice rather than a sequence
+	min, max   uint16 // occurrences of the choice, or of the wildcard
 	simple     simpleKind
 	other      uint8  // wildcard: index in namespaces of the namespace excluded by ##other
 	anyNS      bool   // wildcard: every namespace is admitted (##any), other is unused
@@ -227,7 +237,10 @@ type ctype struct {
 	// alternatives[altFirst : altFirst+altN] are the choices of sequences
 	// that the generator flattened into the sequence of the type.
 	altFirst, altN uint16
-	def            string // default value of the element, checked when it is empty
+	// model is the index plus one of the root of the groups that nest in
+	// the content model of the type, in models (FA(3)); 0 = none.
+	model uint16
+	def   string // default value of the element, checked when it is empty
 }
 
 // alternative is one sequence of a choice nested in the sequence of a type
@@ -238,6 +251,25 @@ type ctype struct {
 // the alternative. Exactly one alternative of each group must be present.
 type alternative struct {
 	group, first, n, need uint8
+}
+
+// model is a group of a content model whose groups nest (FA(3)): a
+// sequence or a choice of items, modelItems[first : first+n]. The particles
+// of the groups are flattened into the sequence of the type, which checks
+// their order and their number; the groups check which of them may and
+// must appear together.
+type model struct {
+	choice, optional bool
+	first, n         uint16
+}
+
+// modelItem is an item of a model: a particle of the type (index relative
+// to its first particle), which its group requires or not, or a group
+// (index in models).
+type modelItem struct {
+	group    bool
+	index    uint16
+	required bool
 }
 
 // particle is a child element of a type.
@@ -289,6 +321,10 @@ type tables struct {
 	profiles   bool                               // types carry the profiles using them (Factur-X)
 	// alternatives of the choices nested in sequences (FatturaPA).
 	alts []alternative
+	// models and modelItems are the groups that nest in content models
+	// (FA(3)).
+	models     []model
+	modelItems []modelItem
 	// extensions are the global elements of the extension schemas, which a
 	// wildcard admits with their content checked (UBL: the Croatian
 	// extension).
@@ -350,6 +386,11 @@ var (
 	})
 	ereportingTables = sync.OnceValue(func() *tables {
 		return newTables(ereportingNamespaces[:], ereportingTypes[:], ereportingParticles[:], ereportingAttributes[:], ereportingFacetTable[:], false)
+	})
+	ksefTables = sync.OnceValue(func() *tables {
+		t := newTables(ksefNamespaces[:], ksefTypes[:], ksefParticles[:], ksefAttributes[:], ksefFacetTable[:], false)
+		t.models, t.modelItems = ksefModels[:], ksefModelItems[:]
+		return t
 	})
 	onlineSzamlaTables = sync.OnceValue(func() *tables {
 		t := newTables(onlineSzamlaNamespaces[:], onlineSzamlaTypes[:], onlineSzamlaParticles[:], onlineSzamlaAttributes[:], onlineSzamlaFacetTable[:], false)
@@ -552,6 +593,27 @@ func CheckEReporting(c *rules.Checker, root *xmltree.Node) {
 		return
 	}
 	v.element(root, &ereportingTypes[r.typ])
+}
+
+// KSeFVersion returns the version of the schema of the Polish structured
+// invoice the tables were generated from ("FA(3)").
+func KSeFVersion() string { return ksefSchemaVersion }
+
+// CheckKSeF validates the structure of root, a Polish structured invoice of
+// the logical structure FA(3) (Faktura), against its schema and records the
+// findings in c.Report. c.Doc may be nil.
+func CheckKSeF(c *rules.Checker, root *xmltree.Node) {
+	if root == nil {
+		return
+	}
+	v := validator{c: c, t: ksefTables()}
+	r := &ksefRoots[0]
+	if root.Name != r.name || root.Space != ksefNamespaces[r.ns] {
+		c.Fail(RuleRoot, rules.Error, root, "the root element is %s in namespace %q, expected Faktura in namespace %q",
+			display(root), root.Space, ksefNamespaces[r.ns])
+		return
+	}
+	v.element(root, &ksefTypes[r.typ])
 }
 
 // OnlineSzamlaVersion returns the version of the schemas of the invoice data
@@ -791,6 +853,158 @@ func (v *validator) sequence(n *xmltree.Node, t *ctype) {
 	if t.altN > 0 {
 		v.alternatives(n, ps, v.t.alts[t.altFirst:t.altFirst+t.altN])
 	}
+	if t.model > 0 {
+		v.group(n, ps, &v.t.models[t.model-1])
+	}
+}
+
+// group checks the group m of the content model of n, whose particles ps
+// were flattened into its sequence: an optional group may be absent; a
+// sequence that is present, or required, has every element it requires and
+// its groups; a choice has exactly one alternative, or none when one of
+// its alternatives may be empty. A group is present when n has an element
+// of one of its particles.
+func (v *validator) group(n *xmltree.Node, ps []particle, m *model) {
+	present := v.groupPresent(n, ps, m)
+	if !present && m.optional {
+		return
+	}
+	items := v.t.modelItems[m.first : m.first+m.n]
+	if !m.choice {
+		with := ""
+		if m.optional {
+			if first := v.firstOf(n, ps, m); first != nil {
+				with = " (with " + display(first) + ")"
+			}
+		}
+		for i := range items {
+			it := &items[i]
+			switch {
+			case it.group:
+				v.group(n, ps, &v.t.models[it.index])
+			case it.required && !hasChild(n.Children, ps[it.index].name):
+				v.fail(RuleMissing, n, "%s is missing in %s%s", v.t.display(&ps[it.index]), display(n), with)
+			}
+		}
+		return
+	}
+	chosen := -1
+	for i := range items {
+		it := &items[i]
+		if !v.itemPresent(n, ps, it) {
+			continue
+		}
+		if chosen >= 0 {
+			first := v.itemFirst(n, ps, it)
+			v.fail(RuleUnexpected, first, "%s is not allowed in %s with %s: they are alternatives", display(first), display(n), v.itemName(ps, &items[chosen]))
+			continue
+		}
+		chosen = i
+	}
+	if chosen < 0 {
+		var names []string
+		for i := range items {
+			if v.itemEmpty(ps, &items[i]) {
+				return
+			}
+			names = append(names, v.itemName(ps, &items[i]))
+		}
+		v.fail(RuleMissing, n, "%s is missing in %s", orList(names), display(n))
+		return
+	}
+	if it := &items[chosen]; it.group {
+		v.group(n, ps, &v.t.models[it.index])
+	}
+}
+
+// groupPresent reports whether n has an element of a particle of m.
+func (v *validator) groupPresent(n *xmltree.Node, ps []particle, m *model) bool {
+	return v.firstOf(n, ps, m) != nil
+}
+
+// firstOf returns the first child of n that is an element of a particle of
+// m, or nil.
+func (v *validator) firstOf(n *xmltree.Node, ps []particle, m *model) *xmltree.Node {
+	for _, k := range n.Children {
+		if v.inModel(ps, m, k.Name) {
+			return k
+		}
+	}
+	return nil
+}
+
+// inModel reports whether name is the name of a particle of m.
+func (v *validator) inModel(ps []particle, m *model, name string) bool {
+	for _, it := range v.t.modelItems[m.first : m.first+m.n] {
+		if it.group {
+			if v.inModel(ps, &v.t.models[it.index], name) {
+				return true
+			}
+		} else if ps[it.index].name == name {
+			return true
+		}
+	}
+	return false
+}
+
+// itemPresent reports whether n has an element of the item it.
+func (v *validator) itemPresent(n *xmltree.Node, ps []particle, it *modelItem) bool {
+	return v.itemFirst(n, ps, it) != nil
+}
+
+// itemFirst returns the first child of n that is an element of the item
+// it, or nil.
+func (v *validator) itemFirst(n *xmltree.Node, ps []particle, it *modelItem) *xmltree.Node {
+	if it.group {
+		return v.firstOf(n, ps, &v.t.models[it.index])
+	}
+	for _, k := range n.Children {
+		if k.Name == ps[it.index].name {
+			return k
+		}
+	}
+	return nil
+}
+
+// itemEmpty reports whether the item it may be absent: an optional
+// particle, an optional group, a sequence whose items may all be absent,
+// or a choice of which one alternative may be absent.
+func (v *validator) itemEmpty(ps []particle, it *modelItem) bool {
+	if !it.group {
+		return !it.required
+	}
+	m := &v.t.models[it.index]
+	if m.optional {
+		return true
+	}
+	items := v.t.modelItems[m.first : m.first+m.n]
+	for i := range items {
+		e := v.itemEmpty(ps, &items[i])
+		if m.choice && e {
+			return true
+		}
+		if !m.choice && !e {
+			return false
+		}
+	}
+	return !m.choice
+}
+
+// itemName names the item it in a message: a particle, or the particles of
+// a group joined by "and" (sequence) or "or" (choice).
+func (v *validator) itemName(ps []particle, it *modelItem) string {
+	if !it.group {
+		return v.t.display(&ps[it.index])
+	}
+	m := &v.t.models[it.index]
+	var names []string
+	for _, k := range v.t.modelItems[m.first : m.first+m.n] {
+		names = append(names, v.itemName(ps, &k))
+	}
+	if m.choice {
+		return "(" + strings.Join(names, " or ") + ")"
+	}
+	return strings.Join(names, " and ")
 }
 
 // alternatives checks the choices of sequences flattened into the sequence
@@ -1278,17 +1492,21 @@ func (t *tables) checkValue(s string, k simpleKind, fi uint16) string {
 		}
 		return "does not match any member type of"
 	}
-	if msg := f.check(s, t.patterns(fi)); msg != "" {
+	if msg := f.check(s, k, t.patterns(fi)); msg != "" {
 		return msg
 	}
-	if f.minIncl != "" && compare(s, f.minIncl, k) < 0 {
-		return "is less than " + f.minIncl + ", the minimum of"
+	if f.minIncl != "" {
+		if c := compare(s, f.minIncl, k); c < 0 || c == indeterminate {
+			return "is less than " + f.minIncl + ", the minimum of"
+		}
 	}
 	if f.maxIncl != "" && compare(s, f.maxIncl, k) > 0 {
 		return "is greater than " + f.maxIncl + ", the maximum of"
 	}
-	if f.minExcl != "" && compare(s, f.minExcl, k) <= 0 {
-		return "is not greater than " + f.minExcl + ", the exclusive minimum of"
+	if f.minExcl != "" {
+		if c := compare(s, f.minExcl, k); c <= 0 || c == indeterminate {
+			return "is not greater than " + f.minExcl + ", the exclusive minimum of"
+		}
 	}
 	if f.maxExcl != "" && compare(s, f.maxExcl, k) >= 0 {
 		return "is not less than " + f.maxExcl + ", the exclusive maximum of"
@@ -1317,9 +1535,13 @@ func digits(s string) (intPart, frac int) {
 	return len(i), len(f)
 }
 
-// compare compares two valid values of kind k (decimal, integer or date):
-// -1, 0 or +1. Dates are compared by their year, month and day.
+// compare compares two valid values of kind k (decimal, integer, date or
+// date and time): -1, 0, +1, or indeterminate for two xs:dateTime values
+// (see compareDateTime). Dates are compared by their year, month and day.
 func compare(a, b string, k simpleKind) int {
+	if k == kDateTime {
+		return compareDateTime(a, b)
+	}
 	if k == kDate {
 		return strings.Compare(a[:min(len(a), 10)], b[:min(len(b), 10)])
 	}
@@ -1331,16 +1553,92 @@ func compare(a, b string, k simpleKind) int {
 	return x.Cmp(y)
 }
 
-// check checks s against the facets; res are the compiled patterns. It
-// returns "" when s is valid, else the reason.
-func (f *facets) check(s string, res []*regexp.Regexp) string {
+// indeterminate is the result of compare for two xs:dateTime values whose
+// order is not defined.
+const indeterminate = 2
+
+// compareDateTime compares two xs:dateTime values (a value and a bound of
+// FA(3)) as libxml2 does: a value without time zone is taken in UTC, and
+// the result is indeterminate when only one of the values has a time zone
+// and their instants are equal. XML Schema 1.0 (3.2.7.4) takes the value
+// without time zone at -14:00 and at +14:00, which leaves more comparisons
+// indeterminate; xmllint, against which the tests check the schemas, does
+// not. A value that cannot be read compares as 0.
+func compareDateTime(a, b string) int {
+	x, xz, ok1 := dateTimeInstant(a)
+	y, yz, ok2 := dateTimeInstant(b)
+	if !ok1 || !ok2 {
+		return 0
+	}
+	c := x.Compare(y)
+	if c == 0 && xz != yz {
+		return indeterminate
+	}
+	return c
+}
+
+// dateTimeInstant returns the instant of an xs:dateTime value, in UTC when
+// it has no time zone, and whether it has one.
+func dateTimeInstant(s string) (time.Time, bool, bool) {
+	s = trim(s)
+	if len(s) < 19 {
+		return time.Time{}, false, false
+	}
+	end := false // 24:00:00, the end of the day
+	head := s[:19]
+	if strings.HasPrefix(s[11:], "24:00:00") {
+		head, end = s[:11]+"00:00:00", true
+	}
+	t, err := time.Parse("2006-01-02T15:04:05", head)
+	if err != nil {
+		return time.Time{}, false, false
+	}
+	if end {
+		t = t.AddDate(0, 0, 1)
+	}
+	rest := s[19:]
+	if strings.HasPrefix(rest, ".") {
+		i := 1
+		for i < len(rest) && isDigit(rest[i]) {
+			i++
+		}
+		if f, err := strconv.ParseFloat("0"+rest[:i], 64); err == nil {
+			t = t.Add(time.Duration(f * float64(time.Second)))
+		}
+		rest = rest[i:]
+	}
+	switch {
+	case rest == "":
+		return t, false, true
+	case rest == "Z":
+		return t, true, true
+	case len(rest) == 6:
+		h, err1 := strconv.Atoi(rest[1:3])
+		m, err2 := strconv.Atoi(rest[4:6])
+		if err1 != nil || err2 != nil {
+			return time.Time{}, false, false
+		}
+		off := time.Duration(h)*time.Hour + time.Duration(m)*time.Minute
+		if rest[0] == '+' {
+			off = -off
+		}
+		return t.Add(off), true, true
+	}
+	return time.Time{}, false, false
+}
+
+// check checks s, a value of kind k, against the facets; res are the
+// compiled patterns. It returns "" when s is valid, else the reason. The
+// values of an enumeration of a decimal or integer type are compared as
+// numbers ("02" is the value 2 of an xs:byte), the others as strings.
+func (f *facets) check(s string, k simpleKind, res []*regexp.Regexp) string {
 	if f.collapse {
 		s = strings.Join(strings.Fields(s), " ")
 	}
 	if len(f.enum) > 0 {
 		found := false
 		for _, e := range f.enum {
-			if e == s {
+			if e == s || (k == kDecimal || k == kInteger) && compare(s, e, k) == 0 && validDecimal(e) {
 				found = true
 				break
 			}

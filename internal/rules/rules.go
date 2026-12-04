@@ -87,6 +87,7 @@ const (
 	SourceDK        = "OIOUBL"     // Danish rules of the OIOUBL 2.1 schematron of Erhvervsstyrelsen on an OIOUBL invoice or credit note
 	SourceIE        = "BR-IE"      // Irish rules of the CIUS of the local government (LGMA) beyond Peppol BIS
 	SourceSDI       = "SDI"        // controls of the Italian SDI on a FatturaPA file: its signature, its name, its content
+	SourceKSeF      = "KSeF"       // content rules of the brochure of the Polish Ministry of Finance on a structured invoice FA(3) of the KSeF
 	SourceSignature = "signature"  // signatures of a PDF (PAdES): integrity, changes after signing, certificate, time-stamps
 	SourceFacturae  = "Facturae"   // signature policy of Facturae (XAdES-EPES) on a Facturae document
 )

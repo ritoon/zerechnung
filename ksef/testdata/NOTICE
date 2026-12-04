@@ -1,0 +1,42 @@
+pdf-generator-invoice.xml est l'exemple de facture FA(3) du générateur de
+visualisations PDF du ministère polonais des Finances (Centrum Informatyki
+Resortu Finansów, CIRF), publié dans le dépôt
+https://github.com/CIRFMF/ksef-pdf-generator, commit
+b9972746aa3f6d1720985a0ee23565ebbd93315b, fichier « assets/invoice.xml ». Il
+est reproduit sans modification, sous un autre nom ; ses parties, produits
+et identifiants sont générés et fictifs.
+
+Le dépôt du CIRF est distribué sous la licence MIT (LICENSE), dont le texte
+anglais suit.
+
+MIT License
+
+Copyright (c) 2025 CIRF
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Les autres fichiers sont des factures fictives écrites pour les tests de
+ZeRechnung : leurs parties, numéros d'identification fiscale (NIP, avec une
+clé de contrôle valide), comptes bancaires et numéros KSeF sont inventés.
+
+  sprzedaz.xml   vente nationale avec affacturage, exonération et taux 23 et 8 %
+  wdt-eur.xml    livraison intracommunautaire en euros, services « np II »
+  korekta.xml    facture rectificative (KOR) avec l'état avant correction
+  marza.xml      vente de biens d'occasion sous le régime de la marge
+  oss.xml        vente à distance sous le guichet unique (OSS) en euros

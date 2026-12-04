@@ -536,21 +536,32 @@ func TestValues(t *testing.T) {
 
 func TestFacets(t *testing.T) {
 	f := facets{enum: []string{"VAT", "GST"}, minLen: -1, maxLen: -1, collapse: true}
-	if msg := f.check(" VAT ", nil); msg != "" {
+	if msg := f.check(" VAT ", kString, nil); msg != "" {
 		t.Errorf("collapsed enumeration: %s", msg)
 	}
-	if msg := f.check("TVA", nil); !strings.Contains(msg, "VAT, GST") {
+	if msg := f.check("TVA", kString, nil); !strings.Contains(msg, "VAT, GST") {
 		t.Errorf("enumeration: %q", msg)
+	}
+	// The values of an enumeration of a number are compared as numbers.
+	f = facets{enum: []string{"1", "2"}, minLen: -1, maxLen: -1}
+	for _, c := range []struct {
+		s  string
+		k  simpleKind
+		ok bool
+	}{{"0002", kInteger, true}, {"2.0", kDecimal, true}, {"3", kInteger, false}, {"0002", kString, false}} {
+		if got := f.check(c.s, c.k, nil) == ""; got != c.ok {
+			t.Errorf("enumeration of kind %d: %q valid = %t", c.k, c.s, got)
+		}
 	}
 	f = facets{minLen: 2, maxLen: 3}
 	for s, ok := range map[string]bool{"a": false, "ab": true, "abé": true, "abcd": false} {
-		if got := f.check(s, nil) == ""; got != ok {
+		if got := f.check(s, kString, nil) == ""; got != ok {
 			t.Errorf("length %q: valid = %t", s, got)
 		}
 	}
 	f = facets{minLen: -1, maxLen: -1}
 	res := []*regexp.Regexp{regexp.MustCompile(`^(?:[A-Z]{2})$`)}
-	if f.check("FR", res) != "" || f.check("FRA", res) == "" {
+	if f.check("FR", kString, res) != "" || f.check("FRA", kString, res) == "" {
 		t.Error("pattern")
 	}
 }

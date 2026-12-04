@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+	<Naglowek>
+		<KodFormularza kodSystemowy="FA (3)" wersjaSchemy="1-0E">FA</KodFormularza>
+		<WariantFormularza>3</WariantFormularza>
+		<DataWytworzeniaFa>2026-02-20T11:00:00Z</DataWytworzeniaFa>
+	</Naglowek>
+	<Podmiot1>
+		<PrefiksPodatnika>PL</PrefiksPodatnika>
+		<DaneIdentyfikacyjne>
+			<NIP>5213001003</NIP>
+			<Nazwa>Antykwariat Fikcyjny Jan Przykładowy</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Stara 1</AdresL1>
+			<AdresL2>50-001 Wrocław</AdresL2>
+		</Adres>
+	</Podmiot1>
+	<Podmiot2>
+		<DaneIdentyfikacyjne>
+			<BrakID>1</BrakID>
+			<Nazwa>Anna Testowa</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Nowa 2 m. 3</AdresL1>
+			<AdresL2>50-002 Wrocław</AdresL2>
+		</Adres>
+		<JST>2</JST>
+		<GV>2</GV>
+	</Podmiot2>
+	<Fa>
+		<KodWaluty>PLN</KodWaluty>
+		<P_1>2026-02-20</P_1>
+		<P_2>M/2026/02/005</P_2>
+		<P_13_11>2460.00</P_13_11>
+		<P_15>2460.00</P_15>
+		<Adnotacje>
+			<P_16>2</P_16>
+			<P_17>2</P_17>
+			<P_18>2</P_18>
+			<P_18A>2</P_18A>
+			<Zwolnienie>
+				<P_19N>1</P_19N>
+			</Zwolnienie>
+			<NoweSrodkiTransportu>
+				<P_22N>1</P_22N>
+			</NoweSrodkiTransportu>
+			<P_23>2</P_23>
+			<PMarzy>
+				<P_PMarzy>1</P_PMarzy>
+				<P_PMarzy_3_1>1</P_PMarzy_3_1>
+			</PMarzy>
+		</Adnotacje>
+		<RodzajFaktury>VAT</RodzajFaktury>
+		<FaWiersz>
+			<NrWierszaFa>1</NrWierszaFa>
+			<P_7>Komoda używana, orzech</P_7>
+			<P_8A>szt.</P_8A>
+			<P_8B>1</P_8B>
+			<P_9B>1800.00</P_9B>
+			<P_11A>1800.00</P_11A>
+		</FaWiersz>
+		<FaWiersz>
+			<NrWierszaFa>2</NrWierszaFa>
+			<P_7>Lampa stołowa używana</P_7>
+			<P_8A>szt.</P_8A>
+			<P_8B>2</P_8B>
+			<P_9B>330.00</P_9B>
+			<P_11A>660.00</P_11A>
+		</FaWiersz>
+		<Platnosc>
+			<Zaplacono>1</Zaplacono>
+			<DataZaplaty>2026-02-20</DataZaplaty>
+			<FormaPlatnosci>1</FormaPlatnosci>
+		</Platnosc>
+	</Fa>
+</Faktura>

@@ -323,6 +323,25 @@ fetch_file "$DEST/teappsxml/teappsxmlv30_schema_invoices.xsd" \
 # the repository: GZS does not allow the modification of its schemas.
 fetch_file "$DEST/eslog/e-SLOG-2.0-08-2020-EN.zip" https://epos.si/assets/docs/e-SLOG-2.0-08-2020-EN.zip \
 	02094e3b114ccd0a130574f433357e82925c64d042d5ccade135d10fff6e1e47
+# KSeF FA(3), the Polish structured invoice of the Ministry of Finance: the
+# XML schemas of the logical structure FA(3) (FX_KSEF_XSD), from the
+# repository CIRFMF/ksef-docs of the ministry under the MIT licence, from
+# which internal/schema/ksef_tables_gen.go is generated with the same sums,
+# and the archive of the examples of the ministry published on gov.pl
+# (FX_KSEF, the directory: 26 invoices), which the tests of package ksef
+# read; not copied into the repository, whose testdata holds the example of
+# the PDF generator of the ministry (MIT) and fictitious invoices instead.
+KSEF_RAW=https://raw.githubusercontent.com/CIRFMF/ksef-docs/dc1b4a21c698fef964d3ce6484012552874cb0e6/faktury/schemy/FA
+while read -r name path sum; do
+	fetch_file "$DEST/ksef-xsd/$name" "$KSEF_RAW/$path" "$sum"
+done <<EOF
+schemat_FA(3)_v1-0E.xsd           schemat_FA%283%29_v1-0E.xsd              b646b6b525f51adf1bb2545f111fc8ca6e7aa6dd2f98948f1667d3695c06d958
+StrukturyDanych_v10-0E.xsd        bazowe/StrukturyDanych_v10-0E.xsd        cb08348374598e1e716e086c40d740390fb9e1bfa3aba1f4ec4cba0e1ef6d60f
+ElementarneTypyDanych_v10-0E.xsd  bazowe/ElementarneTypyDanych_v10-0E.xsd  8daf4d3771de200b26b697294cc906a2add3de9acfbbd97f4b1bd4fc0e5ecb2f
+KodyKrajow_v10-0E.xsd             bazowe/KodyKrajow_v10-0E.xsd             48be2a9f181d7ff80f185c62491ba12604c5cacbbe21af8e2aaaf2c585bbd214
+EOF
+fetch_file "$DEST/ksef/przyklady-fa3.zip" https://www.gov.pl/attachment/937002fa-c6b5-477d-8b56-22105fa728c2 \
+	41ebd3c57144951c65d68a36fbe433285b5791a86a8bd46cb059503e3f8b1e10
 
 # Reference XML of the valid PDFs of the corpus (FX_CORPUS_XML), extracted by
 # pdfdetach: the attachment named factur-x.xml, xrechnung.xml or
@@ -382,5 +401,7 @@ vars=(
 	"FX_EARVE=$DEST/earve"
 	"FX_TEAPPSXML=$DEST/teappsxml"
 	"FX_ESLOG=$DEST/eslog/e-SLOG-2.0-08-2020-EN.zip"
+	"FX_KSEF=$DEST/ksef"
+	"FX_KSEF_XSD=$DEST/ksef-xsd"
 )
 export_vars "${vars[@]}"

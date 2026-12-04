@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Faktura xmlns="http://crd.gov.pl/wzor/2025/06/25/13775/">
+	<Naglowek>
+		<KodFormularza kodSystemowy="FA (3)" wersjaSchemy="1-0E">FA</KodFormularza>
+		<WariantFormularza>3</WariantFormularza>
+		<DataWytworzeniaFa>2026-02-16T09:30:00Z</DataWytworzeniaFa>
+		<SystemInfo>Fikcyjny system fakturowy 1.0</SystemInfo>
+	</Naglowek>
+	<Podmiot1>
+		<PrefiksPodatnika>PL</PrefiksPodatnika>
+		<DaneIdentyfikacyjne>
+			<NIP>5250000015</NIP>
+			<Nazwa>Warsztat Stolarski Fikcja sp. z o.o.</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Przykładowa 12</AdresL1>
+			<AdresL2>00-950 Warszawa</AdresL2>
+		</Adres>
+		<DaneKontaktowe>
+			<Email>biuro@example.pl</Email>
+			<Telefon>22 000 00 00</Telefon>
+		</DaneKontaktowe>
+	</Podmiot1>
+	<Podmiot2>
+		<DaneIdentyfikacyjne>
+			<NIP>7771002006</NIP>
+			<Nazwa>Hurtownia Testowa S.A.</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Zmyślona 5</AdresL1>
+			<AdresL2>60-001 Poznań</AdresL2>
+		</Adres>
+		<DaneKontaktowe>
+			<Email>zakupy@example.com</Email>
+		</DaneKontaktowe>
+		<NrKlienta>K-0042</NrKlienta>
+		<JST>2</JST>
+		<GV>2</GV>
+	</Podmiot2>
+	<Podmiot3>
+		<DaneIdentyfikacyjne>
+			<NIP>9543210002</NIP>
+			<Nazwa>Faktoring Wzorcowy S.A.</Nazwa>
+		</DaneIdentyfikacyjne>
+		<Adres>
+			<KodKraju>PL</KodKraju>
+			<AdresL1>ul. Bankowa 1</AdresL1>
+			<AdresL2>40-001 Katowice</AdresL2>
+		</Adres>
+		<Rola>1</Rola>
+	</Podmiot3>
+	<Fa>
+		<KodWaluty>PLN</KodWaluty>
+		<P_1>2026-02-16</P_1>
+		<P_1M>Warszawa</P_1M>
+		<P_2>FV/2026/02/0017</P_2>
+		<WZ>WZ/2026/02/0009</WZ>
+		<P_6>2026-02-13</P_6>
+		<P_13_1>14500.00</P_13_1>
+		<P_14_1>3335.00</P_14_1>
+		<P_13_2>500.00</P_13_2>
+		<P_14_2>40.00</P_14_2>
+		<P_13_7>800.00</P_13_7>
+		<P_15>19175.00</P_15>
+		<Adnotacje>
+			<P_16>2</P_16>
+			<P_17>2</P_17>
+			<P_18>2</P_18>
+			<P_18A>1</P_18A>
+			<Zwolnienie>
+				<P_19>1</P_19>
+				<P_19A>art. 43 ust. 1 pkt 29 lit. c ustawy o VAT</P_19A>
+			</Zwolnienie>
+			<NoweSrodkiTransportu>
+				<P_22N>1</P_22N>
+			</NoweSrodkiTransportu>
+			<P_23>2</P_23>
+			<PMarzy>
+				<P_PMarzyN>1</P_PMarzyN>
+			</PMarzy>
+		</Adnotacje>
+		<RodzajFaktury>VAT</RodzajFaktury>
+		<DodatkowyOpis>
+			<NrWiersza>1</NrWiersza>
+			<Klucz>Kolor</Klucz>
+			<Wartosc>naturalny dąb</Wartosc>
+		</DodatkowyOpis>
+		<FaWiersz>
+			<NrWierszaFa>1</NrWierszaFa>
+			<P_7>Stół dębowy 160x90</P_7>
+			<Indeks>ST-160</Indeks>
+			<GTIN>5901234123457</GTIN>
+			<PKWiU>31.09.12.0</PKWiU>
+			<P_8A>szt.</P_8A>
+			<P_8B>2</P_8B>
+			<P_9A>1500.00</P_9A>
+			<P_10>100.00</P_10>
+			<P_11>2900.00</P_11>
+			<P_12>23</P_12>
+		</FaWiersz>
+		<FaWiersz>
+			<NrWierszaFa>2</NrWierszaFa>
+			<P_7>Krzesło dębowe</P_7>
+			<Indeks>KR-01</Indeks>
+			<P_8A>szt.</P_8A>
+			<P_8B>6</P_8B>
+			<P_9A>350.00</P_9A>
+			<P_11>2100.00</P_11>
+			<P_12>23</P_12>
+		</FaWiersz>
+		<FaWiersz>
+			<NrWierszaFa>3</NrWierszaFa>
+			<P_7>Blacha stalowa ocynkowana</P_7>
+			<PKWiU>24.10.51.0</PKWiU>
+			<CN>7210</CN>
+			<P_8A>kg</P_8A>
+			<P_8B>1000</P_8B>
+			<P_9A>9.50</P_9A>
+			<P_11>9500.00</P_11>
+			<P_12>23</P_12>
+			<P_12_Zal_15>1</P_12_Zal_15>
+		</FaWiersz>
+		<FaWiersz>
+			<NrWierszaFa>4</NrWierszaFa>
+			<P_7>Montaż zabudowy w lokalu mieszkalnym</P_7>
+			<P_8A>usł.</P_8A>
+			<P_8B>1</P_8B>
+			<P_9A>500.00</P_9A>
+			<P_11>500.00</P_11>
+			<P_12>8</P_12>
+		</FaWiersz>
+		<FaWiersz>
+			<NrWierszaFa>5</NrWierszaFa>
+			<P_7>Szkolenie z konserwacji drewna</P_7>
+			<P_8A>godz.</P_8A>
+			<P_8B>4</P_8B>
+			<P_9A>200.00</P_9A>
+			<P_11>800.00</P_11>
+			<P_12>zw</P_12>
+		</FaWiersz>
+		<Platnosc>
+			<TerminPlatnosci>
+				<Termin>2026-03-02</Termin>
+			</TerminPlatnosci>
+			<FormaPlatnosci>6</FormaPlatnosci>
+			<RachunekBankowy>
+				<NrRB>PL61109010140000071219812874</NrRB>
+				<SWIFT>WBKPPLPP</SWIFT>
+				<NazwaBanku>Bank Przykładowy S.A.</NazwaBanku>
+			</RachunekBankowy>
+			<Skonto>
+				<WarunkiSkonta>zapłata w ciągu 7 dni</WarunkiSkonta>
+				<WysokoscSkonta>2%</WysokoscSkonta>
+			</Skonto>
+		</Platnosc>
+		<WarunkiTransakcji>
+			<Umowy>
+				<DataUmowy>2026-01-10</DataUmowy>
+				<NrUmowy>UM/2026/003</NrUmowy>
+			</Umowy>
+			<Zamowienia>
+				<DataZamowienia>2026-01-20</DataZamowienia>
+				<NrZamowienia>ZAM/2026/0117</NrZamowienia>
+			</Zamowienia>
+		</WarunkiTransakcji>
+	</Fa>
+	<Stopka>
+		<Informacje>
+			<StopkaFaktury>Wierzytelność z tej faktury została przeniesiona na faktora.</StopkaFaktury>
+		</Informacje>
+		<Rejestry>
+			<PelnaNazwa>Warsztat Stolarski Fikcja spółka z ograniczoną odpowiedzialnością</PelnaNazwa>
+			<KRS>0000123456</KRS>
+			<REGON>012345678</REGON>
+		</Rejestry>
+	</Stopka>
+</Faktura>

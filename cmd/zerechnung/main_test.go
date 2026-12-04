@@ -723,6 +723,43 @@ func TestOnlineSzamla(t *testing.T) {
 	}
 }
 
+// TestKSeF reads a Polish invoice FA(3) with json, and checks it with
+// validate: only the warning KSF-02 is left, and the schema and KSF-01
+// report an altered copy.
+func TestKSeF(t *testing.T) {
+	const name = "../../ksef/testdata/sprzedaz.xml"
+	var out bytes.Buffer
+	if err := jsonCmd([]string{name}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var inv struct {
+		Number string
+		Poland struct{ Kind, IssuePlace string }
+		Seller struct{ VATID, TaxRegistrationID string }
+	}
+	if err := json.Unmarshal(out.Bytes(), &inv); err != nil || inv.Number != "FV/2026/02/0017" || inv.Poland.Kind != "VAT" ||
+		inv.Poland.IssuePlace != "Warszawa" || inv.Seller.VATID != "PL5250000015" || inv.Seller.TaxRegistrationID != "5250000015" {
+		t.Errorf("json %s: %+v, %v", name, inv, err)
+	}
+
+	code, got := runValidate(t, name)
+	if code != 0 || len(got) != 1 || !got["KSF-02"] {
+		t.Errorf("validate %s: code %d, findings %v", name, code, got)
+	}
+	out.Reset()
+	if code, err := validateCmd([]string{name}, &out); err != nil || code != 0 || !strings.HasPrefix(out.String(), "Format: KSeF FA(3)\n") {
+		t.Errorf("validate %s: code %d, %v\n%s", name, code, err, out.String())
+	}
+	bad := mutated(t, name, "<RodzajFaktury>VAT</RodzajFaktury>", "<RodzajFaktury>FV</RodzajFaktury>")
+	if code, got := runValidate(t, bad); code != 1 || !got["XSD-TYPE"] || !got["KSF-02"] {
+		t.Errorf("validate of an invalid kind: code %d, findings %v", code, got)
+	}
+	bad = mutated(t, name, "<P_6>2026-02-13</P_6>", "<P_6>13.02.2026</P_6>")
+	if code, got := runValidate(t, bad); code != 1 || !got["KSF-01"] {
+		t.Errorf("validate of an unreadable date: code %d, findings %v", code, got)
+	}
+}
+
 // TestEArve reads an Estonian e-invoice with json, and checks it with
 // validate: the schema passes, EA-02 says that the EN 16931 rules are not
 // checked, and an unreadable value is reported.
