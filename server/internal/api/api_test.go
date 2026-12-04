@@ -795,6 +795,40 @@ func TestInfoMetricsOpenAPI(t *testing.T) {
 	}
 }
 
+// TestOpenAPIExtract checks that the OpenAPI document describes both
+// answers of /v1/extract?format=json: one invoice, or an array of invoices
+// when the document holds several.
+func TestOpenAPIExtract(t *testing.T) {
+	e := newEnv(t, nil)
+	_, body := e.do("GET", "/openapi.json", "", nil)
+	var doc struct {
+		Paths map[string]map[string]struct {
+			Responses map[string]struct {
+				Content map[string]struct {
+					Schema struct {
+						OneOf []struct {
+							Ref      string `json:"$ref"`
+							Type     string `json:"type"`
+							MinItems int    `json:"minItems"`
+							Items    struct {
+								Ref string `json:"$ref"`
+							} `json:"items"`
+						} `json:"oneOf"`
+					} `json:"schema"`
+				} `json:"content"`
+			} `json:"responses"`
+		} `json:"paths"`
+	}
+	if err := json.Unmarshal(body, &doc); err != nil {
+		t.Fatal(err)
+	}
+	s := doc.Paths["/v1/extract"]["post"].Responses["200"].Content["application/json"].Schema
+	const inv = "#/components/schemas/Invoice"
+	if len(s.OneOf) != 2 || s.OneOf[0].Ref != inv || s.OneOf[1].Type != "array" || s.OneOf[1].MinItems != 2 || s.OneOf[1].Items.Ref != inv {
+		t.Errorf("schema of /v1/extract?format=json: %+v", s)
+	}
+}
+
 // TestExampleRequest checks the request of the examples of the README: the
 // invoice of package zerechnung's examples, which meets the French rules.
 func TestExampleRequest(t *testing.T) {

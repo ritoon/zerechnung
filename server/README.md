@@ -101,7 +101,7 @@ The OpenAPI 3.1 description is served on `GET /openapi.json`, with the schema of
 | `POST /v1/validate` | PDF, or XML: CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla, CDAR | Validation report, with the format of the document |
 | `POST /v1/sign` | PDF, or FatturaPA XML | The signed PDF (PAdES), or the `.p7m` (CAdES) / XAdES file |
 | `POST /v1/verify` | Signed PDF, `.p7m` or XAdES file | The signatures and their integrity |
-| `POST /v1/extract` | Factur-X PDF; with `?format=json`, XML (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla) or FatturaPA `.p7m` | The embedded XML, or the invoice as JSON |
+| `POST /v1/extract` | Factur-X PDF; with `?format=json`, XML (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla) or FatturaPA `.p7m` | The embedded XML, or the invoice as JSON (an array when the document holds several) |
 | `POST /v1/pdfa` | PDF | The PDF converted to PDF/A-3, or the reasons of the refusal |
 | `GET /v1/info` | | Version, signing certificate, formats, profiles, rule sets |
 | `GET /healthz`, `GET /readyz` | | Liveness and readiness probes, without credentials |
@@ -115,7 +115,7 @@ The documents (PDF, XML) are sent as the body, with their content type, or as th
 
 | Field | |
 | --- | --- |
-| `invoice` | The invoice, in the JSON form of [`invoice.Invoice`](https://pkg.go.dev/github.com/ritoon/zerechnung/invoice#Invoice) (the output of `zerechnung json`, and of `/v1/extract?format=json`) |
+| `invoice` | The invoice, in the JSON form of [`invoice.Invoice`](https://pkg.go.dev/github.com/ritoon/zerechnung/invoice#Invoice) (the output of `zerechnung json`, and of `/v1/extract?format=json`, or one element of their array) |
 | `xml` | Instead of `invoice`: a CII invoice made elsewhere (base64), embedded as is |
 | `pdf` | Your own PDF (base64) to turn into a Factur-X invoice; when absent, the server renders the invoice |
 | `language` | Language of the rendered PDF: `en`, `fr`, `de`, `it`, `es`, `pt`, `nl`; when absent, the invoice's `Language` or the seller's country, English otherwise |
