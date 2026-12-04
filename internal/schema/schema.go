@@ -8,11 +8,11 @@
 // TEAPPSXML 3.0 invoice schema of Tieto, an Estonian e-invoice (e-arve)
 // against the schema 1.2.EN of ITL, a status of the life cycle of a
 // French invoice (CDAR message) against the CDAR D22B schema, a report
-// of the French e-reporting (flux 10) against its schema, and the invoice
-// data of the Hungarian Online Számla system against its schema 3.0. It
-// checks the allowed
-// elements, their order, cardinalities, attributes, namespaces and simple
-// types.
+// of the French e-reporting (flux 10) against its schema, the invoice data
+// of the Hungarian Online Számla system against its schema 3.0, and a
+// Slovenian e-SLOG invoice against the schema 2.0 of GZS. It checks the
+// allowed elements, their order, cardinalities, attributes, namespaces and
+// simple types.
 //
 // The schemas are compiled ahead of time by the generator in ./gen, so
 // validation needs no schema engine and does not allocate while the document
@@ -152,8 +152,8 @@ const (
 // Catalog lists the rules implemented by this package.
 var Catalog = []rules.RuleInfo{
 	{ID: RuleProfile, Severity: rules.Warning, Description: "The profile (BT-24) is unknown: the structure is checked against the EXTENDED schema, the most permissive."},
-	{ID: RuleRoot, Severity: rules.Error, Description: "The root element shall be rsm:CrossIndustryInvoice (CII), Invoice or CreditNote (UBL 2.1), p:FatturaElettronica (FatturaPA), Facturae in the namespace of Facturae 3.2, 3.2.1 or 3.2.2, Invoice in the namespace of ebInterface 4.3, 5.0, 6.0 or 6.1, Finvoice in no namespace, INVOICE_CENTER in no namespace (TEAPPSXML 3.0), E_Invoice in no namespace (Estonian e-invoice), rsm:CrossDomainAcknowledgementAndResponse (CDAR), or Report in no namespace (French e-reporting), or InvoiceData in the namespace of Online Számla 3.0."},
-	{ID: RuleNamespace, Severity: rules.Error, Description: "Each element shall be in the namespace defined by the schema (rsm, ram, udt or qdt in CII and CDAR; cac, cbc or ext in UBL, hrextac in the Croatian extension; none below the root in FatturaPA and Facturae, the namespace of the version in ebInterface, none at all in Finvoice, in TEAPPSXML, in an e-arve file and in an e-reporting report, data or base in Online Számla)."},
+	{ID: RuleRoot, Severity: rules.Error, Description: "The root element shall be rsm:CrossIndustryInvoice (CII), Invoice or CreditNote (UBL 2.1), p:FatturaElettronica (FatturaPA), Facturae in the namespace of Facturae 3.2, 3.2.1 or 3.2.2, Invoice in the namespace of ebInterface 4.3, 5.0, 6.0 or 6.1, Finvoice in no namespace, INVOICE_CENTER in no namespace (TEAPPSXML 3.0), E_Invoice in no namespace (Estonian e-invoice), rsm:CrossDomainAcknowledgementAndResponse (CDAR), Report in no namespace (French e-reporting), InvoiceData in the namespace of Online Számla 3.0, or Invoice in the namespace urn:eslog:2.00 (e-SLOG 2.0)."},
+	{ID: RuleNamespace, Severity: rules.Error, Description: "Each element shall be in the namespace defined by the schema (rsm, ram, udt or qdt in CII and CDAR; cac, cbc or ext in UBL, hrextac in the Croatian extension; none below the root in FatturaPA and Facturae, the namespace of the version in ebInterface, none at all in Finvoice, in TEAPPSXML, in an e-arve file and in an e-reporting report, data or base in Online Számla, urn:eslog:2.00 in e-SLOG, ds for its signature)."},
 	{ID: RuleUnexpected, Severity: rules.Error, Description: "Each element shall be allowed in its parent by the schema (for CII, the schema of the profile; the CII D16B schema for XRECHNUNG, and for EN 16931 outside a Factur-X PDF)."},
 	{ID: RuleOrder, Severity: rules.Error, Description: "Child elements shall appear in the order defined by the schema."},
 	{ID: RuleMissing, Severity: rules.Error, Description: "Elements required by the schema (minOccurs > 0) shall be present."},

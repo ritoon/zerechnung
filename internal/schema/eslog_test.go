@@ -103,6 +103,16 @@ func TestESLOGRoot(t *testing.T) {
 	}
 }
 
+// TestESLOGCatalog checks that the descriptions of XSD-ROOT and
+// XSD-NAMESPACE, which zerechnung rules prints, name e-SLOG.
+func TestESLOGCatalog(t *testing.T) {
+	for _, ri := range Catalog {
+		if (ri.ID == RuleRoot || ri.ID == RuleNamespace) && !strings.Contains(ri.Description, "e-SLOG") {
+			t.Errorf("%s: %q does not name e-SLOG", ri.ID, ri.Description)
+		}
+	}
+}
+
 // TestESLOGOfficialSamples checks the examples of the documentation of
 // e-SLOG 2.0 (the archive named by FX_ESLOG) against the schema.
 func TestESLOGOfficialSamples(t *testing.T) {
