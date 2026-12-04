@@ -17,6 +17,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ritoon/zerechnung/internal/xmltree"
@@ -74,17 +75,21 @@ const (
 // of the authentication schema.
 const nipPattern = `[1-9]((\d[1-9])|([1-9]\d))\d{7}`
 
+// reNIP and contextPatterns are compiled on first use, not when the package
+// is loaded: the pattern of TNipVatUE alone takes some 200 KB.
 var (
-	reNIP = regexp.MustCompile(`^` + nipPattern + `$`)
+	reNIP = sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(`^` + nipPattern + `$`) })
 	// contextPatterns are the patterns of the identifiers of a context, from
 	// schemat_auth_v2-1.xsd; the anchors ^ and $ of TNipVatUE and
 	// TPeppolId, which XML Schema reads as characters, are anchors here.
-	contextPatterns = map[string]*regexp.Regexp{
-		ContextNIP:        reNIP,
-		ContextInternalID: regexp.MustCompile(`^` + nipPattern + `-\d{5}$`),
-		ContextNIPVATUE:   regexp.MustCompile(`^(` + nipPattern + `-((AT)(U\d{8})|(BE)([01]{1}\d{9})|(BG)(\d{9,10})|(CY)(\d{8}[A-Z])|(CZ)(\d{8,10})|(DE)(\d{9})|(DK)(\d{8})|(EE)(\d{9})|(EL)(\d{9})|(ES)([A-Z]\d{8}|\d{8}[A-Z]|[A-Z]\d{7}[A-Z])|(FI)(\d{8})|(FR)[A-Z0-9]{2}\d{9}|(HR)(\d{11})|(HU)(\d{8})|(IE)(\d{7}[A-Z]{2}|\d[A-Z0-9+*]\d{5}[A-Z])|(IT)(\d{11})|(LT)(\d{9}|\d{12})|(LU)(\d{8})|(LV)(\d{11})|(MT)(\d{8})|(NL)([A-Z0-9+*]{12})|(PT)(\d{9})|(RO)(\d{2,10})|(SE)(\d{12})|(SI)(\d{8})|(SK)(\d{10})|(XI)((\d{9}|(\d{12}))|(GD|HA)(\d{3}))))$`),
-		ContextPeppolID:   regexp.MustCompile(`^P[A-Z]{2}[0-9]{6}$`),
-	}
+	contextPatterns = sync.OnceValue(func() map[string]*regexp.Regexp {
+		return map[string]*regexp.Regexp{
+			ContextNIP:        reNIP(),
+			ContextInternalID: regexp.MustCompile(`^` + nipPattern + `-\d{5}$`),
+			ContextNIPVATUE:   regexp.MustCompile(`^(` + nipPattern + `-((AT)(U\d{8})|(BE)([01]{1}\d{9})|(BG)(\d{9,10})|(CY)(\d{8}[A-Z])|(CZ)(\d{8,10})|(DE)(\d{9})|(DK)(\d{8})|(EE)(\d{9})|(EL)(\d{9})|(ES)([A-Z]\d{8}|\d{8}[A-Z]|[A-Z]\d{7}[A-Z])|(FI)(\d{8})|(FR)[A-Z0-9]{2}\d{9}|(HR)(\d{11})|(HU)(\d{8})|(IE)(\d{7}[A-Z]{2}|\d[A-Z0-9+*]\d{5}[A-Z])|(IT)(\d{11})|(LT)(\d{9}|\d{12})|(LU)(\d{8})|(LV)(\d{11})|(MT)(\d{8})|(NL)([A-Z0-9+*]{12})|(PT)(\d{9})|(RO)(\d{2,10})|(SE)(\d{12})|(SI)(\d{8})|(SK)(\d{10})|(XI)((\d{9}|(\d{12}))|(GD|HA)(\d{3}))))$`),
+			ContextPeppolID:   regexp.MustCompile(`^P[A-Z]{2}[0-9]{6}$`),
+		}
+	})
 )
 
 // QRError is a fault of a QR code of the KSeF: a part of its address that
@@ -412,7 +417,7 @@ func (q *CertificateQR) Check() error {
 
 func (q *CertificateQR) check(es *qrErrors, signature bool) {
 	checkEnv(es, q.Env)
-	if re, ok := contextPatterns[q.ContextType]; !ok {
+	if re, ok := contextPatterns()[q.ContextType]; !ok {
 		es.fail("context", "%q is not a type of context: Nip, InternalId, NipVatUe or PeppolId", q.ContextType)
 	} else if !re.MatchString(q.ContextID) {
 		es.fail("contextid", "%q is not an identifier of type %s", q.ContextID, q.ContextType)
@@ -511,7 +516,7 @@ func checkNIP(es *qrErrors, nip string) {
 	switch {
 	case nip == "":
 		es.fail("nip", "missing: the NIP of the seller is mandatory")
-	case !reNIP.MatchString(nip):
+	case !reNIP().MatchString(nip):
 		es.fail("nip", "%q is not a NIP: 10 digits", nip)
 	}
 }
