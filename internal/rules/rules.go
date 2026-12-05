@@ -7,7 +7,7 @@
 // internal/rules/de, internal/rules/choruspro, internal/rules/peppol,
 // internal/rules/nl, internal/rules/it, internal/rules/pt,
 // internal/rules/ro, internal/rules/sk, internal/rules/hr,
-// internal/rules/ie) and exports:
+// internal/rules/ie, internal/rules/rs) and exports:
 //
 //	func Check(c *rules.Checker)  // runs every rule of the set
 //	var Catalog []rules.RuleInfo  // the rules the set implements
@@ -86,6 +86,7 @@ const (
 	SourceHR        = "HR-BR"      // Croatian rules (CIUS-HR and EXT-HR of the Porezna uprava)
 	SourceDK        = "OIOUBL"     // Danish rules of the OIOUBL 2.1 schematron of Erhvervsstyrelsen on an OIOUBL invoice or credit note
 	SourceIE        = "BR-IE"      // Irish rules of the CIUS of the local government (LGMA) beyond Peppol BIS
+	SourceRS        = "RS"         // Serbian rules of the CIUS-RS and its extension (specification of the Ministry of Finance, SEF)
 	SourceSDI       = "SDI"        // controls of the Italian SDI on a FatturaPA file: its signature, its name, its content
 	SourceKSeF      = "KSeF"       // content rules of the brochure of the Polish Ministry of Finance on a structured invoice FA(3) of the KSeF
 	SourceSignature = "signature"  // signatures of a PDF (PAdES): integrity, changes after signing, certificate, time-stamps
