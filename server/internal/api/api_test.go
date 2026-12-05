@@ -456,6 +456,8 @@ func TestValidateFormat(t *testing.T) {
 		{"eslog/testdata/invoice.xml", "e-SLOG 2.0"},
 		{"earve/testdata/invoice.xml", "e-arve 1.2.EN"},
 		{"onlineszamla/testdata/belfoldi-devizas-szamla.xml", "Online Számla 3.0"},
+		{"ksef/testdata/sprzedaz.xml", "KSeF FA(3)"},
+		{"ksef/testdata/rr.xml", "KSeF FA_RR(1)"},
 	} {
 		doc, err := os.ReadFile("../../../" + c.file)
 		if err != nil {
@@ -684,6 +686,8 @@ func TestExtractNational(t *testing.T) {
 		{"eslog/testdata/credit-note.xml", "2026-D007", func(inv *invoice.Invoice) bool { return inv.Slovenia != nil }},
 		{"earve/testdata/invoice.xml", "2026-0042", func(inv *invoice.Invoice) bool { return inv.Estonia != nil }},
 		{"onlineszamla/testdata/belfoldi-devizas-szamla.xml", "2021/00345", func(inv *invoice.Invoice) bool { return inv.Hungary != nil }},
+		{"ksef/testdata/sprzedaz.xml", "FV/2026/02/0017", func(inv *invoice.Invoice) bool { return inv.Poland != nil && inv.Poland.Kind == "VAT" }},
+		{"ksef/testdata/rr.xml", "RR/2026/03/014", func(inv *invoice.Invoice) bool { return inv.Poland != nil && inv.Poland.Kind == "VAT_RR" }},
 	} {
 		doc, err := os.ReadFile("../../../" + c.file)
 		if err != nil {
