@@ -48,11 +48,30 @@ type SignOptions struct {
 	// Description, when set, describes the signed document in
 	// xades:DataObjectFormat.
 	Description string
+	// ID is the Id of the ds:Signature element, from which the Id of its
+	// signed properties and other elements derive (ID-signedprops…); a
+	// random identifier when empty. No element of the document may bear it
+	// already.
+	ID string
+	// Parent designates the element that receives the signature as its
+	// last child, by the names of the elements that lead to it from the
+	// root element, the first element of each name being followed; the
+	// root element when empty. The element must have an end tag, and no
+	// signature.
+	Parent []Name
+	// ImplicitC14N writes no canonicalization transform: the reference to
+	// the document has the enveloped-signature transform only, and the
+	// other references none. They are digested in Canonical XML 1.0, the
+	// canonicalization that XML Signature applies by default to a node set
+	// (§4.4.3.2), as when the transform is written: the UBL-TR schematron
+	// admits one transform per reference.
+	ImplicitC14N bool
 }
 
 // SignEnveloped returns doc with an enveloped XAdES Baseline B signature
-// appended as the last child of its root element. doc must be UTF-8 and
-// must not already hold a signature in its root.
+// appended as the last child of its root element, or of the element that
+// o.Parent designates. doc must be UTF-8 and must not already hold a
+// signature there.
 func SignEnveloped(doc []byte, o *SignOptions) ([]byte, error) {
 	if o == nil || o.Signer == nil {
 		return nil, errors.New("xmldsig: no signer")
@@ -78,20 +97,51 @@ func SignEnveloped(doc []byte, o *SignOptions) ([]byte, error) {
 	if len(d.root.elems(NSDS, "Signature")) > 0 {
 		return nil, errors.New("xmldsig: the document is already signed")
 	}
-	if d.rootEnd+2 > len(doc) || doc[d.rootEnd] != '<' || doc[d.rootEnd+1] != '/' {
-		return nil, errors.New("xmldsig: the root element has no end tag")
+	parent, where := d.root, "the root element"
+	if len(o.Parent) > 0 {
+		where = o.Parent[len(o.Parent)-1].Local
+		for _, name := range o.Parent {
+			es := parent.elems(name.Space, name.Local)
+			if len(es) == 0 {
+				return nil, fmt.Errorf("xmldsig: the document has no element %s", where)
+			}
+			parent = es[0]
+		}
+		if len(parent.elems(NSDS, "Signature")) > 0 {
+			return nil, errors.New("xmldsig: the document is already signed")
+		}
+	}
+	end := parent.end
+	if parent == d.root {
+		end = d.rootEnd
+	}
+	if end < 0 || end+2 > len(doc) || doc[end] != '<' || doc[end+1] != '/' {
+		return nil, fmt.Errorf("xmldsig: %s has no end tag", where)
 	}
 	whole, err := canonicalize(d, nil, nil, c14nMethod{}, false)
 	if err != nil {
 		return nil, err
 	}
 
-	var rnd [8]byte
-	if _, err := rand.Read(rnd[:]); err != nil {
-		return nil, err
+	id := o.ID
+	if id != "" && !validID(id) {
+		return nil, fmt.Errorf("xmldsig: %q is not an identifier of letters, digits, '.', '-' and '_' that starts with a letter or '_'", id)
+	}
+	if id == "" {
+		var rnd [8]byte
+		if _, err := rand.Read(rnd[:]); err != nil {
+			return nil, err
+		}
+		id = "xmldsig-" + hex.EncodeToString(rnd[:])
+	}
+	for _, suffix := range []string{"", "-ref0", "-signedprops", "-keyinfo", "-sigvalue"} {
+		if len(findByID(d.root, id+suffix)) > 0 {
+			return nil, fmt.Errorf("xmldsig: an element of the document already bears the Id %q", id+suffix)
+		}
 	}
 	t := &template{
-		id:       "xmldsig-" + hex.EncodeToString(rnd[:]),
+		id:       id,
+		implicit: o.ImplicitC14N,
 		alg:      alg,
 		docHash:  sigalg.Digest(alg.Hash, whole),
 		chain:    o.Chain,
@@ -108,9 +158,9 @@ func SignEnveloped(doc []byte, o *SignOptions) ([]byte, error) {
 	}
 	insert := func(sig []byte) []byte {
 		out := make([]byte, 0, len(doc)+len(sig))
-		out = append(out, doc[:d.rootEnd]...)
+		out = append(out, doc[:end]...)
 		out = append(out, sig...)
-		return append(out, doc[d.rootEnd:]...)
+		return append(out, doc[end:]...)
 	}
 
 	// The digests of the signed properties and of the key information,
@@ -144,7 +194,7 @@ func SignEnveloped(doc []byte, o *SignOptions) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	si := siDoc.root.elems(NSDS, "Signature")[0].elem(NSDS, "SignedInfo")
+	si := findByID(siDoc.root, t.id)[0].elem(NSDS, "SignedInfo")
 	siC14N, err := canonicalize(siDoc, si, nil, c14nMethod{}, true)
 	if err != nil {
 		return nil, err
@@ -178,6 +228,7 @@ type template struct {
 	keyInfo     bool     // sign ds:KeyInfo
 	roles       []string // xades:ClaimedRole
 	descr       string   // xades:Description of DataObjectFormat
+	implicit    bool     // no canonicalization transform
 }
 
 func (t *template) signature() []byte {
@@ -188,17 +239,23 @@ func (t *template) signature() []byte {
 	b = append(b, `<ds:SignedInfo>`...)
 	b = append(b, `<ds:CanonicalizationMethod Algorithm="`+C14N10+`"/>`...)
 	b = append(b, `<ds:SignatureMethod Algorithm="`+signatureURI(t.alg)+`"/>`...)
+	c14n := `<ds:Transforms><ds:Transform Algorithm="` + C14N10 + `"/></ds:Transforms>`
+	docTransforms := `<ds:Transforms><ds:Transform Algorithm="` + TransformEnveloped + `"/><ds:Transform Algorithm="` + C14N10 + `"/></ds:Transforms>`
+	if t.implicit {
+		c14n = ""
+		docTransforms = `<ds:Transforms><ds:Transform Algorithm="` + TransformEnveloped + `"/></ds:Transforms>`
+	}
 	b = append(b, `<ds:Reference Id="`+t.id+`-ref0" URI="">`...)
-	b = append(b, `<ds:Transforms><ds:Transform Algorithm="`+TransformEnveloped+`"/><ds:Transform Algorithm="`+C14N10+`"/></ds:Transforms>`...)
+	b = append(b, docTransforms...)
 	b = append(b, dm+`<ds:DigestValue>`+b64(t.docHash)+`</ds:DigestValue></ds:Reference>`...)
 	b = append(b, `<ds:Reference Type="`+TypeSignedProperties+`" URI="#`+t.id+`-signedprops">`...)
-	b = append(b, `<ds:Transforms><ds:Transform Algorithm="`+C14N10+`"/></ds:Transforms>`...)
+	b = append(b, c14n...)
 	b = append(b, dm+`<ds:DigestValue>`+b64(t.propsHash)+`</ds:DigestValue></ds:Reference>`...)
 	keyInfo := `<ds:KeyInfo>`
 	if t.keyInfo {
 		keyInfo = `<ds:KeyInfo Id="` + t.id + `-keyinfo">`
 		b = append(b, `<ds:Reference URI="#`+t.id+`-keyinfo">`...)
-		b = append(b, `<ds:Transforms><ds:Transform Algorithm="`+C14N10+`"/></ds:Transforms>`...)
+		b = append(b, c14n...)
 		b = append(b, dm+`<ds:DigestValue>`+b64(t.keyInfoHash)+`</ds:DigestValue></ds:Reference>`...)
 	}
 	b = append(b, `</ds:SignedInfo>`...)
@@ -258,6 +315,21 @@ func (t *template) signature() []byte {
 	b = append(b, `</xades:SignedDataObjectProperties></xades:SignedProperties>`...)
 	b = append(b, `</xades:QualifyingProperties></ds:Object></ds:Signature>`...)
 	return b
+}
+
+// validID reports whether id is an XML name without colon (an NCName) of
+// ASCII letters, digits, '.', '-' and '_', which can be written in an Id
+// attribute as it is.
+func validID(id string) bool {
+	for i, c := range []byte(id) {
+		switch {
+		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c == '_':
+		case i > 0 && (c >= '0' && c <= '9' || c == '.' || c == '-'):
+		default:
+			return false
+		}
+	}
+	return id != ""
 }
 
 // findByID returns the elements of the subtree of n that bear an Id, ID or

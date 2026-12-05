@@ -62,7 +62,7 @@
     "fmt_osz_xsd": "schema XSD della NAV; EN 16931 tramite UBL o CII",
     "fmt_ksef_xsd": "schema XSD e regole di contenuto dell'opuscolo del Ministero delle Finanze; EN 16931 tramite UBL o CII",
     "fmt_xsd_only": "schema XSD; EN 16931 tramite UBL o CII",
-    "fmt_ubltr": "schema XSD e schematron della GİB; EN 16931 tramite UBL o CII",
+    "fmt_ubltr": "schema XSD e schematron della GİB, sigillo XAdES; EN 16931 tramite UBL o CII",
     "fmt_as_facturx": "come Factur-X",
     "fmt_minimal": "controlli minimi",
     "fmt_ereporting_xsd": "schema XSD; non le regole del PPF",

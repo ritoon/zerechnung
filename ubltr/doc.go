@@ -1,11 +1,12 @@
-// Package ubltr reads and writes Turkish invoices in UBL-TR 1.2.1: the
+// Package ubltr reads, writes and seals Turkish invoices in UBL-TR 1.2.1: the
 // customization of UBL 2.1 of the Turkish Revenue Administration (Gelir
 // İdaresi Başkanlığı, GİB) for the e-Fatura, the invoice exchanged between
 // taxpayers registered with the GİB, and the e-Arşiv, the invoice to the
 // other buyers. The package follows the UBL-TR 1.2.1 package of the GİB
-// (UBL-TR1.2.1_Paketi.zip: schemas, examples and style sheets) and its
+// (UBL-TR1.2.1_Paketi.zip: schemas, examples and style sheets), its
 // guides (UBLTR_1.2.1_Kilavuzlar.zip, code lists version 1.43 of 27 July
-// 2026).
+// 2026) and its e-Fatura package (e-FaturaPaketi (29).zip: schematron and
+// signed examples).
 //
 // UBL-TR keeps the namespaces and the element names of UBL 2.1 and
 // restricts them in place: an invoice is an Invoice of UBL 2.1 whose
@@ -160,7 +161,27 @@
 // Package validate checks a UBL-TR invoice against the schema of the UBL-TR
 // package and against the UBL-TR schematron of the GİB (rule set
 // validate.Turkey, applied to every UBL-TR invoice), which also checks the
-// XAdES signature placed in the UBL extension.
+// form of the XAdES signature placed in the UBL extension, and verifies
+// that signature as VerifySignature does.
+//
+// # Seal
+//
+// An e-Fatura or e-Arşiv invoice is sealed with the financial electronic
+// seal (mali mühür) of the taxpayer, whose certificate Kamu SM, the
+// certification authority of TÜBİTAK, issues with the tax number (VKN) of
+// the taxpayer as serial number of its subject, or of the private
+// integrator that issues the invoice for it; a sole proprietor may sign it
+// with its qualified electronic signature (nitelikli elektronik imza),
+// whose certificate gives its identity number (TCKN). The seal is an
+// enveloped XAdES-BES signature in the first UBL extension, which
+// cac:Signature refers to by its Id. Sign writes it as the signed examples
+// of the e-Fatura package of the GİB show it and as the UBL-TR schematron
+// requires it (one transform per reference, xades:SigningTime and
+// xades:SigningCertificate, no RSA-SHA1); ReadSignature checks it and
+// describes it; VerifySignature checks it, the signer that cac:Signature
+// names and the certificate, against the roots and the revocation data it
+// is given, and reports each problem under a TR-SIG rule (see
+// SignatureRules). Signed is how package validate tells a signed invoice.
 //
 // UBL-TR has no element for the subject code of a note (BT-21), the VAT
 // point date (BT-7, BT-8), the buyer reference (BT-10), the project

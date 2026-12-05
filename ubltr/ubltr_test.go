@@ -122,6 +122,17 @@ func onlyScope(r *validate.Report) bool {
 	return len(f) == 1 && f[0].Rule == "UBLTR-02"
 }
 
+// signatureTemplate reports whether the report of a UBL-TR invoice holds,
+// besides the rules of the UBL-TR schematron, only the warning on the scope
+// of the checks (UBLTR-02) and the invalid signature (TR-SIG-02) of a
+// ds:Signature left empty in the UBL extension, as in two examples of the
+// GİB.
+func signatureTemplate(r *validate.Report) bool {
+	f := others(r)
+	return len(f) == 2 && f[0].Rule == "UBLTR-02" && f[1].Rule == ubltr.RuleSignatureInvalid && f[1].Source == validate.SourceTRSeal &&
+		strings.Contains(f[1].Message, `unsupported canonicalization ""`)
+}
+
 // others returns the findings of r but those of the UBL-TR schematron.
 func others(r *validate.Report) []validate.Finding {
 	var f []validate.Finding
@@ -650,7 +661,9 @@ var itemInstance = []string{"YatirimTesvikItemInstanceCheck /Invoice/cac:Invoice
 // TestOfficialSamples reads the examples of invoices of the UBL-TR package
 // of the GİB named by FX_UBLTR (conformance/fetch.sh): every invoice reads
 // without issue and is valid against the schema, but the two examples of
-// the HKS whose UBL extension is empty; Marshal writes a document valid
+// the HKS whose UBL extension is empty, and its signature verifies, but the
+// two examples whose ds:Signature is an empty template (IHRACAT,
+// YOLCUBERABER); Marshal writes a document valid
 // against the schema but for the signature that reads back to the same
 // document, losing only the data that the model does not carry, and that
 // raises the rules of the UBL-TR schematron of the example, but those of
@@ -691,7 +704,14 @@ func TestOfficialSamples(t *testing.T) {
 			continue
 		}
 		r := validate.XML(data, nil)
-		if hks := strings.HasPrefix(name, "HKS-"); hks && !unsigned(r) || !hks && !onlyScope(r) {
+		ok := onlyScope(r)
+		switch {
+		case strings.HasPrefix(name, "HKS-"):
+			ok = unsigned(r)
+		case name == "IHRACAT.xml" || name == "YOLCUBERABER.xml":
+			ok = signatureTemplate(r)
+		}
+		if !ok {
 			t.Errorf("%s:\n%s", name, r)
 		}
 		want := append(unsignedRules(turkish(r)), lostRules[name]...)

@@ -43,6 +43,9 @@ type node struct {
 	attrs         []attr   // other attributes, in document order
 	children      []*node
 	parent        *node
+	// end is the offset in the input of the end tag of the element, -1
+	// for an empty-element tag (<a/>).
+	end int
 
 	// Text and comment: data. Processing instruction: target and data.
 	target string
@@ -216,6 +219,10 @@ func parse(data []byte) (*document, error) {
 			}
 			scope.pop(parent.nsDecls)
 			stack = stack[:len(stack)-1]
+			parent.end = -1
+			if cur > start {
+				parent.end = base + int(start)
+			}
 			if len(stack) == 0 {
 				doc.rootEnd = base + int(start)
 			}

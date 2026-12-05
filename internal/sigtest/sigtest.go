@@ -139,6 +139,10 @@ type LeafOptions struct {
 	KeyUsage x509.KeyUsage
 	// CommonName defaults to "Mario Rossi".
 	CommonName string
+	// SerialNumber is the serialNumber attribute of the subject; it
+	// defaults to "TINIT-RSSMRA80A01H501U", the Italian tax code of Mario
+	// Rossi. "-" leaves it out.
+	SerialNumber string
 	// SelfSigned issues the certificate by itself instead of the
 	// intermediate authority.
 	SelfSigned bool
@@ -167,9 +171,15 @@ func (p *PKI) Leaf(tb testing.TB, o LeafOptions) (*x509.Certificate, crypto.Sign
 	if o.CommonName == "" {
 		o.CommonName = "Mario Rossi"
 	}
+	switch o.SerialNumber {
+	case "":
+		o.SerialNumber = "TINIT-RSSMRA80A01H501U"
+	case "-":
+		o.SerialNumber = ""
+	}
 	tmpl := &x509.Certificate{
 		SerialNumber: nextSerial(),
-		Subject:      pkix.Name{CommonName: o.CommonName, SerialNumber: "TINIT-RSSMRA80A01H501U", Country: []string{"IT"}},
+		Subject:      pkix.Name{CommonName: o.CommonName, SerialNumber: o.SerialNumber, Country: []string{"IT"}},
 		NotBefore:    o.NotBefore,
 		NotAfter:     o.NotAfter,
 		KeyUsage:     o.KeyUsage,

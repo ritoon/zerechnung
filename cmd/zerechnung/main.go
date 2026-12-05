@@ -257,7 +257,7 @@ func validateCmd(args []string, w io.Writer) (int, error) {
 	profile := fs.String("profile", "", "validate against this profile instead of BT-24")
 	hybrid := fs.Bool("hybrid", false, "the XML is the invoice of a Factur-X PDF: check an EN 16931 invoice against the Factur-X schematron (always the case for a PDF)")
 	pdfa := fs.String("pdfa", "full", "PDF/A checks of a PDF: full, or basic to skip those that read the pages and the font programs (PDF-41 to PDF-69, PDF-71, PDF-72), about ten times faster")
-	roots := fs.String("roots", "", "PEM file of the trusted root certificates the signatures of a PDF, and of a Facturae invoice with -face, are checked against")
+	roots := fs.String("roots", "", "PEM file of the trusted root certificates the signatures of a PDF, of a Facturae invoice with -face and of a signed UBL-TR invoice are checked against")
 	asJSON := fs.Bool("json", false, "print the report as JSON")
 	_, data, err := oneFile(fs, args)
 	if err != nil {
@@ -345,7 +345,7 @@ func report(data []byte, opts *validate.Options, asJSON bool, w io.Writer) (int,
 		err error
 	)
 	var format string            // the format of a FatturaPA (FPA12 or FPR12), Facturae (3.2, 3.2.1 or 3.2.2), ebInterface (4.3 to 6.1), Finvoice (3.0 or 2.01), TEAPPSXML, e-arve, Online Számla, e-SLOG, KSeF FA(3) or FA_RR(1), UBL-TR, OIOUBL or CDAR document, or of an e-reporting report
-	var signature *signatureInfo // the signature of a Facturae document
+	var signature *signatureInfo // the signature of a Facturae document or of a UBL-TR invoice
 	if isPDF(data) {
 		r, _, err = zerechnung.Check(data, opts)
 		if err != nil {
@@ -374,6 +374,9 @@ func report(data []byte, opts *validate.Options, asJSON bool, w io.Writer) (int,
 			format = "KSeF " + ksef.Version(root)
 		} else if perr == nil && ubltr.IsUBLTR(root) {
 			format = ubltrFormat(root)
+			if ubltr.Signed(root) {
+				signature = ubltrSignature(data)
+			}
 		} else if perr == nil && dk.IsOIOUBL(root) {
 			format = oioublFormat(root)
 		} else if perr == nil && cdar.IsCDAR(root) {
@@ -418,15 +421,24 @@ func report(data []byte, opts *validate.Options, asJSON bool, w io.Writer) (int,
 	return 0, nil
 }
 
-// signatureInfo describes the XAdES signature of a Facturae document, once
-// its integrity is checked (facturae.ReadSignature).
+// signatureInfo describes the XAdES signature of a Facturae document or of
+// a UBL-TR invoice, once its integrity is checked (facturae.ReadSignature,
+// ubltr.ReadSignature).
 type signatureInfo struct {
-	Signer    string     `json:"signer,omitempty"`
-	Time      *time.Time `json:"time,omitempty"`
-	Role      string     `json:"role,omitempty"`
-	Policy    string     `json:"policy,omitempty"`
-	Qualified bool       `json:"qualified"`
-	Error     string     `json:"error,omitempty"`
+	Signer string     `json:"signer,omitempty"`
+	Time   *time.Time `json:"time,omitempty"`
+	Role   string     `json:"role,omitempty"`
+	Policy string     `json:"policy,omitempty"`
+	// SerialNumber is the serial number of the subject of the certificate
+	// of a UBL-TR signature: the VKN of a financial seal, the TCKN of a
+	// qualified electronic signature.
+	SerialNumber string `json:"serialNumber,omitempty"`
+	// Qualified tells whether the certificate of a Facturae signature
+	// declares itself qualified; nil for a UBL-TR signature.
+	Qualified *bool  `json:"qualified,omitempty"`
+	Error     string `json:"error,omitempty"`
+
+	ubltr bool // the signature of a UBL-TR invoice
 }
 
 // facturaeSignature describes the signature of a Facturae document, nil
@@ -439,12 +451,26 @@ func facturaeSignature(data []byte) *signatureInfo {
 	case err != nil:
 		return &signatureInfo{Error: strings.TrimPrefix(err.Error(), "facturae: ")}
 	}
-	info := &signatureInfo{Signer: sig.Certificate.Subject.String(), Role: string(sig.Role), Qualified: sig.Qualified}
+	info := &signatureInfo{Signer: sig.Certificate.Subject.String(), Role: string(sig.Role), Qualified: &sig.Qualified}
 	if t := sig.SigningTime; !t.IsZero() {
 		info.Time = &t
 	}
 	if sig.Policy != nil {
 		info.Policy = sig.Policy.Identifier
+	}
+	return info
+}
+
+// ubltrSignature describes the signature of a UBL-TR invoice that holds
+// one in its UBL extension.
+func ubltrSignature(data []byte) *signatureInfo {
+	sig, err := ubltr.ReadSignature(data)
+	if err != nil {
+		return &signatureInfo{Error: strings.TrimPrefix(err.Error(), "ubltr: "), ubltr: true}
+	}
+	info := &signatureInfo{Signer: sig.Certificate.Subject.String(), SerialNumber: sig.SerialNumber, ubltr: true}
+	if t := sig.SigningTime; !t.IsZero() {
+		info.Time = &t
 	}
 	return info
 }
@@ -457,6 +483,12 @@ func (s *signatureInfo) String() string {
 	if s.Time != nil {
 		out += ", signed " + s.Time.UTC().Format(time.RFC3339)
 	}
+	if s.ubltr {
+		if s.SerialNumber != "" {
+			out += ", VKN or TCKN " + s.SerialNumber
+		}
+		return out + " (checked by the TR-SIG rules; -roots checks the chain of the certificate)"
+	}
 	if s.Role != "" {
 		out += ", role " + s.Role
 	}
@@ -468,7 +500,7 @@ func (s *signatureInfo) String() string {
 	default:
 		out += ", policy " + s.Policy
 	}
-	if s.Qualified {
+	if s.Qualified != nil && *s.Qualified {
 		out += ", qualified certificate"
 	}
 	return out + " (integrity checked; -face checks it as FACe does)"
@@ -848,7 +880,7 @@ func rulesCmd(args []string) error {
 	lgma := fs.Bool("lgma", false, "include the rules of the CIUS of the Irish local government (LGMA)")
 	alb := fs.Bool("al", false, "include the Albanian requirements of the e-invoice")
 	den := fs.Bool("dk", false, "include the Danish rules of the OIOUBL schematron (applied to an OIOUBL document whatever the rule sets)")
-	tur := fs.Bool("tr", false, "include the Turkish rules of the UBL-TR schematron of the GİB (applied to a UBL-TR invoice whatever the rule sets)")
+	tur := fs.Bool("tr", false, "include the Turkish rules of the UBL-TR schematron of the GİB and the checks of the seal of a signed UBL-TR invoice (applied to a UBL-TR invoice whatever the rule sets)")
 	face := fs.Bool("face", false, "include the FACe checks of the signature of a Facturae document")
 	if err := fs.Parse(args); err != nil {
 		return err

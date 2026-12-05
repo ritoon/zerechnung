@@ -1,11 +1,14 @@
 package validate
 
 import (
+	"crypto/x509"
 	"errors"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/ritoon/zerechnung/internal/sigtest"
 	"github.com/ritoon/zerechnung/invoice"
 	"github.com/ritoon/zerechnung/ubltr"
 )
@@ -138,7 +141,8 @@ func TestUBLTRSchematron(t *testing.T) {
 }
 
 // TestCatalogTurkey checks that the Turkey rule set lists the rules of the
-// UBL-TR schematron once each, and that no other rule set lists them.
+// UBL-TR schematron and those of ubltr.VerifySignature that XML reports
+// once each, and that no other rule set lists them.
 func TestCatalogTurkey(t *testing.T) {
 	ids := map[string]int{}
 	for _, r := range Catalog(Turkey) {
@@ -149,13 +153,13 @@ func TestCatalogTurkey(t *testing.T) {
 			t.Errorf("Catalog(Turkey) lists %s %d times", id, n)
 		}
 	}
-	for _, id := range []string{"ProfileIDCheck", "InvoiceTypeCodeCheck", "TimeCheck", "XadesSignatureCheckForInvoice"} {
+	for _, id := range []string{"ProfileIDCheck", "InvoiceTypeCodeCheck", "TimeCheck", "XadesSignatureCheckForInvoice", ubltr.RuleSignatureInvalid, ubltr.RuleCertRevoked} {
 		if ids[id] != 1 {
 			t.Errorf("Catalog(Turkey) lacks %s", id)
 		}
 	}
-	if len(ids) != 75 {
-		t.Errorf("Catalog(Turkey): %d rules, want 75", len(ids))
+	if len(ids) != 75+7 {
+		t.Errorf("Catalog(Turkey): %d rules, want 75 of the schematron and 7 of the signature", len(ids))
 	}
 	for _, r := range Catalog(^RuleSet(0) &^ Turkey) {
 		if ids[r.ID] > 0 {
@@ -204,5 +208,64 @@ func TestCatalogUBLTR(t *testing.T) {
 	}
 	if got := ids(Catalog(EN16931 | FacturX | France | Germany | Peppol | Netherlands)); got != nil {
 		t.Errorf("Catalog without Schema lists %v", got)
+	}
+}
+
+// TestUBLTRSeal checks the XML signature of signed UBL-TR invoices: XML
+// verifies it whatever the rule sets, at Options.ReceivedAt and against
+// Options.Trust, without reporting what it was given no data to check;
+// Tree does not.
+func TestUBLTRSeal(t *testing.T) {
+	doc := []byte(readXML(t, ubltrCommercial))
+	p := sigtest.New(t)
+	cert, key := p.Leaf(t, sigtest.LeafOptions{SerialNumber: "1234567803"})
+	signed, err := ubltr.Sign(doc, &ubltr.SignOptions{Signer: key, Chain: []*x509.Certificate{cert, p.Intermediate}, SigningTime: sigtest.Epoch})
+	if err != nil {
+		t.Fatal(err)
+	}
+	tampered := []byte(strings.Replace(string(signed), "Ödeme 30 gün", "Ödeme 60 gün", 1))
+	received := sigtest.Epoch.Add(time.Hour)
+	for _, c := range []struct {
+		name string
+		doc  []byte
+		opts *Options
+		want []string
+	}{
+		{"unsigned", doc, &Options{ReceivedAt: received}, []string{"XSD-MISSING", ruleUBLTRScope}},
+		{"signed", signed, &Options{ReceivedAt: received}, []string{ruleUBLTRScope}},
+		{"signed, rule set EN 16931", signed, &Options{Rules: EN16931, ReceivedAt: received}, []string{ruleUBLTRScope}},
+		{"tampered", tampered, &Options{ReceivedAt: received}, []string{ruleUBLTRScope, ubltr.RuleSignatureInvalid}},
+		{"received after the certificate expired", signed, &Options{ReceivedAt: cert.NotAfter.Add(time.Hour)}, []string{ruleUBLTRScope, ubltr.RuleCertInvalid}},
+		{"signed after the reception", signed, &Options{Trust: TrustOptions{At: sigtest.Epoch.Add(-time.Hour)}}, []string{ruleUBLTRScope, ubltr.RuleSignedProperties}},
+		{"trusted root", signed, &Options{ReceivedAt: received, Trust: TrustOptions{Roots: pool(p.Root)}}, []string{ruleUBLTRScope}},
+		{"other root", signed, &Options{Trust: TrustOptions{Roots: pool(sigtest.New(t).Root), At: received}}, []string{ruleUBLTRScope, ubltr.RuleUntrustedCA}},
+		{"revoked", signed, &Options{ReceivedAt: received, Trust: TrustOptions{CRLs: []*x509.RevocationList{p.CRL(t, received, sigtest.Epoch, false, cert)}}}, []string{ruleUBLTRScope, ubltr.RuleCertRevoked}},
+	} {
+		r := XML(c.doc, c.opts)
+		if got := ruleIDs(r); !slices.Equal(got, c.want) {
+			t.Errorf("%s: findings = %v, want %v", c.name, r.Findings, c.want)
+		}
+		for _, f := range r.Findings {
+			if strings.HasPrefix(f.Rule, "TR-SIG-") && f.Source != SourceTRSeal {
+				t.Errorf("%s: %s from %s", c.name, f.Rule, f.Source)
+			}
+		}
+	}
+	if got := ruleIDs(Tree(mustTree(t, tampered), nil)); !slices.Equal(got, []string{ruleUBLTRScope}) {
+		t.Errorf("Tree of a tampered invoice: findings = %v", got)
+	}
+	// The Turkey rule set lists the rules of ubltr.VerifySignature that XML
+	// reports.
+	ids := map[string]bool{}
+	for _, r := range Catalog(Turkey) {
+		ids[r.ID] = true
+	}
+	for _, r := range ubltr.SignatureRules {
+		if want := !slices.Contains(sealNotValidated, r.ID); ids[r.ID] != want {
+			t.Errorf("Catalog(Turkey) lists %s: %v", r.ID, ids[r.ID])
+		}
+	}
+	if len(sealNotValidated) != 4 {
+		t.Errorf("sealNotValidated = %v", sealNotValidated)
 	}
 }
