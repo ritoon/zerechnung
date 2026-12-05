@@ -36,7 +36,8 @@
     {"code": "CH", "eu": false, "b2g": "since 2016", "b2b": "none", "cover": [["QR-bill", "yes"], ["eBill", "no"]]},
     {"code": "MK", "eu": false, "b2g": "planned 2027", "b2b": "planned 2027", "cover": [["e-Faktura", "no"]]},
     {"code": "GB", "eu": false, "b2g": "reception 2019", "b2b": "from 2029", "cover": [["Peppol BIS 3.0", "yes"]]},
-    {"code": "AL", "eu": false, "b2g": "since 2021", "b2b": "since 2021", "cover": [["EN 16931", "yes"], ["Fiskalizimi", "no"]]}
+    {"code": "AL", "eu": false, "b2g": "since 2021", "b2b": "since 2021", "cover": [["EN 16931", "yes"], ["Fiskalizimi", "no"]]},
+    {"code": "TR", "eu": false, "b2g": "reception 2019", "b2b": "since 2014", "cover": [["UBL-TR 1.2.1", "partial"], ["Mali mühür", "no"]]}
   ],
   "details": [
     {
@@ -248,6 +249,16 @@
         {"text": "cp_al_notes", "status": "partial", "rules": ["Albania"]},
         {"text": "cp_al_fiscal", "status": "no"},
         {"text": "cp_al_cis", "status": "no"}
+      ]
+    },
+    {
+      "code": "TR",
+      "checks": [
+        {"text": "cp_tr_ubltr", "status": "yes", "rules": ["ubltr", "Schema"]},
+        {"text": "cp_tr_read", "status": "yes", "rules": ["ubltr.Parse", "ubltr.Marshal"]},
+        {"text": "cp_tr_rules", "status": "no"},
+        {"text": "cp_tr_seal", "status": "no"},
+        {"text": "cp_tr_send", "status": "no"}
       ]
     }
   ]
