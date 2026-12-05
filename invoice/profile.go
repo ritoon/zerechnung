@@ -18,8 +18,9 @@ type Profile int
 // Portuguese public administrations, UBL only), CIUS-RO (the Romanian
 // CIUS, for every invoice through RO e-Factura) and CIUS-HR (the Croatian
 // CIUS with its extension, for invoices between Croatian taxable persons
-// under Fiskalizacija 2.0, UBL only) are CIUS of EN 16931 and sit at its
-// level; EXTENDED-CTC-FR is the French subset of EXTENDED.
+// under Fiskalizacija 2.0, UBL only) and CIUS-RS (the Serbian CIUS of the
+// electronic invoicing system SEF, UBL only) are CIUS of EN 16931 and sit at
+// its level; EXTENDED-CTC-FR is the French subset of EXTENDED.
 const (
 	ProfileUnknown Profile = iota
 	ProfileMinimum
@@ -34,6 +35,7 @@ const (
 	ProfileCIUSPT
 	ProfileCIUSRO
 	ProfileCIUSHR
+	ProfileCIUSRS
 	ProfileExtendedCTCFR
 	ProfileExtended
 )
@@ -41,7 +43,7 @@ const (
 // Profiles lists the known profiles.
 var Profiles = []Profile{
 	ProfileMinimum, ProfileBasicWL, ProfileBasic, ProfileEN16931,
-	ProfileXRechnung, ProfilePeppol, ProfilePeppolSelfBilling, ProfileNLCIUS, ProfileCIUSIT, ProfileCIUSPT, ProfileCIUSRO, ProfileCIUSHR, ProfileExtendedCTCFR, ProfileExtended,
+	ProfileXRechnung, ProfilePeppol, ProfilePeppolSelfBilling, ProfileNLCIUS, ProfileCIUSIT, ProfileCIUSPT, ProfileCIUSRO, ProfileCIUSHR, ProfileCIUSRS, ProfileExtendedCTCFR, ProfileExtended,
 }
 
 // Specification identifiers (BT-24) written for each profile.
@@ -65,6 +67,7 @@ const (
 	URNCIUSHR         = URNCIUSHRCore + CroatianExtension
 	URNCIUSHRCore     = urnCIUSHR + "2025:1.0"
 	urnCIUSHR         = "urn:cen.eu:en16931:2017#compliant#urn:mfin.gov.hr:cius-"
+	URNCIUSRS         = "urn:cen.eu:en16931:2017#compliant#urn:mfin.gov.rs:srbdt:2022"
 	urnXRechnungOld   = "urn:cen.eu:en16931:2017#compliant#urn:xoev-de:kosit:standard:xrechnung_"
 	urnXRechnungNew   = "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_"
 	urnExtendedCTCFR2 = "urn:cen.eu:en16931:2017#conformant#urn:cpro.gouv.fr:1p0:extended-ctc-fr"
@@ -114,6 +117,16 @@ const ItalianExtension = "#conformant#urn:fatturapa.gov.it:EXT-IT:1.0.0"
 // UBL extension hrextac:HRFISK20Data (see Croatia).
 const CroatianExtension = "#conformant#urn:mfin.gov.hr:ext-2025:1.0"
 
+// SerbianExtension ends the specification identifier (BT-24) of a Serbian
+// invoice that declares the extension of the Serbian CIUS: URNCIUSRS
+// followed by it. The extension (srbdtext, specification of the Ministry of
+// Finance of 22 August 2024) adds the advance payments deducted from a final
+// invoice and the VAT breakdown in RSD of an invoice in another currency, in
+// the UBL extension sbt:SrbDtExt and in a second cac:TaxTotal. The
+// specification admits the identifier with the extension on an invoice that
+// does not use it, and its examples give URNCIUSRS alone to invoices that do.
+const SerbianExtension = "#conformant#urn:mfin.gov.rs:srbdtext:2022"
+
 // SPFEExtension ends the specification identifier (BT-24) of the invoices of
 // the public solution of electronic invoicing of the Spanish tax agency
 // (solución pública de facturación electrónica de la AEAT, SPFE), which
@@ -150,7 +163,7 @@ const (
 
 // String returns the profile name as written in the XMP ConformanceLevel
 // ("BASIC WL", "EN 16931"), or "PEPPOL", "PEPPOL-SELF-BILLING", "NLCIUS", "CIUS-IT", "CIUS-PT", "CIUS-RO",
-// "CIUS-HR", "EXTENDED-CTC-FR" and "UNKNOWN".
+// "CIUS-HR", "CIUS-RS", "EXTENDED-CTC-FR" and "UNKNOWN".
 func (p Profile) String() string {
 	switch p {
 	case ProfileMinimum:
@@ -177,6 +190,8 @@ func (p Profile) String() string {
 		return "CIUS-RO"
 	case ProfileCIUSHR:
 		return "CIUS-HR"
+	case ProfileCIUSRS:
+		return "CIUS-RS"
 	case ProfileExtendedCTCFR:
 		return "EXTENDED-CTC-FR"
 	case ProfileExtended:
@@ -214,6 +229,8 @@ func (p Profile) URN() string {
 		return URNCIUSRO
 	case ProfileCIUSHR:
 		return URNCIUSHR
+	case ProfileCIUSRS:
+		return URNCIUSRS
 	case ProfileExtendedCTCFR:
 		return URNExtendedCTCFR
 	case ProfileExtended:
@@ -236,12 +253,12 @@ func (p Profile) URNFor(sellerCountry string) string {
 // ConformanceLevel returns the value of fx:ConformanceLevel in the XMP
 // metadata of a Factur-X PDF. The Factur-X specification defines no value for
 // EXTENDED-CTC-FR, Peppol BIS Billing 3.0, Peppol BIS Self-Billing 3.0, NLCIUS, CIUS-IT, CIUS-PT,
-// CIUS-RO nor CIUS-HR: such invoices are declared EXTENDED and EN 16931.
+// CIUS-RO, CIUS-HR nor CIUS-RS: such invoices are declared EXTENDED and EN 16931.
 func (p Profile) ConformanceLevel() string {
 	switch p {
 	case ProfileExtendedCTCFR:
 		return "EXTENDED"
-	case ProfilePeppol, ProfilePeppolSelfBilling, ProfileNLCIUS, ProfileCIUSIT, ProfileCIUSPT, ProfileCIUSRO, ProfileCIUSHR:
+	case ProfilePeppol, ProfilePeppolSelfBilling, ProfileNLCIUS, ProfileCIUSIT, ProfileCIUSPT, ProfileCIUSRO, ProfileCIUSHR, ProfileCIUSRS:
 		return "EN 16931"
 	case ProfileUnknown:
 		return ""
@@ -278,11 +295,12 @@ func (p Profile) HasLines() bool { return p >= ProfileBasic }
 func (p Profile) EN16931() bool { return p >= ProfileBasic }
 
 // level orders profiles by data set: XRECHNUNG, PEPPOL, PEPPOL-SELF-BILLING,
-// NLCIUS, CIUS-IT, CIUS-PT, CIUS-RO and CIUS-HR are at the EN 16931 level,
+// NLCIUS, CIUS-IT, CIUS-PT, CIUS-RO, CIUS-HR and CIUS-RS are at the EN 16931
+// level,
 // EXTENDED-CTC-FR below EXTENDED.
 func (p Profile) level() int {
 	switch p {
-	case ProfileXRechnung, ProfilePeppol, ProfilePeppolSelfBilling, ProfileNLCIUS, ProfileCIUSIT, ProfileCIUSPT, ProfileCIUSRO, ProfileCIUSHR:
+	case ProfileXRechnung, ProfilePeppol, ProfilePeppolSelfBilling, ProfileNLCIUS, ProfileCIUSIT, ProfileCIUSPT, ProfileCIUSRO, ProfileCIUSHR, ProfileCIUSRS:
 		return int(ProfileEN16931)
 	default:
 		return int(p)
@@ -325,7 +343,9 @@ func (p *Profile) UnmarshalText(b []byte) error {
 // the version: rule BR-RO-001 reports a version other than 1.0.1) and the
 // CIUS-HR identifiers of any version, with or without the extension
 // (urn:mfin.gov.hr:cius- followed by the version: rule HR-BR-5 reports an
-// identifier other than URNCIUSHR). Surrounding white space is ignored.
+// identifier other than URNCIUSHR) and the CIUS-RS identifier, alone or
+// followed by its extension (SerbianExtension) or by more text, which rule
+// RS-02 reports. Surrounding white space is ignored.
 func ProfileFromURN(urn string) Profile {
 	u := strings.TrimSpace(urn)
 	switch u {
@@ -366,6 +386,9 @@ func ProfileFromURN(urn string) Profile {
 	}
 	if strings.HasPrefix(u, urnCIUSHR) {
 		return ProfileCIUSHR
+	}
+	if strings.HasPrefix(u, URNCIUSRS) {
+		return ProfileCIUSRS
 	}
 	return ProfileUnknown
 }
@@ -440,6 +463,8 @@ func DetectProfile(urn string) Profile {
 		return ProfileCIUSRO
 	case strings.Contains(u, "mfin.gov.hr:cius"), strings.Contains(u, "cius-hr"):
 		return ProfileCIUSHR
+	case strings.Contains(u, "mfin.gov.rs:srbdt"), strings.Contains(u, "cius-rs"):
+		return ProfileCIUSRS
 	case strings.Contains(u, "basicwl"), strings.Contains(u, "basic-wl"):
 		return ProfileBasicWL
 	case strings.Contains(u, "basic"):
@@ -483,14 +508,15 @@ func ProfileFromConformanceLevel(level string) Profile {
 
 // ParseProfile returns the profile named by s, which may be a profile name
 // ("en16931", "basic-wl", "extended-ctc-fr", "peppol", "peppol-self-billing"
-// or "peppol-sb", "nlcius", "cius-it", "cius-pt", "cius-ro", "cius-hr") or a
+// or "peppol-sb", "nlcius", "cius-it", "cius-pt", "cius-ro", "cius-hr", "cius-rs") or a
 // specification identifier.
 func ParseProfile(s string) Profile {
 	if p := ProfileFromURN(s); p != ProfileUnknown {
 		return p
 	}
 	// Not XMP ConformanceLevel values: Peppol, Peppol Self-Billing, NLCIUS,
-	// CIUS-IT, CIUS-PT, CIUS-RO and CIUS-HR invoices are declared EN 16931.
+	// CIUS-IT, CIUS-PT, CIUS-RO, CIUS-HR and CIUS-RS invoices are declared
+	// EN 16931.
 	switch strings.ToUpper(strings.TrimSpace(s)) {
 	case "PEPPOL":
 		return ProfilePeppol
@@ -506,6 +532,8 @@ func ParseProfile(s string) Profile {
 		return ProfileCIUSRO
 	case "CIUS-HR", "CIUSHR", "CIUS_HR":
 		return ProfileCIUSHR
+	case "CIUS-RS", "CIUSRS", "CIUS_RS":
+		return ProfileCIUSRS
 	}
 	return ProfileFromConformanceLevel(s)
 }

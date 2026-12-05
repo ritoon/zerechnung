@@ -65,7 +65,7 @@ func runValidate(t *testing.T, args ...string) (int, map[string]bool) {
 // drop the rules an invoice declares in BT-24: BR-DE for XRECHNUNG, Peppol
 // for a Peppol invoice, BR-NL for an NLCIUS invoice, BR-IT for a CIUS-IT
 // invoice, BR-CIUS-PT for a CIUS-PT invoice, BR-RO for a CIUS-RO invoice,
-// HR-BR for a CIUS-HR invoice.
+// HR-BR for a CIUS-HR invoice, RS for a CIUS-RS invoice.
 func TestValidateDeclaredRules(t *testing.T) {
 	xrechnung := mutated(t, "../../testdata/XRECHNUNG_Einfach.cii.xml",
 		"<ram:BuyerReference>04011000-12345-34</ram:BuyerReference>", "")
@@ -81,6 +81,8 @@ func TestValidateDeclaredRules(t *testing.T) {
 		"<cbc:CityName>SECTOR3</cbc:CityName>", "<cbc:CityName>Bucuresti</cbc:CityName>")
 	ciushr := mutated(t, "../../internal/rules/hr/testdata/cius-hr.ubl.xml",
 		"<cbc:Name>Operater 3</cbc:Name>", "")
+	ciusrs := mutated(t, "../../internal/rules/rs/testdata/rs.ubl.xml",
+		"<cbc:DescriptionCode>35</cbc:DescriptionCode>", "")
 	for _, flags := range [][]string{
 		nil,
 		{"-fr"},
@@ -92,6 +94,7 @@ func TestValidateDeclaredRules(t *testing.T) {
 		{"-pt"},
 		{"-ro"},
 		{"-hr"},
+		{"-rs"},
 		{"-fr", "-auto"},
 	} {
 		code, got := runValidate(t, append(flags, xrechnung)...)
@@ -121,6 +124,10 @@ func TestValidateDeclaredRules(t *testing.T) {
 		code, got = runValidate(t, append(flags, ciushr)...)
 		if code != 1 || !got["HR-BR-37"] {
 			t.Errorf("validate %v on CIUS-HR invoice without operator label: code %d, HR-BR-37 reported %v", flags, code, got["HR-BR-37"])
+		}
+		code, got = runValidate(t, append(flags, ciusrs)...)
+		if code != 1 || !got["RS-05"] {
+			t.Errorf("validate %v on CIUS-RS invoice without VAT point date code: code %d, RS-05 reported %v", flags, code, got["RS-05"])
 		}
 	}
 }
@@ -388,6 +395,27 @@ func TestValidateHROption(t *testing.T) {
 		_, got := runValidate(t, append(c.flags, french)...)
 		if got["HR-SYNTAX-01"] != c.want {
 			t.Errorf("validate %v on a Factur-X invoice: HR-SYNTAX-01 reported %v, want %v", c.flags, got["HR-SYNTAX-01"], c.want)
+		}
+	}
+}
+
+// TestValidateRSOption checks that -rs applies the Serbian rules to an
+// invoice that does not declare the CIUS-RS (RS-01 for a CII invoice), and
+// that they are not applied otherwise.
+func TestValidateRSOption(t *testing.T) {
+	const french = "../../internal/rules/fr/testdata/en16931.xml"
+	for _, c := range []struct {
+		flags []string
+		want  bool
+	}{
+		{nil, false},
+		{[]string{"-auto"}, false},
+		{[]string{"-hr"}, false},
+		{[]string{"-rs"}, true},
+	} {
+		_, got := runValidate(t, append(c.flags, french)...)
+		if got["RS-01"] != c.want {
+			t.Errorf("validate %v on a Factur-X invoice: RS-01 reported %v, want %v", c.flags, got["RS-01"], c.want)
 		}
 	}
 }
