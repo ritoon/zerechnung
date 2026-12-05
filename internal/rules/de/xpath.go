@@ -158,6 +158,22 @@ func norm(s string) string {
 // nsv returns normalize-space(n).
 func nsv(n *xmltree.Node) string { return norm(sv(n)) }
 
+// emptyLeaf reports whether n has no child element and a blank string value
+// (not(*) and not(normalize-space())). It stops at the first character that
+// is not white space: normalize-space() would scan and, in lines, copy the
+// whole text, a base64 attachment included.
+func emptyLeaf(n *xmltree.Node) bool {
+	if len(n.Children) > 0 {
+		return false
+	}
+	for i := 0; i < len(n.Text); i++ {
+		if !isSpace(n.Text[i]) {
+			return false
+		}
+	}
+	return true
+}
+
 // attr returns the value of the attribute name of n ("" when n is nil or the
 // attribute is absent).
 func attr(n *xmltree.Node, name string) string {

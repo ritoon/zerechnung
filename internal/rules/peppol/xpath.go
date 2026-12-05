@@ -132,6 +132,22 @@ func text(n *xmltree.Node) string {
 // isSpace reports whether c is XML white space.
 func isSpace(c byte) bool { return c == ' ' || c == '\t' || c == '\n' || c == '\r' }
 
+// emptyLeaf reports whether n has no child element and a blank string value
+// (not(*) and not(normalize-space())). It stops at the first character that
+// is not white space: normalize-space() would scan and, in lines, copy the
+// whole text, a base64 attachment included.
+func emptyLeaf(n *xmltree.Node) bool {
+	if len(n.Children) > 0 {
+		return false
+	}
+	for i := 0; i < len(n.Text); i++ {
+		if !isSpace(n.Text[i]) {
+			return false
+		}
+	}
+	return true
+}
+
 // trim removes leading and trailing XML white space (the whitespace facet
 // applied when a string is cast to a number).
 func trim(s string) string {
