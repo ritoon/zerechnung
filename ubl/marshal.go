@@ -212,12 +212,12 @@ func defaultProcess(p invoice.Profile) string {
 func customizationID(inv *invoice.Invoice) string {
 	if inv.SpecificationID != "" && !invoice.IsOIOUBL(inv.SpecificationID) {
 		switch invoice.DetectProfile(inv.SpecificationID) {
-		case invoice.ProfileEN16931, invoice.ProfileXRechnung, invoice.ProfilePeppol, invoice.ProfilePeppolSelfBilling, invoice.ProfileNLCIUS, invoice.ProfileCIUSIT, invoice.ProfileCIUSPT, invoice.ProfileCIUSRO, invoice.ProfileCIUSHR, invoice.ProfileExtendedCTCFR, invoice.ProfileUnknown:
+		case invoice.ProfileEN16931, invoice.ProfileXRechnung, invoice.ProfilePeppol, invoice.ProfilePeppolSelfBilling, invoice.ProfileNLCIUS, invoice.ProfileCIUSIT, invoice.ProfileCIUSPT, invoice.ProfileCIUSRO, invoice.ProfileCIUSHR, invoice.ProfileCIUSRS, invoice.ProfileExtendedCTCFR, invoice.ProfileUnknown:
 			return strings.TrimSpace(inv.SpecificationID)
 		}
 	}
 	switch inv.Profile {
-	case invoice.ProfileXRechnung, invoice.ProfilePeppol, invoice.ProfilePeppolSelfBilling, invoice.ProfileNLCIUS, invoice.ProfileCIUSIT, invoice.ProfileCIUSPT, invoice.ProfileCIUSRO, invoice.ProfileCIUSHR, invoice.ProfileExtendedCTCFR:
+	case invoice.ProfileXRechnung, invoice.ProfilePeppol, invoice.ProfilePeppolSelfBilling, invoice.ProfileNLCIUS, invoice.ProfileCIUSIT, invoice.ProfileCIUSPT, invoice.ProfileCIUSRO, invoice.ProfileCIUSHR, invoice.ProfileCIUSRS, invoice.ProfileExtendedCTCFR:
 		return inv.Profile.URNFor(inv.Seller.Address.CountryCode)
 	}
 	return invoice.URNEN16931
