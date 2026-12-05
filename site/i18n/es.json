@@ -371,6 +371,10 @@
     "cp_al_notes": "Datos de la fiscalización en las notas de la factura (hora de emisión, códigos del operador y de la unidad de negocio, NIVF, NSLF): se comprueba su presencia, no su contenido",
     "cp_al_fiscal": "Fiscalización de la factura por la DPT (NIVF, NSLF) y su firma",
     "cp_al_cis": "Intercambio a través de la plataforma central de facturas (CIS)",
+    "cp_ua_intro": "Desde el 1 de enero de 2015, los sujetos pasivos ucranianos del IVA emiten la factura fiscal (податкова накладна) solo en forma electrónica y la registran en el registro unificado de facturas fiscales (ЄРПН) de la DPS, la administración tributaria, firmada con una firma electrónica cualificada. Es un documento fiscal, distinto de la factura comercial: ninguna factura electrónica es obligatoria entre empresas ni con los compradores públicos, y los intercambios piloto de facturas electrónicas con Polonia y Armenia (2021) usaron Peppol BIS Billing 3.0. La factura fiscal queda fuera del alcance de ZeRechnung: su firma se basa en algoritmos ucranianos que la biblioteca estándar de Go no ofrece, y una factura fiscal que no se firma ni se registra no sirve para nada.",
+    "cp_ua_pn": "Factura fiscal J1201016 y cálculo de corrección J1201216 de la DPS: esquemas XML, lectura y escritura",
+    "cp_ua_sign": "Firma electrónica cualificada en DSTU 4145-2002, con la huella GOST 34.311-95 o Kupyna (DSTU 7564:2014)",
+    "cp_ua_send": "Registro en el ЄРПН, y el SAF-T UA entregado a petición durante una inspección",
 
     "country_AT": "Austria",
     "country_BE": "Bélgica",
@@ -409,6 +413,7 @@
     "country_ME": "Montenegro",
     "country_CH": "Suiza",
     "country_MK": "Macedonia del Norte",
-    "country_GB": "Reino Unido"
+    "country_GB": "Reino Unido",
+    "country_UA": "Ucrania"
   }
 }

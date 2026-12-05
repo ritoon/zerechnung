@@ -32,6 +32,7 @@ var flags = map[string]string{
 	"NL": `<path fill="#ae1c28" d="M0 0h27v6H0z"/><path fill="#fff" d="M0 6h27v6H0z"/><path fill="#21468b" d="M0 12h27v6H0z"/>`,
 	"PL": `<path fill="#fff" d="M0 0h27v9H0z"/><path fill="#dc143c" d="M0 9h27v9H0z"/>`,
 	"RO": `<path fill="#002b7f" d="M0 0h9v18H0z"/><path fill="#fcd116" d="M9 0h9v18H9z"/><path fill="#ce1126" d="M18 0h9v18h-9z"/>`,
+	"UA": `<path fill="#0057b7" d="M0 0h27v9H0z"/><path fill="#ffd700" d="M0 9h27v9H0z"/>`,
 	"CZ": `<path fill="#fff" d="M0 0h27v9H0z"/><path fill="#d7141a" d="M0 9h27v9H0z"/><path fill="#11457e" d="M0 0l13.5 9L0 18z"/>`,
 	"GR": `<path fill="#0d5eaf" d="M0 0h27v18H0z"/><path fill="#fff" d="M10 2h17v2H10zM10 6h17v2H10zM0 10h27v2H0zM0 14h27v2H0zM4 0h2v10H4zM0 4h10v2H0z"/>`,
 	"LI": `<path fill="#002b7f" d="M0 0h27v9H0z"/><path fill="#ce1126" d="M0 9h27v9H0z"/><path fill="#ffd83d" d="M4.2 6.8h4.6l.4-3.4-1.5 1.3-1.2-2.2-1.2 2.2-1.5-1.3z"/>`,

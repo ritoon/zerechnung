@@ -371,6 +371,10 @@
     "cp_al_notes": "Daten der Fiskalisierung in den Rechnungsvermerken (Ausstellungszeit, Codes des Bedieners und der Geschäftseinheit, NIVF, NSLF): geprüft wird ihr Vorhandensein, nicht ihr Inhalt",
     "cp_al_fiscal": "Fiskalisierung der Rechnung durch die DPT (NIVF, NSLF) und ihre Signatur",
     "cp_al_cis": "Austausch über die zentrale Rechnungsplattform (CIS)",
+    "cp_ua_intro": "Seit dem 1. Januar 2015 stellen ukrainische Umsatzsteuerpflichtige die Steuerrechnung (податкова накладна) nur noch elektronisch aus und registrieren sie, mit einer qualifizierten elektronischen Signatur unterzeichnet, im einheitlichen Register der Steuerrechnungen (ЄРПН) der Steuerverwaltung DPS. Sie ist ein Steuerdokument, getrennt von der Handelsrechnung: Zwischen Unternehmen und an öffentliche Auftraggeber ist keine E-Rechnung Pflicht, und die Pilotprojekte zum Austausch von E-Rechnungen mit Polen und Armenien (2021) nutzten Peppol BIS Billing 3.0. Die Steuerrechnung liegt außerhalb des Umfangs von ZeRechnung: Ihre Signatur beruht auf ukrainischen Algorithmen, die die Standardbibliothek von Go nicht bietet, und eine weder signierte noch registrierte Steuerrechnung erfüllt keinen Zweck.",
+    "cp_ua_pn": "Steuerrechnung J1201016 und Korrekturberechnung J1201216 der DPS: XML-Schemas, Lesen und Schreiben",
+    "cp_ua_sign": "Qualifizierte elektronische Signatur nach DSTU 4145-2002, mit dem Hash GOST 34.311-95 oder Kupyna (DSTU 7564:2014)",
+    "cp_ua_send": "Registrierung im ЄРПН und das SAF-T UA, das bei einer Prüfung auf Anfrage vorgelegt wird",
 
     "country_AT": "Österreich",
     "country_BE": "Belgien",
@@ -409,6 +413,7 @@
     "country_ME": "Montenegro",
     "country_CH": "Schweiz",
     "country_MK": "Nordmazedonien",
-    "country_GB": "Vereinigtes Königreich"
+    "country_GB": "Vereinigtes Königreich",
+    "country_UA": "Ukraine"
   }
 }
