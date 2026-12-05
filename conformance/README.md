@@ -55,6 +55,7 @@ Ce dossier mesure l'exactitude du package sur les artefacts officiels, à chaque
 | Schémas XML de la facture structurée FA(3) et de la facture VAT RR FA_RR(1) du KSeF du ministère des Finances polonais : `schemat_FA(3)_v1-0E.xsd`, `schemat_FA_RR(1)_v1-1E.xsd` et les trois schémas qu'ils importent (`StrukturyDanych_v10-0E.xsd`, `ElementarneTypyDanych_v10-0E.xsd`, `KodyKrajow_v10-0E.xsd`) du dépôt [CIRFMF/ksef-docs](https://github.com/CIRFMF/ksef-docs), sous licence MIT, dont `internal/schema/ksef_tables_gen.go` est généré par `internal/schema/gen`, qui vérifie les mêmes sommes ; xmllint (libxml2-utils) y vérifie les mêmes documents que le paquet | FA(3) 1-0E et FA_RR(1) 1-1E, commit `dc1b4a2` | SHA-256 de chacun des 5 schémas | `FX_KSEF_XSD` |
 | Exemples de factures FA(3) du ministère des Finances (archive `przyklady-fa3.zip` publiée sur [gov.pl](https://www.gov.pl/web/kas/krajowy-system-e-faktur) : 26 factures, dont des corrections, des factures d'acompte et de règlement), dont les conditions d'utilisation ne sont pas indiquées : non copiés dans le dépôt, dont `ksef/testdata` tient l'exemple du générateur PDF du ministère (MIT) et des factures fictives | FA(3) | SHA-256 de l'archive | `FX_KSEF` (le dossier) |
 | Paquet UBL-TR 1.2.1 de l'administration fiscale turque (Gelir İdaresi Başkanlığı, GİB), pour les factures e-Fatura et e-Arşiv (`UBL-TR1.2.1_Paketi.zip`, publié sur [ebelge.gib.gov.tr](https://ebelge.gib.gov.tr/efaturamevzuat.html)) : schémas, exemples et feuilles de style. `internal/schema/ubltr_tables_gen.go` est généré du schéma de la facture, et les tests des paquets `ubltr` et `internal/schema` lisent ses 28 exemples de factures. La GİB n'indique aucune licence : rien n'est copié dans le dépôt, dont `ubltr/testdata` tient des factures fictives | 1.2.1 | SHA-256 de l'archive (vérifiée par `internal/schema/gen`) | `FX_UBLTR` |
+| Paquet e-Fatura de la GİB (`e-FaturaPaketi (29).zip`, publié sur [ebelge.gib.gov.tr](https://ebelge.gib.gov.tr/efaturamevzuat.html)) : le schematron UBL-TR (`UBL-TR_Main_Schematron.xml`, avec `UBL-TR_Common_Schematron.xml` et `UBL-TR_Codelist.xml`), dont `internal/rules/tr/rules_gen.go` est généré par `internal/rules/tr/gen`, qui vérifie la même somme. La GİB n'indique aucune licence : rien n'est copié dans le dépôt | fichiers du 21.08.2026, historique arrêté au 01.07.2026 | SHA-256 de l'archive | `FX_EFATURA` |
 
 Le site du ministère des Finances roumain (mfinante.gov.ro) refuse les téléchargements automatisés : le schematron et les exemples CIUS-RO viennent de la copie des archives de l'ANAF que tient [phax/phive-rules](https://github.com/phax/phive-rules) (`phive-rules-cius-ro/docs`), à un commit figé (`07840eb`), chaque archive vérifiée par son SHA-256.
 
@@ -377,6 +378,32 @@ Pour chaque variante, `go test ./internal/rules/dk -run '^TestParity$' -variants
 | Variantes de ces documents | 24 690 | 21 911 | 2 779 | 0 |
 
 Les variantes que Saxon mène à terme lèvent 453 des 603 règles du schematron. Les 453 cas de `internal/rules/dk/cases_gen_test.go`, chacun la variante qui lève une règle avec le moins d'autres, figent ce résultat dans `go test`, sans Java ; `go test ./internal/rules/dk -run '^TestUpdateCases$' -variants DIR` les régénère à partir des sorties de Saxon (`DIR/invoice/out`, `DIR/creditnote/out`). Les 150 autres règles y sont listées ; W-LIB223, que les variantes ne lèvent pas, l'est par `validate/dk_test.go`, qui vérifie aussi les exemples avec `FX_DK`.
+
+## Comparaison UBL-TR avec le schematron de la GİB
+
+La GİB publie le schematron UBL-TR (`FX_EFATURA`) sans feuille compilée ni identifiant d'assertion. Le package le reproduit dans `internal/rules/tr`, avec l'interpréteur XPath de `internal/schematron` : le schematron ne déclarant pas de `queryBinding`, la feuille que le squelette ISO en compile est en XSLT 1.0, que Saxon exécute en mode de compatibilité XPath 1.0, et le package fait de même (`Schema.Compat`). La référence se construit en local, faute de Java dans le workflow Conformité :
+
+- chaque assertion des règles abstraites de `UBL-TR_Common_Schematron.xml` reçoit l'identifiant de sa règle abstraite, pour que le rapport SVRL la nomme, comme le package ;
+- `iso_dsdl_include.xsl`, `iso_abstract_expand.xsl` et `iso_svrl_for_xslt2.xsl`, le squelette ISO que fournit le dépôt de la NPa (`FX_NL`, dossier `convert/convert_xsl`), compilent `UBL-TR_Main_Schematron.xml` en feuille XSLT avec le Saxon-HE 9.6 du même dépôt ;
+- Saxon-HE 12.10 exécute la feuille sur chaque facture, avec le paramètre `type` à `earchive` pour les factures du scénario EARSIVFATURA, comme le package.
+
+La comparaison porte sur :
+
+- les 28 factures d'exemple du paquet UBL-TR 1.2.1 (`FX_UBLTR`) ;
+- les 3 factures fictives de `ubltr/testdata` (commerciale, avec retenue de TVA, d'exportation) ;
+- les 13 194 variantes que `go test ./internal/rules/tr -run '^TestVariants$' -variants DIR` écrit de six factures tirées de ces trois-là (les trois, une facture e-Arşiv, une facture de retour, une facture signée), avec leur liste (`manifest.tsv`) : chacune supprime, vide ou remplace un élément ou un attribut, met un code hors liste, insère un élément qu'une règle teste, ou combine un scénario et un type de facture.
+
+Pour chaque variante, `go test ./internal/rules/tr -run '^TestParity$' -variants DIR` compare les règles des `svrl:failed-assert` à celles des constats du package. Quand Saxon s'arrête sur une erreur dynamique (date impossible convertie par `xs:date`), sa sortie est incomplète et la variante n'est pas comparée.
+
+### Résultats UBL-TR
+
+| Fichiers | Comparés | Mêmes règles, chemins et messages | Arrêts de Saxon | Écarts |
+|---|---|---|---|---|
+| Exemples de la GİB (`FX_UBLTR`) | 28 | 28 (10 lèvent des règles) | 0 | 0 |
+| Factures du dépôt (`ubltr/testdata`) | 3 | 3 (aucune règle levée) | 0 | 0 |
+| Variantes de six factures tirées de celles-ci | 13 194 | 13 017 (mêmes règles) | 177 | 0 |
+
+Les variantes lèvent 69 des 75 règles du package. Les 60 cas de `internal/rules/tr/cases_gen_test.go`, chacun la variante qui lève une ou plusieurs règles avec le moins d'autres, figent ce résultat dans `go test`, sans Java ; `go test ./internal/rules/tr -run '^TestUpdateCases$' -variants DIR` les régénère à partir des rapports SVRL. Les six autres règles y sont listées. Trois d'entre elles, propres aux factures du régime d'incitation à l'investissement (YATIRIMTESVIK), sont levées par `TestExampleEdits`, qui modifie un exemple de la GİB : Saxon et le package y lèvent la même règle, et elle seule. Les trois dernières sont dans [testdata/rule-coverage.txt](../testdata/rule-coverage.txt) : DocumentSenderCheck et DocumentReceiverCheck comparent les parties de la facture à celles de l'enveloppe, hors du périmètre, et ne peuvent pas échouer sans elle ; IhracKayitliPartyIdentificationIDTypeCheck porte sur une déclaration en douane qu'aucune facture de test ni aucun exemple ne contient. Les tests de `internal/rules/tr/tr_test.go` vérifient aussi les règles levées sur chaque exemple avec `FX_UBLTR`.
 
 ## Interopérabilité des signatures FatturaPA et PAdES
 

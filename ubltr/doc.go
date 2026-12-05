@@ -157,6 +157,11 @@
 // schema of UBL-TR, which requires an element there, reports it until the
 // invoice is signed.
 //
+// Package validate checks a UBL-TR invoice against the schema of the UBL-TR
+// package and against the UBL-TR schematron of the GİB (rule set
+// validate.Turkey, applied to every UBL-TR invoice), which also checks the
+// XAdES signature placed in the UBL extension.
+//
 // UBL-TR has no element for the subject code of a note (BT-21), the VAT
 // point date (BT-7, BT-8), the buyer reference (BT-10), the project
 // reference (BT-11), the business process (BT-23), whose place the scenario

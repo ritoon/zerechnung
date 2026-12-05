@@ -169,8 +169,18 @@ func (inv *Invoice) walkExtensions(f func(extOwner, []Extension)) {
 		}
 		ref("Lines", i, "InvoiceReference", l.InvoiceReference)
 	}
+	tr := inv.Turkey
+	if tr != nil {
+		for i := range tr.Signatures {
+			party("Turkey.Signatures", i, "Party", tr.Signatures[i].Party)
+		}
+	}
 	party("Seller", -1, "", &inv.Seller)
 	party("Buyer", -1, "", &inv.Buyer)
+	if tr != nil {
+		party("Turkey.BuyerCustomer", -1, "", tr.BuyerCustomer)
+		party("Turkey.SellerSupplier", -1, "", tr.SellerSupplier)
+	}
 	party("SalesAgent", -1, "", inv.SalesAgent)
 	party("SellerTaxRepresentative", -1, "", inv.SellerTaxRepresentative)
 	party("ProductEndUser", -1, "", inv.ProductEndUser)

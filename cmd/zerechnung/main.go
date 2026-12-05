@@ -13,7 +13,8 @@
 // document or an e-reporting report against its XML schema, a
 // FatturaPA document against
 // the checks of the SDI on its content too, an OIOUBL 2.1 invoice or credit
-// note (Denmark) against the OIOUBL schematron, a CDAR status against the
+// note (Denmark) against the OIOUBL schematron, a UBL-TR invoice against the
+// UBL-TR schematron of the GİB, a CDAR status against the
 // rules BR-FR-CDV, a report against the rules of the PPF (schematron Flux10),
 // describes the XAdES signature of a Facturae document, which
 // -face requires and checks as FACe does, and json also opens a FatturaPA
@@ -25,7 +26,7 @@
 //	zerechnung embed -xml invoice.xml [-profile p] [-attach file]... [-require-pdfa] [-o out.pdf] input.pdf
 //	zerechnung sign -key key.pem -cert cert.pem [-reason r] [-location l] [-certify 1|2|3] [-o out.pdf] input.pdf
 //	zerechnung json invoice.pdf|invoice.xml|invoice.xml.p7m
-//	zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-al] [-rs] [-dk] [-face]
+//	zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-al] [-rs] [-dk] [-tr] [-face]
 //
 // validate exits with status 1 when the invoice has errors. With -platform,
 // it validates as an approved platform of the French reform does before it
@@ -82,7 +83,8 @@ KSeF (Poland), a UBL-TR invoice (Turkey, e-Fatura and e-Arşiv), a status of the
 (flux 10):
 validate checks them against their XML schema, FatturaPA against the checks
 of the SDI on its content too, an OIOUBL 2.1 invoice or credit note (Denmark)
-against the OIOUBL schematron, a CDAR status against the rules BR-FR-CDV and
+against the OIOUBL schematron, a UBL-TR invoice against the UBL-TR schematron
+of the GİB, a CDAR status against the rules BR-FR-CDV and
 a report against the rules of the PPF (schematron Flux10), and describe the XAdES signature of a Facturae document (-face requires it
 and checks it as FACe does), json gives an array when one holds several
 invoices and also opens a FatturaPA file signed in CAdES (.xml.p7m).
@@ -95,7 +97,7 @@ Usage:
   zerechnung sign -key key.pem -cert cert.pem [-reason r] [-location l] [-contact c] [-name n] [-field f] [-certify 1|2|3] [-hash sha256|sha384|sha512] [-pss] [-o out.pdf] input.pdf
   zerechnung pdfa [-o out.pdf] input.pdf
   zerechnung json invoice.pdf|invoice.xml|invoice.xml.p7m
-  zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-al] [-rs] [-dk] [-face]
+  zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-al] [-rs] [-dk] [-tr] [-face]
 
 Profiles: minimum, basicwl, basic, en16931, extended, xrechnung, extended-ctc-fr, peppol, peppol-self-billing, nlcius, cius-it, cius-pt, cius-ro, cius-hr, cius-rs.
 `
@@ -851,6 +853,7 @@ func rulesCmd(args []string) error {
 	alb := fs.Bool("al", false, "include the Albanian requirements of the e-invoice")
 	srb := fs.Bool("rs", false, "include the Serbian rules of the CIUS-RS of the SEF")
 	den := fs.Bool("dk", false, "include the Danish rules of the OIOUBL schematron (applied to an OIOUBL document whatever the rule sets)")
+	tur := fs.Bool("tr", false, "include the Turkish rules of the UBL-TR schematron of the GİB (applied to a UBL-TR invoice whatever the rule sets)")
 	face := fs.Bool("face", false, "include the FACe checks of the signature of a Facturae document")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -897,6 +900,9 @@ func rulesCmd(args []string) error {
 	}
 	if *den {
 		set |= validate.Denmark
+	}
+	if *tur {
+		set |= validate.Turkey
 	}
 	if *face {
 		set |= validate.FACe
