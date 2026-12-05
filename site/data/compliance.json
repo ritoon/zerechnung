@@ -33,6 +33,7 @@
     {"code": "MD", "eu": false, "b2g": "since 2021", "b2b": "voluntary", "cover": [["e-Factura", "no"]]},
     {"code": "NO", "eu": false, "b2g": "since 2019", "b2b": "from 2027", "cover": [["EHF (Peppol BIS 3.0)", "yes"]]},
     {"code": "CH", "eu": false, "b2g": "since 2016", "b2b": "none", "cover": [["QR-bill", "yes"], ["eBill", "no"]]},
+    {"code": "MK", "eu": false, "b2g": "planned 2027", "b2b": "planned 2027", "cover": [["e-Faktura", "no"]]},
     {"code": "GB", "eu": false, "b2g": "reception 2019", "b2b": "from 2029", "cover": [["Peppol BIS 3.0", "yes"]]},
     {"code": "AL", "eu": false, "b2g": "since 2021", "b2b": "since 2021", "cover": [["EN 16931", "yes"], ["Fiskalizimi", "no"]]}
   ],
@@ -211,6 +212,14 @@
         {"text": "cp_gr_provider", "status": "no"},
         {"text": "cp_gr_mydata", "status": "no"},
         {"text": "cp_gr_send", "status": "no"}
+      ]
+    },
+    {
+      "code": "MK",
+      "checks": [
+        {"text": "cp_mk_format", "status": "no"},
+        {"text": "cp_mk_sign", "status": "no"},
+        {"text": "cp_mk_send", "status": "no"}
       ]
     },
     {

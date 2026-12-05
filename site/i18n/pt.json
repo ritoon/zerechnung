@@ -347,6 +347,10 @@
     "cp_gr_provider": "Dados que a decisão A.1112/2025 acrescenta à fatura de um prestador certificado: nome e sítio do prestador, hora de emissão, identificador (UID) e cadeia de autenticação SHA-1, código QR obtido da resposta do myDATA",
     "cp_gr_mydata": "Síntese fiscal no XML do myDATA, que o prestador transmite à AADE",
     "cp_gr_send": "Transmissão ao myDATA e entre prestadores",
+    "cp_mk_intro": "A plataforma central e-Faktura da Administração das Receitas Públicas (UJP) está em testes desde 5 de janeiro de 2026: as faturas de teste não têm valor jurídico nem fiscal. A lei que a tornaria obrigatória ainda era um projeto em dezembro de 2026, publicado em agosto de 2026: adesão voluntária a partir de 1 de outubro de 2026 e, depois, obrigação a partir de 1 de abril de 2027 para os sujeitos passivos de IVA, de 1 de julho de 2027 para as restantes empresas, de 1 de outubro de 2027 para o setor público e de 1 de janeiro de 2028 para todos.",
+    "cp_mk_format": "Fatura e-Faktura: documento JSON da UJP (cabeçalho e conteúdo, códigos das suas tabelas), nem UBL nem sintaxe da EN 16931, cuja especificação, ainda em testes, mudou de estrutura em junho de 2026",
+    "cp_mk_sign": "Assinatura JWS com o certificado qualificado do emitente, identificador EUID e ligação a imprimir como código QR devolvidos pela plataforma",
+    "cp_mk_send": "Transmissão à plataforma, aceitação ou rejeição pelo comprador, anulação e correção",
     "cp_ch_intro": "Desde 1 de outubro de 2022, a fatura QR da SIX substitui os boletos de pagamento: a secção de pagamento da fatura tem um Swiss QR Code com a conta, o montante, a referência e as partes. Não é uma fatura EN 16931: os formatos estruturados (swissDIGIN, Factur-X/ZUGFeRD, Peppol BIS) são voluntários, e a administração federal exige a fatura eletrónica acima de 5000 CHF desde 2016.",
     "cp_ch_qrcode": "Swiss QR Code (Implementation Guidelines 2.4 e 2.3 da SIX): construído a partir da fatura, controlado linha a linha (QR-IBAN e referência QR, Creditor Reference, dígitos de controlo, conjunto de caracteres), símbolo com a cruz suíça em PNG ou SVG",
     "cp_ch_layout": "Secção de pagamento e recibo da fatura QR no PDF (Style Guide da SIX)",
@@ -397,6 +401,7 @@
     "country_MD": "Moldávia",
     "country_NO": "Noruega",
     "country_CH": "Suíça",
+    "country_MK": "Macedónia do Norte",
     "country_GB": "Reino Unido"
   }
 }
