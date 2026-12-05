@@ -124,16 +124,16 @@ func openAPI(version string) ([]byte, error) {
 			}},
 			"/v1/validate": obj{"post": obj{
 				"operationId": "validate",
-				"summary":     "Validate a hybrid PDF, an XML invoice (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla, KSeF) or a French CDAR status",
+				"summary":     "Validate a hybrid PDF, an XML invoice (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla, KSeF, UBL-TR) or a French CDAR status",
 				"parameters":  validationParams,
 				"requestBody": document,
 				"responses":   merge(obj{"200": obj{"description": "The report, whether the invoice is valid or not", "content": obj{"application/json": obj{"schema": ref("Report")}}}}, errs("422")),
 			}},
 			"/v1/sign": obj{"post": obj{
 				"operationId": "sign",
-				"summary":     "Sign a PDF (PAdES B-B), a FatturaPA document (CAdES or XAdES B-B) or a Facturae document (XAdES-EPES)",
+				"summary":     "Sign a PDF (PAdES B-B), a FatturaPA document (CAdES or XAdES B-B), a Facturae document (XAdES-EPES) or a Turkish UBL-TR invoice (XAdES-BES, the financial electronic seal)",
 				"parameters": []obj{
-					q("format", "For a FatturaPA document: cades (.xml.p7m, default) or xades. A Facturae document is signed in XAdES only.", obj{"type": "string", "enum": []string{"cades", "xades"}}),
+					q("format", "For a FatturaPA document: cades (.xml.p7m, default) or xades. A Facturae document and a UBL-TR invoice are signed in XAdES only.", obj{"type": "string", "enum": []string{"cades", "xades"}}),
 					q("role", "For a Facturae document: the role of the signer, emisor, receptor or tercero (default: from InvoiceIssuerType).", obj{"type": "string", "enum": []string{"emisor", "receptor", "tercero"}}),
 					q("reason", "Reason of a PDF signature.", str),
 					q("location", "Location of a PDF signature.", str),
@@ -146,13 +146,13 @@ func openAPI(version string) ([]byte, error) {
 			}},
 			"/v1/verify": obj{"post": obj{
 				"operationId": "verify",
-				"summary":     "Check the integrity of the signatures of a PDF, a FatturaPA file or a Facturae document (not the trust in the certificates)",
+				"summary":     "Check the integrity of the signatures of a PDF, a FatturaPA file, a Facturae document or a UBL-TR invoice (not the trust in the certificates)",
 				"requestBody": document,
 				"responses":   merge(obj{"200": obj{"description": "The signatures", "content": obj{"application/json": obj{"schema": ref("VerifyResponse")}}}}, errs()),
 			}},
 			"/v1/extract": obj{"post": obj{
 				"operationId": "extract",
-				"summary":     "Extract the XML of a hybrid PDF, or read it or an XML invoice (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla, KSeF) as JSON",
+				"summary":     "Extract the XML of a hybrid PDF, or read it or an XML invoice (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla, KSeF, UBL-TR) as JSON",
 				"parameters":  []obj{q("format", "xml (default, PDF only) or json.", obj{"type": "string", "enum": []string{"xml", "json"}})},
 				"requestBody": document,
 				"responses": merge(obj{"200": obj{"description": "The XML, the invoice, or an array of invoices when the document holds several (a FatturaPA or Facturae batch, a TEAPPSXML or e-arve file of several invoices, invoice data of Online Számla that modify several invoices)", "content": obj{

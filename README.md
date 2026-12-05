@@ -592,7 +592,7 @@ Since `validate` exits with code 1 when it finds errors, you can drop it into a 
 
 ## HTTP server and Docker image
 
-`zerechnung-server` exposes the package as an HTTP API for microservices, in a [Docker image](https://hub.docker.com/r/ritoon/zerechnung) for Linux and Windows Server. One request turns invoice data into a signed Factur-X PDF: rendering as PDF/A-3, CII XML, validation and PAdES signature. Other endpoints validate, sign, verify, extract and convert invoices. Authentication uses a JWT or basic auth, the signing key is a PKCS#12 or PEM file, and logs can go to syslog, GELF, OpenTelemetry, Loki or HTTP.
+`zerechnung-server` exposes the package as an HTTP API for microservices, in a [Docker image](https://hub.docker.com/r/ritoon/zerechnung) for Linux and Windows Server. One request turns invoice data into a signed Factur-X PDF: rendering as PDF/A-3, CII XML, validation and PAdES signature. Other endpoints validate, sign, verify, extract and convert invoices: they recognize the Turkish UBL-TR invoices (e-Fatura, e-Arşiv), read them as JSON, seal them with the financial electronic seal (mali mühür) of the server's key and check their seal when they validate them. Authentication uses a JWT or basic auth, the signing key is a PKCS#12 or PEM file, and logs can go to syslog, GELF, OpenTelemetry, Loki or HTTP.
 
 ```bash
 docker run -d -p 8080:8080 \

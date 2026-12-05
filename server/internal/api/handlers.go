@@ -35,6 +35,7 @@ import (
 	"github.com/ritoon/zerechnung/server/internal/render"
 	"github.com/ritoon/zerechnung/teappsxml"
 	"github.com/ritoon/zerechnung/ubl"
+	"github.com/ritoon/zerechnung/ubltr"
 	"github.com/ritoon/zerechnung/validate"
 )
 
@@ -180,7 +181,8 @@ func (s *Server) createInvoice(w http.ResponseWriter, r *http.Request) {
 		bad("bad_request", "invalid request", "send either invoice (the invoice as JSON) or xml (a CII invoice)")
 		return
 	}
-	vopts, err := req.Validation.options()
+	now := s.Now()
+	vopts, err := req.Validation.options(now)
 	if err != nil {
 		bad("bad_request", "invalid validation options", err.Error())
 		return
@@ -202,7 +204,6 @@ func (s *Server) createInvoice(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	now := s.Now()
 
 	// The invoice, as the model and as XML.
 	var inv *invoice.Invoice
@@ -371,7 +372,7 @@ func (s *Server) writeXML(w http.ResponseWriter, r *http.Request) {
 		bad("bad_request", "invalid invoice", err.Error())
 		return
 	}
-	vopts, err := req.Validation.options()
+	vopts, err := req.Validation.options(s.Now())
 	if err != nil {
 		bad("bad_request", "invalid validation options", err.Error())
 		return
@@ -437,7 +438,7 @@ func (s *Server) validate(w http.ResponseWriter, r *http.Request) {
 		s.problem(w, r, http.StatusBadRequest, "bad_request", "invalid query", err.Error())
 		return
 	}
-	opts, err := v.options()
+	opts, err := v.options(s.Now())
 	if err != nil {
 		s.problem(w, r, http.StatusBadRequest, "bad_request", "invalid query", err.Error())
 		return
@@ -474,10 +475,12 @@ func (s *Server) validate(w http.ResponseWriter, r *http.Request) {
 
 // xmlFormat names the syntax of an XML invoice, or of a CDAR status. An
 // OIOUBL document, a UBL one, is named OIOUBL: the OIOUBL schematron
-// applies to it, not the rules of EN 16931. The national syntaxes outside
-// EN 16931 (FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG,
-// e-arve, Online Számla) come with their version, and the structured
-// invoices of the KSeF with their logical structure (FA(3) or FA_RR(1)).
+// applies to it, not the rules of EN 16931; a Turkish UBL-TR invoice, a UBL
+// one too, is named UBL-TR with the version of its customization
+// identifier (UBL-TR 1.2 for TR1.2). The national syntaxes outside EN 16931
+// (FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve,
+// Online Számla) come with their version, and the structured invoices of
+// the KSeF with their logical structure (FA(3) or FA_RR(1)).
 func xmlFormat(data []byte) string {
 	root, err := xmltree.Parse(data)
 	switch {
@@ -503,6 +506,8 @@ func xmlFormat(data []byte) string {
 		return "Online Számla " + onlineszamla.SchemaVersion
 	case ksef.IsFaktura(root):
 		return "KSeF " + ksef.Version(root)
+	case ubltr.IsUBLTR(root):
+		return "UBL-TR " + strings.TrimPrefix(ubltr.Version(root), "TR")
 	case dk.IsOIOUBL(root):
 		return "OIOUBL"
 	case ubl.IsUBL(root):
@@ -602,10 +607,31 @@ func (s *Server) signFacturae(w http.ResponseWriter, r *http.Request, data []byt
 	_, _ = w.Write(out)
 }
 
+// signUBLTR answers POST /v1/sign for a Turkish UBL-TR invoice: the
+// enveloped XAdES-BES signature of the financial electronic seal (mali
+// mühür) in its UBL extension, which the GİB requires (?format=xades or no
+// format). The key of the server is that of the seal, or of the qualified
+// electronic signature of a sole proprietor.
+func (s *Server) signUBLTR(w http.ResponseWriter, r *http.Request, data []byte, now time.Time) {
+	if f := strings.ToLower(r.URL.Query().Get("format")); f != "" && f != "xades" {
+		s.problem(w, r, http.StatusBadRequest, "bad_request", "invalid query", fmt.Sprintf("a UBL-TR invoice is sealed in XAdES only, not %q", f))
+		return
+	}
+	out, err := ubltr.Sign(data, &ubltr.SignOptions{Signer: s.Signer.Key, Chain: s.Signer.Chain, SigningTime: now, PSS: s.Sign.PSS})
+	if err != nil {
+		s.signingProblem(w, r, fmt.Errorf("%w: %w", errNotSignable, err))
+		return
+	}
+	s.Metrics.Add("zerechnung_signatures_total", "Signatures by format.", metrics.Labels("format", "xades-bes"), 1)
+	s.count("sign", "xades-bes")
+	w.Header().Set("Content-Type", "application/xml")
+	_, _ = w.Write(out)
+}
+
 // sign is POST /v1/sign: a PDF is signed in PAdES, a FatturaPA document
 // in CAdES (.xml.p7m, ?format=cades, the default) or XAdES (?format=xades),
 // a Facturae document in XAdES-EPES under the signature policy of Facturae
-// (see signFacturae).
+// (see signFacturae), a UBL-TR invoice in XAdES-BES (see signUBLTR).
 func (s *Server) sign(w http.ResponseWriter, r *http.Request) {
 	if err := s.signerReady(); err != nil {
 		s.signingProblem(w, r, err)
@@ -632,9 +658,15 @@ func (s *Server) sign(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/pdf")
 		_, _ = w.Write(out)
 	case looksXML(data):
-		if root, perr := xmltree.Parse(data); perr == nil && facturae.IsFacturae(root) {
-			s.signFacturae(w, r, data, now)
-			return
+		if root, perr := xmltree.Parse(data); perr == nil {
+			switch {
+			case facturae.IsFacturae(root):
+				s.signFacturae(w, r, data, now)
+				return
+			case ubltr.IsUBLTR(root):
+				s.signUBLTR(w, r, data, now)
+				return
+			}
 		}
 		opts := &fatturapa.SignOptions{Signer: s.Signer.Key, Chain: s.Signer.Chain, SigningTime: now, PSS: s.Sign.PSS}
 		format := strings.ToLower(q.Get("format"))
@@ -660,7 +692,7 @@ func (s *Server) sign(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", ct)
 		_, _ = w.Write(out)
 	default:
-		s.problem(w, r, http.StatusUnprocessableEntity, "unsupported_document", "unsupported document", "send a PDF or a FatturaPA XML document")
+		s.problem(w, r, http.StatusUnprocessableEntity, "unsupported_document", "unsupported document", "send a PDF, or a FatturaPA, Facturae or UBL-TR XML document")
 	}
 }
 
@@ -704,8 +736,9 @@ type VerifyResponse struct {
 }
 
 // verify is POST /v1/verify: the integrity of the signatures of a PDF
-// (PAdES), of a FatturaPA file (CAdES, XAdES) or of a Facturae document
-// (XAdES-EPES). Trust in the certificates is not checked.
+// (PAdES), of a FatturaPA file (CAdES, XAdES), of a Facturae document
+// (XAdES-EPES) or of a UBL-TR invoice (XAdES-BES, the financial electronic
+// seal). Trust in the certificates is not checked.
 func (s *Server) verify(w http.ResponseWriter, r *http.Request) {
 	data, err := document(r)
 	if err != nil {
@@ -737,6 +770,19 @@ func (s *Server) verify(w http.ResponseWriter, r *http.Request) {
 			if sig.Policy != nil {
 				info.Policy = sig.Policy.Identifier
 			}
+			if t := sig.SigningTime; !t.IsZero() {
+				info.Time = &t
+			}
+			resp.Signatures = append(resp.Signatures, info)
+		}
+		resp.Valid = err == nil
+		if err != nil {
+			resp.Error = err.Error()
+		}
+	} else if perr == nil && ubltr.IsUBLTR(root) {
+		sig, err := ubltr.ReadSignature(data)
+		if sig != nil {
+			info := SignatureInfo{Format: "XAdES", Signer: describe(sig.Certificate)}
 			if t := sig.SigningTime; !t.IsZero() {
 				info.Time = &t
 			}
@@ -854,6 +900,8 @@ func parseInvoices(data []byte) ([]*invoice.Invoice, error) {
 		return onlineszamla.ParseAll(data)
 	case perr == nil && ksef.IsFaktura(root):
 		inv, err = ksef.Parse(data)
+	case perr == nil && ubltr.IsUBLTR(root):
+		inv, err = ubltr.Parse(data)
 	case perr == nil && ubl.IsUBL(root):
 		inv, err = ubl.Parse(data)
 	default:

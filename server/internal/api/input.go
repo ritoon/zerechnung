@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ritoon/zerechnung/invoice"
 	"github.com/ritoon/zerechnung/validate"
@@ -198,10 +199,16 @@ func validationFromQuery(q url.Values) (*Validation, error) {
 }
 
 // options returns the options of package validate; nil when the
-// validation is skipped.
-func (v *Validation) options() (*validate.Options, error) {
+// validation is skipped. The document is received at now, the clock of the
+// server (validate.Options.ReceivedAt): the date of a FatturaPA invoice must
+// not be later, the signing certificate of a Facturae document under the
+// FACe rule set and that of the seal of a UBL-TR invoice must be valid
+// then, and their signing time not later. The server holds no trusted roots
+// nor revocation data (validate.Options.Trust): the chain and the
+// revocation of these certificates are not checked.
+func (v *Validation) options(now time.Time) (*validate.Options, error) {
 	if v == nil {
-		return &validate.Options{}, nil
+		return &validate.Options{ReceivedAt: now}, nil
 	}
 	if v.Skip {
 		return nil, nil
@@ -211,6 +218,7 @@ func (v *Validation) options() (*validate.Options, error) {
 		Platform:      v.Platform,
 		RejectBasicWL: v.RejectBasicWL,
 		PublicBuyer:   validate.PublicBuyer{ServiceCodeRequired: v.ServiceCodeRequired, EngagementRequired: v.EngagementRequired},
+		ReceivedAt:    now,
 	}
 	if v.Profile != "" {
 		if o.Profile = invoice.ParseProfile(v.Profile); o.Profile == invoice.ProfileUnknown {

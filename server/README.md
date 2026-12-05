@@ -98,10 +98,10 @@ The OpenAPI 3.1 description is served on `GET /openapi.json`, with the schema of
 | --- | --- | --- |
 | `POST /v1/invoices` | JSON request, or multipart form | The Factur-X PDF (or JSON with `Accept: application/json`) |
 | `POST /v1/xml` | JSON: `invoice`, `format` | The XML invoice: CII, UBL, FatturaPA or Facturae |
-| `POST /v1/validate` | PDF, or XML: CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla, KSeF, CDAR | Validation report, with the format of the document |
-| `POST /v1/sign` | PDF, or FatturaPA XML | The signed PDF (PAdES), or the `.p7m` (CAdES) / XAdES file |
-| `POST /v1/verify` | Signed PDF, `.p7m` or XAdES file | The signatures and their integrity |
-| `POST /v1/extract` | Factur-X PDF; with `?format=json`, XML (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla, KSeF) or FatturaPA `.p7m` | The embedded XML, or the invoice as JSON (an array when the document holds several) |
+| `POST /v1/validate` | PDF, or XML: CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla, KSeF, UBL-TR, CDAR | Validation report, with the format of the document |
+| `POST /v1/sign` | PDF, or XML: FatturaPA, Facturae, UBL-TR | The signed PDF (PAdES), the `.p7m` (CAdES) / XAdES file of FatturaPA, the Facturae document (XAdES-EPES), or the sealed UBL-TR invoice (XAdES-BES) |
+| `POST /v1/verify` | Signed PDF, `.p7m` or XAdES file, signed Facturae document or sealed UBL-TR invoice | The signatures and their integrity |
+| `POST /v1/extract` | Factur-X PDF; with `?format=json`, XML (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla, KSeF, UBL-TR) or FatturaPA `.p7m` | The embedded XML, or the invoice as JSON (an array when the document holds several) |
 | `POST /v1/pdfa` | PDF | The PDF converted to PDF/A-3, or the reasons of the refusal |
 | `GET /v1/info` | | Version, signing certificate, formats, profiles, rule sets |
 | `GET /healthz`, `GET /readyz` | | Liveness and readiness probes, without credentials |
@@ -163,6 +163,13 @@ curl -u billing:change-me -H 'Content-Type: application/json' \
 # Sign a FatturaPA invoice for the SDI (CAdES .p7m; ?format=xades for XAdES)
 curl -u billing:change-me -H 'Content-Type: application/xml' \
   --data-binary @IT01234567890_00001.xml -o IT01234567890_00001.xml.p7m http://localhost:8080/v1/sign
+
+# Seal a Turkish UBL-TR invoice (e-Fatura, e-Arşiv) with the financial
+# electronic seal, and validate it with its seal
+curl -u billing:change-me -H 'Content-Type: application/xml' \
+  --data-binary @ABC2026000000042.xml -o ABC2026000000042-sealed.xml http://localhost:8080/v1/sign
+curl -u billing:change-me -H 'Content-Type: application/xml' \
+  --data-binary @ABC2026000000042-sealed.xml http://localhost:8080/v1/validate
 ```
 
 `/v1/validate` takes the validation options as query parameters: `rules=fr,de`, `auto`, `profile`, `platform`, `reject_basicwl`, `service_code_required`, `engagement_required`. `/v1/xml` takes them in the `validation` field, as `/v1/invoices` does.
@@ -231,7 +238,7 @@ The server signs with one key and its certificate chain:
 
 PEM values may be base64-encoded to fit in one line. Keys are RSA (2048 bits or more) or ECDSA (P-256, P-384, P-521).
 
-PDFs are signed in PAdES B-B (`ETSI.CAdES.detached`), as an incremental update that keeps the PDF/A-3 conformance of the invoice, with `ZR_SIGN_HASH` (sha256, sha384, sha512), RSA-PSS with `ZR_SIGN_RSA_PSS=true`, and the reason, location, contact and name of `ZR_SIGN_REASON`, `ZR_SIGN_LOCATION`, `ZR_SIGN_CONTACT` and `ZR_SIGN_NAME`. FatturaPA files are signed in CAdES-BES or XAdES-BES, as the SDI requires.
+PDFs are signed in PAdES B-B (`ETSI.CAdES.detached`), as an incremental update that keeps the PDF/A-3 conformance of the invoice, with `ZR_SIGN_HASH` (sha256, sha384, sha512), RSA-PSS with `ZR_SIGN_RSA_PSS=true`, and the reason, location, contact and name of `ZR_SIGN_REASON`, `ZR_SIGN_LOCATION`, `ZR_SIGN_CONTACT` and `ZR_SIGN_NAME`. FatturaPA files are signed in CAdES-BES or XAdES-BES, as the SDI requires. Facturae documents are signed in XAdES-EPES under the signature policy of Facturae, with the role of `?role` (`emisor`, `receptor`, `tercero`). Turkish UBL-TR invoices (e-Fatura, e-Arşiv) are sealed in XAdES-BES, enveloped in their first UBL extension, as the GİB requires: the key is then that of the financial electronic seal (mali mühür) of the taxpayer or of its private integrator, issued by Kamu SM, or the qualified electronic signature of a sole proprietor. The seal uses SHA-256 whatever `ZR_SIGN_HASH`, and RSA-PSS under `ZR_SIGN_RSA_PSS=true`. `POST /v1/validate` checks the seal of a UBL-TR invoice whatever the rule sets, and the signature of a Facturae document under `rules=face`, at the time the server receives the document; the server holds no trusted roots nor revocation data, so the chain and the revocation of the certificate are not checked.
 
 At start, the server logs the certificate's subject and expiry, warns 30 days before the expiry, and refuses to sign with an expired certificate (`503`). `GET /v1/info` reports the certificate.
 
