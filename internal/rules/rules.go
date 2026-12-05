@@ -85,6 +85,7 @@ const (
 	SourceSK        = "SK"         // Slovak requirements of the eFaktúra beyond Peppol BIS (transposition of the Finančná správa)
 	SourceHR        = "HR-BR"      // Croatian rules (CIUS-HR and EXT-HR of the Porezna uprava)
 	SourceDK        = "OIOUBL"     // Danish rules of the OIOUBL 2.1 schematron of Erhvervsstyrelsen on an OIOUBL invoice or credit note
+	SourceTR        = "UBL-TR"     // Turkish rules of the UBL-TR schematron of the GİB on a UBL-TR invoice (e-Fatura, e-Arşiv)
 	SourceIE        = "BR-IE"      // Irish rules of the CIUS of the local government (LGMA) beyond Peppol BIS
 	SourceAL        = "AL"         // Albanian requirements of the e-invoice beyond EN 16931 (instruction no. 20 of 1.6.2020 and specifications of the DPT)
 	SourceSDI       = "SDI"        // controls of the Italian SDI on a FatturaPA file: its signature, its name, its content

@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 	"unicode/utf8"
 )
 
@@ -66,9 +67,44 @@ func newFuncs() map[string]function {
 		"xs:int":           {1, 1, fnInt},
 		"format-number":    {2, 2, fnFormatNumber},
 		"current":          {0, 0, fnCurrent},
+		"current-date":     {0, 0, fnCurrentDate},
 		"local-name":       {0, 1, fnLocalName},
 		"namespace-uri":    {0, 1, fnNamespaceURI},
 	}
+}
+
+// compatParams are the conversions of the arguments of the functions in
+// XPath 1.0 compatibility mode (see compatArg), one code per parameter of
+// their signature in XPath 2.0, the last repeated for the parameters
+// beyond: 'o' for a single item, 's' for a string, 'n' for a number, '*'
+// for a sequence. A function without parameters, or whose parameters all
+// take sequences, is not listed.
+var compatParams = map[string]string{
+	"name":             "o",
+	"string":           "o",
+	"normalize-space":  "s",
+	"string-length":    "s",
+	"starts-with":      "ss",
+	"ends-with":        "ss",
+	"contains":         "ss",
+	"substring-before": "ss",
+	"substring-after":  "ss",
+	"substring":        "snn",
+	"concat":           "o",
+	"translate":        "sss",
+	"matches":          "sss",
+	"tokenize":         "sss",
+	"index-of":         "*o",
+	"round":            "n",
+	"abs":              "n",
+	"xs:decimal":       "o",
+	"xs:date":          "o",
+	"number":           "o",
+	"xs:double":        "o",
+	"xs:int":           "o",
+	"format-number":    "ns",
+	"local-name":       "o",
+	"namespace-uri":    "o",
 }
 
 // fnCurrent implements current() of XSLT: the node that the rule checks,
@@ -112,10 +148,10 @@ func fnLocalName(c *ctx, _ *call, a []seq) (seq, error) {
 	return strItem(it.n.Name), nil
 }
 
-// fnNamespaceURI implements namespace-uri(): the namespace of an element,
-// "" for an unprefixed attribute, the document node, a text node or the
-// empty sequence. The tree does not keep the namespace of a prefixed
-// attribute, which raises an error.
+// fnNamespaceURI implements namespace-uri(): the namespace of an element
+// or of a prefixed attribute, "" for an unprefixed attribute, the document
+// node, a text node or the empty sequence. A prefixed attribute whose
+// prefix is not declared raises an error.
 func fnNamespaceURI(c *ctx, _ *call, a []seq) (seq, error) {
 	it, ok, err := nodeArg(c, a, "namespace-uri")
 	switch {
@@ -124,10 +160,11 @@ func fnNamespaceURI(c *ctx, _ *call, a []seq) (seq, error) {
 	case !ok, it.n == nil, it.a == textNode:
 		return strItem(""), nil
 	case it.a > 0:
-		if it.n.Attrs[it.a-1].Prefix != "" {
-			return nil, dynErr("namespace-uri: the namespace of a prefixed attribute is not known")
+		at := it.n.Attrs[it.a-1]
+		if at.Prefix != "" && at.Space == "" {
+			return nil, dynErr("namespace-uri: the prefix of attribute %s:%s is not declared", at.Prefix, at.Name)
 		}
-		return strItem(""), nil
+		return strItem(at.Space), nil
 	}
 	return strItem(it.n.Space), nil
 }
@@ -193,6 +230,17 @@ func fnInt(_ *ctx, c *call, a []seq) (seq, error) {
 		return nil, dynErr("%s is out of the range of xs:int", n)
 	}
 	return seq{{k: kInteger, r: new(big.Rat).SetInt(n)}}, nil
+}
+
+// now is the clock of current-date(), replaced by the tests.
+var now = time.Now
+
+// fnCurrentDate implements current-date(): the date of the day in UTC, the
+// implicit time zone of Saxon run by the parity job (see dateItem), with
+// the time zone Z.
+func fnCurrentDate(*ctx, *call, []seq) (seq, error) {
+	d, _ := dateItem(now().UTC().Format("2006-01-02") + "Z")
+	return seq{d}, nil
 }
 
 // fnDate implements the constructor xs:date(): the empty sequence for an

@@ -560,6 +560,22 @@ F-CRN101
 F-CRN176
 W-CRN140
 
+# Turquie : règles du schematron UBL-TR de la GİB (e-FaturaPaketi (29),
+# voir le paquet internal/rules/tr) qu'aucun test ne fait échouer : ni les
+# mutations de TestVariants sur les factures de internal/rules/tr, ni les
+# modifications d'un exemple de la GİB de TestExampleEdits.
+# DocumentSenderCheck et DocumentReceiverCheck comparent l'émetteur et le
+# destinataire de la facture à ceux de l'enveloppe, hors du périmètre :
+# sans elle, les variables du schematron sont vides et les assertions
+# toujours vraies. IhracKayitliPartyIdentificationIDTypeCheck porte sur la
+# déclaration en douane d'une ligne d'une facture IHRACKAYITLI exonérée
+# sous le code 702, qu'aucune facture de test ni aucun exemple ne contient.
+# Saxon-HE n'en lève aucune non plus sur les 13 194 variantes.
+# 3 règles.
+DocumentSenderCheck
+DocumentReceiverCheck
+IhracKayitliPartyIdentificationIDTypeCheck
+
 # FatturaPA : règles de fatturapa.VerifySignature, hors des catalogues.
 # IT-SIG-06 (signature qui n'est pas CAdES ou XAdES Baseline B) n'est levée
 # que par TestForeignSignatures, avec FX_SIG_FOREIGN, dans le job

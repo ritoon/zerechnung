@@ -1,0 +1,17 @@
+Ces fichiers sont des factures UBL-TR 1.2.1 fictives écrites pour les tests de
+ZeRechnung, par ubltr.Marshal : leurs parties, numéros d'identification
+fiscale (VKN), numéros MERSIS, comptes bancaires et UUID sont inventés.
+L'extension UBL qui reçoit la signature y est vide.
+
+  ticari.xml    facture commerciale (TICARIFATURA, SATIS) en livres turques,
+                deux lignes à 20 % de KDV, virement sur un IBAN turc
+  tevkifat.xml  facture commerciale avec retenue de KDV (TICARIFATURA,
+                TEVKIFAT) : service de nettoyage, retenue de 9/10 (code 606)
+  ihracat.xml   facture d'exportation (IHRACAT, ISTISNA) en euros, exonérée
+                de KDV (code 301), livrée en Allemagne
+
+Aucun exemple du paquet UBL-TR de l'administration fiscale turque (Gelir
+İdaresi Başkanlığı, GİB) n'est copié dans le dépôt : la GİB ne publie pas de
+licence pour ses paquets. Les tests lisent ses exemples dans l'archive
+UBL-TR1.2.1_Paketi.zip que télécharge conformance/fetch.sh (variable
+FX_UBLTR).

@@ -5,14 +5,16 @@
 // 2.01), a TEAPPSXML 3.0 document (Finland), an e-arve file (Estonia), the
 // invoice data of Online Számla 3.0 (Hungary), an e-SLOG 2.0 invoice
 // (Slovenia), a structured invoice FA(3) or a VAT RR invoice FA_RR(1) of the
-// KSeF (Poland), a status of the life cycle of a French invoice (CDAR) and a
-// report of the French e-reporting (flux 10), whose syntax is detected from
-// the root element; validate checks a FatturaPA, Facturae, ebInterface,
-// Finvoice, TEAPPSXML, e-arve, Online Számla, e-SLOG, KSeF FA(3) or FA_RR(1)
-// or CDAR document or an e-reporting report against its XML schema, a
+// KSeF (Poland), a UBL-TR invoice (Turkey, e-Fatura and e-Arşiv), a status of
+// the life cycle of a French invoice (CDAR) and a report of the French
+// e-reporting (flux 10), whose syntax is detected from the root element;
+// validate checks a FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML,
+// e-arve, Online Számla, e-SLOG, KSeF FA(3) or FA_RR(1), UBL-TR or CDAR
+// document or an e-reporting report against its XML schema, a
 // FatturaPA document against
 // the checks of the SDI on its content too, an OIOUBL 2.1 invoice or credit
-// note (Denmark) against the OIOUBL schematron, a CDAR status against the
+// note (Denmark) against the OIOUBL schematron, a UBL-TR invoice against the
+// UBL-TR schematron of the GİB, a CDAR status against the
 // rules BR-FR-CDV, a report against the rules of the PPF (schematron Flux10),
 // describes the XAdES signature of a Facturae document, which
 // -face requires and checks as FACe does, and json also opens a FatturaPA
@@ -24,7 +26,7 @@
 //	zerechnung embed -xml invoice.xml [-profile p] [-attach file]... [-require-pdfa] [-o out.pdf] input.pdf
 //	zerechnung sign -key key.pem -cert cert.pem [-reason r] [-location l] [-certify 1|2|3] [-o out.pdf] input.pdf
 //	zerechnung json invoice.pdf|invoice.xml|invoice.xml.p7m
-//	zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-al] [-dk] [-face]
+//	zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-al] [-dk] [-tr] [-face]
 //
 // validate exits with status 1 when the invoice has errors. With -platform,
 // it validates as an approved platform of the French reform does before it
@@ -67,6 +69,7 @@ import (
 	"github.com/ritoon/zerechnung/onlineszamla"
 	"github.com/ritoon/zerechnung/teappsxml"
 	"github.com/ritoon/zerechnung/ubl"
+	"github.com/ritoon/zerechnung/ubltr"
 	"github.com/ritoon/zerechnung/validate"
 )
 
@@ -76,11 +79,12 @@ FatturaPA document, a Facturae document, an ebInterface invoice (4.3 to
 6.1), a Finvoice invoice (3.0 and 2.01), a TEAPPSXML 3.0 document
 (Finland), an Estonian e-arve file (1.2.EN), the invoice data of Online Számla 3.0 (Hungary), a Slovenian e-SLOG 2.0
 invoice, a structured invoice FA(3) or a VAT RR invoice FA_RR(1) of the
-KSeF (Poland), a status of the life cycle of a French invoice (CDAR) and a report of the French e-reporting
+KSeF (Poland), a UBL-TR invoice (Turkey, e-Fatura and e-Arşiv), a status of the life cycle of a French invoice (CDAR) and a report of the French e-reporting
 (flux 10):
 validate checks them against their XML schema, FatturaPA against the checks
 of the SDI on its content too, an OIOUBL 2.1 invoice or credit note (Denmark)
-against the OIOUBL schematron, a CDAR status against the rules BR-FR-CDV and
+against the OIOUBL schematron, a UBL-TR invoice against the UBL-TR schematron
+of the GİB, a CDAR status against the rules BR-FR-CDV and
 a report against the rules of the PPF (schematron Flux10), and describe the XAdES signature of a Facturae document (-face requires it
 and checks it as FACe does), json gives an array when one holds several
 invoices and also opens a FatturaPA file signed in CAdES (.xml.p7m).
@@ -93,7 +97,7 @@ Usage:
   zerechnung sign -key key.pem -cert cert.pem [-reason r] [-location l] [-contact c] [-name n] [-field f] [-certify 1|2|3] [-hash sha256|sha384|sha512] [-pss] [-o out.pdf] input.pdf
   zerechnung pdfa [-o out.pdf] input.pdf
   zerechnung json invoice.pdf|invoice.xml|invoice.xml.p7m
-  zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-al] [-dk] [-face]
+  zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-al] [-dk] [-tr] [-face]
 
 Profiles: minimum, basicwl, basic, en16931, extended, xrechnung, extended-ctc-fr, peppol, peppol-self-billing, nlcius, cius-it, cius-pt, cius-ro, cius-hr.
 `
@@ -340,7 +344,7 @@ func report(data []byte, opts *validate.Options, asJSON bool, w io.Writer) (int,
 		r   *validate.Report
 		err error
 	)
-	var format string            // the format of a FatturaPA (FPA12 or FPR12), Facturae (3.2, 3.2.1 or 3.2.2), ebInterface (4.3 to 6.1), Finvoice (3.0 or 2.01), TEAPPSXML, e-arve, Online Számla, e-SLOG, KSeF FA(3) or FA_RR(1), OIOUBL or CDAR document, or of an e-reporting report
+	var format string            // the format of a FatturaPA (FPA12 or FPR12), Facturae (3.2, 3.2.1 or 3.2.2), ebInterface (4.3 to 6.1), Finvoice (3.0 or 2.01), TEAPPSXML, e-arve, Online Számla, e-SLOG, KSeF FA(3) or FA_RR(1), UBL-TR, OIOUBL or CDAR document, or of an e-reporting report
 	var signature *signatureInfo // the signature of a Facturae document
 	if isPDF(data) {
 		r, _, err = zerechnung.Check(data, opts)
@@ -368,6 +372,8 @@ func report(data []byte, opts *validate.Options, asJSON bool, w io.Writer) (int,
 			format = "e-SLOG " + eslog.SchemaVersion
 		} else if perr == nil && ksef.IsFaktura(root) {
 			format = "KSeF " + ksef.Version(root)
+		} else if perr == nil && ubltr.IsUBLTR(root) {
+			format = ubltrFormat(root)
 		} else if perr == nil && dk.IsOIOUBL(root) {
 			format = oioublFormat(root)
 		} else if perr == nil && cdar.IsCDAR(root) {
@@ -748,6 +754,17 @@ func oioublFormat(root *xmltree.Node) string {
 	return id + " " + root.Name
 }
 
+// ubltrFormat names the format of root, the root element of a UBL-TR
+// invoice: its customization identifier and its scenario, such as "UBL-TR
+// TR1.2 (TICARIFATURA)".
+func ubltrFormat(root *xmltree.Node) string {
+	format := "UBL-TR " + ubltr.Version(root)
+	if p := ubltr.Profile(root); p != "" {
+		format += " (" + p + ")"
+	}
+	return format
+}
+
 // cdarFormat describes a CDAR status for the Format line of validate: its
 // syntax and the codes and labels of the statuses it holds.
 func cdarFormat(root *xmltree.Node) string {
@@ -778,7 +795,7 @@ func writeStatusJSON(data []byte, w io.Writer) error {
 	return enc.Encode(m)
 }
 
-// parseInvoices reads a CII, UBL, FatturaPA, Facturae, ebInterface,
+// parseInvoices reads a CII, UBL, UBL-TR, FatturaPA, Facturae, ebInterface,
 // Finvoice, TEAPPSXML, e-arve, Online Számla, e-SLOG or KSeF FA(3) or
 // FA_RR(1) document, detected from the root element. A FatturaPA, Facturae,
 // TEAPPSXML, e-arve or Online Számla document may hold several invoices.
@@ -803,6 +820,8 @@ func parseInvoices(data []byte) ([]*invoice.Invoice, error) {
 		inv, err = eslog.Parse(data)
 	} else if perr == nil && ksef.IsFaktura(root) {
 		inv, err = ksef.Parse(data)
+	} else if perr == nil && ubltr.IsUBLTR(root) {
+		inv, err = ubltr.Parse(data)
 	} else if perr == nil && ubl.IsUBL(root) {
 		inv, err = ubl.Parse(data)
 	} else {
@@ -829,6 +848,7 @@ func rulesCmd(args []string) error {
 	lgma := fs.Bool("lgma", false, "include the rules of the CIUS of the Irish local government (LGMA)")
 	alb := fs.Bool("al", false, "include the Albanian requirements of the e-invoice")
 	den := fs.Bool("dk", false, "include the Danish rules of the OIOUBL schematron (applied to an OIOUBL document whatever the rule sets)")
+	tur := fs.Bool("tr", false, "include the Turkish rules of the UBL-TR schematron of the GİB (applied to a UBL-TR invoice whatever the rule sets)")
 	face := fs.Bool("face", false, "include the FACe checks of the signature of a Facturae document")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -872,6 +892,9 @@ func rulesCmd(args []string) error {
 	}
 	if *den {
 		set |= validate.Denmark
+	}
+	if *tur {
+		set |= validate.Turkey
 	}
 	if *face {
 		set |= validate.FACe

@@ -62,6 +62,7 @@
     "fmt_osz_xsd": "esquema XSD de la NAV; EN 16931 a través de UBL o CII",
     "fmt_ksef_xsd": "esquema XSD y reglas de contenido del folleto del Ministerio de Finanzas; EN 16931 a través de UBL o CII",
     "fmt_xsd_only": "esquema XSD; EN 16931 a través de UBL o CII",
+    "fmt_ubltr": "esquema XSD y schematron de la GİB; EN 16931 a través de UBL o CII",
     "fmt_as_facturx": "como Factur-X",
     "fmt_minimal": "comprobaciones mínimas",
     "fmt_ereporting_xsd": "esquema XSD; no las reglas del PPF",
@@ -366,6 +367,12 @@
     "cp_al_notes": "Datos de la fiscalización en las notas de la factura (hora de emisión, códigos del operador y de la unidad de negocio, NIVF, NSLF): se comprueba su presencia, no su contenido",
     "cp_al_fiscal": "Fiscalización de la factura por la DPT (NIVF, NSLF) y su firma",
     "cp_al_cis": "Intercambio a través de la plataforma central de facturas (CIS)",
+    "cp_tr_intro": "Los contribuyentes turcos inscritos en el sistema de factura electrónica de la administración tributaria (GİB), obligatorio desde 2014 por encima de umbrales de volumen de negocio rebajados desde entonces, se envían facturas electrónicas (e-Fatura) y emiten facturas de archivo electrónico (e-Arşiv) a los demás compradores; las administraciones públicas reciben facturas electrónicas desde 2019. Ambas son documentos UBL-TR, el perfil nacional de UBL 2.1, selladas con el sello electrónico financiero (mali mühür) de la empresa o firmadas, y pasan por la GİB o un integrador privado. UBL-TR no es una CIUS de la EN 16931.",
+    "cp_tr_ubltr": "Facturas UBL-TR 1.2.1 de la GİB (e-Fatura, e-Arşiv): el esquema XML del paquete UBL-TR y los valores ilegibles",
+    "cp_tr_read": "Facturas UBL-TR leídas en el modelo de factura, que sigue la EN 16931, con los datos turcos en un bloque nacional (escenario, tipo, oficinas tributarias, retenciones, exenciones), y escritas desde una factura leída en UBL o CII",
+    "cp_tr_rules": "Reglas de negocio del schematron de la GİB (códigos, escenarios y tipos de factura, números fiscales, totales)",
+    "cp_tr_seal": "Sello electrónico financiero (mali mühür) o firma electrónica de la factura, una firma XAdES en la extensión UBL",
+    "cp_tr_send": "Envío a la GİB o por un integrador privado, respuestas de aplicación, e-İrsaliye y e-Defter",
 
     "country_AT": "Austria",
     "country_BE": "Bélgica",
@@ -403,6 +410,7 @@
     "country_ME": "Montenegro",
     "country_CH": "Suiza",
     "country_MK": "Macedonia del Norte",
-    "country_GB": "Reino Unido"
+    "country_GB": "Reino Unido",
+    "country_TR": "Turquía"
   }
 }
