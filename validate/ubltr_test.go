@@ -71,24 +71,26 @@ func TestUBLTRUnsigned(t *testing.T) {
 	}
 }
 
-// TestUBLTRFindings checks the schema and UBLTR-01 on altered copies of a
-// valid UBL-TR invoice. Without the Schema rule set, only UBLTR-02 is left.
+// TestUBLTRFindings checks the schema, UBLTR-01 and the schematron of the
+// GİB on altered copies of a valid UBL-TR invoice. Without the Schema rule
+// set, only the rules of the schematron and UBLTR-02 are left.
 func TestUBLTRFindings(t *testing.T) {
 	for _, c := range []struct {
 		name, old, new string
 		rules          []string
+		tr             []string // rules of the schematron
 		path           string
 	}{
 		// UBL-TR requires the UUID that UBL 2.1 leaves optional…
 		{"missing element", "<cbc:UUID>105C5F3D-3D11-5E16-A4B3-DA6E622A4577</cbc:UUID>\n", "",
-			[]string{"XSD-MISSING", ruleUBLTRScope}, "/Invoice"},
+			[]string{"XSD-MISSING"}, nil, "/Invoice"},
 		// … and drops elements of UBL 2.1, such as the buyer reference.
 		{"element of UBL 2.1", "<cbc:LineCountNumeric>", "<cbc:BuyerReference>B-1</cbc:BuyerReference><cbc:LineCountNumeric>",
-			[]string{"XSD-UNEXPECTED", ruleUBLTRScope}, "/Invoice/cbc:BuyerReference"},
+			[]string{"XSD-UNEXPECTED"}, nil, "/Invoice/cbc:BuyerReference"},
 		{"unreadable date", "<cbc:IssueDate>2026-11-20</cbc:IssueDate>", "<cbc:IssueDate>20.11.2026</cbc:IssueDate>",
-			[]string{"XSD-TYPE", ruleUBLTRValue, ruleUBLTRScope}, "/Invoice/cbc:IssueDate"},
+			[]string{"XSD-TYPE", ruleUBLTRValue}, []string{"TimeCheck", "TimeCheck"}, "/Invoice/cbc:IssueDate"},
 		{"unreadable amount", `<cbc:PayableAmount currencyID="TRY">24300.00<`, `<cbc:PayableAmount currencyID="TRY">24.300,00<`,
-			[]string{"XSD-TYPE", ruleUBLTRValue, ruleUBLTRScope}, "/Invoice/cac:LegalMonetaryTotal/cbc:PayableAmount"},
+			[]string{"XSD-TYPE", ruleUBLTRValue}, []string{"decimalCheck"}, "/Invoice/cac:LegalMonetaryTotal/cbc:PayableAmount"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			doc := readSignedUBLTR(t, ubltrCommercial)
@@ -97,7 +99,7 @@ func TestUBLTRFindings(t *testing.T) {
 			}
 			doc = strings.Replace(doc, c.old, c.new, 1)
 			r := XML([]byte(doc), nil)
-			if got := ruleIDs(r); !slices.Equal(got, c.rules) {
+			if got := ruleIDs(r); !slices.Equal(got, slices.Concat(c.rules, c.tr, []string{ruleUBLTRScope})) {
 				t.Fatalf("findings = %v", r.Findings)
 			}
 			if f := r.Findings[0]; f.Path != c.path || f.Severity != Error || f.Line == 0 {
@@ -106,10 +108,59 @@ func TestUBLTRFindings(t *testing.T) {
 			if r.Valid() {
 				t.Error("valid")
 			}
-			if r := XML([]byte(doc), &Options{Rules: EN16931 | France}); !slices.Equal(ruleIDs(r), []string{ruleUBLTRScope}) {
+			if r := XML([]byte(doc), &Options{Rules: EN16931 | France}); !slices.Equal(ruleIDs(r), append(slices.Clone(c.tr), ruleUBLTRScope)) {
 				t.Errorf("without Schema: %v", r.Findings)
 			}
 		})
+	}
+}
+
+// TestUBLTRSchematron checks that the rules of the UBL-TR schematron of the
+// GİB apply whatever the rule sets, with their source and their Turkish
+// messages, and those of an e-Arşiv invoice to the scenario EARSIVFATURA.
+func TestUBLTRSchematron(t *testing.T) {
+	doc := strings.Replace(readSignedUBLTR(t, ubltrCommercial), "<cbc:InvoiceTypeCode>SATIS<", "<cbc:InvoiceTypeCode>KOMISYONCU2<", 1)
+	for _, opts := range []*Options{nil, {Rules: Schema}, {Rules: EN16931}, {Rules: Turkey}} {
+		r := XML([]byte(doc), opts)
+		if got := ruleIDs(r); !slices.Equal(got, []string{"InvoiceTypeCodeCheck", ruleUBLTRScope}) {
+			t.Errorf("%+v: findings = %v", opts, r.Findings)
+			continue
+		}
+		if f := r.Findings[0]; f.Source != SourceTR || f.Severity != Error || f.Path != "/Invoice" ||
+			!strings.HasPrefix(f.Message, "Geçersiz cbc:InvoiceTypeCode elemanı değeri : 'KOMISYONCU2'") {
+			t.Errorf("%+v: %+v", opts, f)
+		}
+	}
+	earsiv := strings.Replace(readSignedUBLTR(t, ubltrCommercial), "<cbc:ProfileID>TICARIFATURA<", "<cbc:ProfileID>EARSIVFATURA<", 1)
+	if r := XML([]byte(earsiv), nil); !slices.Equal(ruleIDs(r), []string{ruleUBLTRScope}) {
+		t.Errorf("e-Arşiv: findings = %v", r.Findings)
+	}
+}
+
+// TestCatalogTurkey checks that the Turkey rule set lists the rules of the
+// UBL-TR schematron once each, and that no other rule set lists them.
+func TestCatalogTurkey(t *testing.T) {
+	ids := map[string]int{}
+	for _, r := range Catalog(Turkey) {
+		ids[r.ID]++
+	}
+	for id, n := range ids {
+		if n != 1 {
+			t.Errorf("Catalog(Turkey) lists %s %d times", id, n)
+		}
+	}
+	for _, id := range []string{"ProfileIDCheck", "InvoiceTypeCodeCheck", "TimeCheck", "XadesSignatureCheckForInvoice"} {
+		if ids[id] != 1 {
+			t.Errorf("Catalog(Turkey) lacks %s", id)
+		}
+	}
+	if len(ids) != 75 {
+		t.Errorf("Catalog(Turkey): %d rules, want 75", len(ids))
+	}
+	for _, r := range Catalog(^RuleSet(0) &^ Turkey) {
+		if ids[r.ID] > 0 {
+			t.Errorf("%s is listed by another rule set", r.ID)
+		}
 	}
 }
 

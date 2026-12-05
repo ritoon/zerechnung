@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ritoon/zerechnung/internal/rules"
 	"github.com/ritoon/zerechnung/internal/xmltree"
@@ -548,6 +549,159 @@ func TestXPathOIOUBL(t *testing.T) {
 	}
 	if _, err := e.eval(&ctx{d: d, it: item{k: kNode, n: root}, pos: 1, size: 1}); err == nil {
 		t.Error("current() without a current node: no error")
+	}
+}
+
+// TestXPathUBLTR checks what the UBL-TR schematron of the GİB uses beyond
+// the others. The attributes in a namespace (@xsi:schemaLocation): a
+// prefixed name or prefix:* matches the attributes of its namespace,
+// whatever their prefix in the document, an unprefixed name those in no
+// namespace. And castable as xs:time: hours 00 to 23, or 24:00:00 as XSD
+// 1.1 admits, an optional fraction of a second and an optional time zone.
+func TestXPathUBLTR(t *testing.T) {
+	root := parse(t, `<r xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns:u="urn:u"><a i:schemaLocation="urn:x UBL-Invoice-2.1.xsd" schemaLocation="plain"/>`+
+		`<b u:k="1" k="2"/><c u:p="x"/><t>10:15:00</t><t> 23:59:59.125+03:00 </t><t>24:00:00</t><t>00:00:00Z</t><t>24:00:00.000</t>`+
+		`<f>24:00:01</f><f>10:15</f><f>10:60:00</f><f>10:15:00.</f><f>9:15:00</f><f>10:15:00+14:30</f><f>2026-11-20</f><f>24:00:00.5</f></r>`)
+	d := newDoc(root)
+	ns := map[string]string{"xsi": "http://www.w3.org/2001/XMLSchema-instance", "v": "urn:u", "w": "urn:w"}
+	for _, src := range []string{
+		"contains(a/@xsi:schemaLocation, 'UBL-Invoice-2.1.xsd')", "a/@schemaLocation = 'plain'", "count(a/@xsi:*) = 1",
+		"b/@v:k = '1'", "b/@k = '2'", "count(b/@*) = 2", "empty(b/@w:k)", "empty(c/@p)", "c/@v:p = 'x'",
+		"namespace-uri(a/@xsi:schemaLocation) = 'http://www.w3.org/2001/XMLSchema-instance'", "namespace-uri(b/@k) = ''",
+		"local-name(b/@v:k) = 'k'", "name(b/@v:k) = 'u:k'",
+		"not(@xsi:schemaLocation) or contains(@xsi:schemaLocation, 'x')",
+		"t[1] castable as xs:time", "t[2] castable as xs:time", "t[3] castable as xs:time", "t[4] castable as xs:time",
+		"t[5] castable as xs:time", "count(f[. castable as xs:time]) = 0", "not(t castable as xs:time)", "not(() castable as xs:time)",
+		"normalize-space(t[2]) castable as xs:time",
+	} {
+		e, err := compile(src, ns)
+		if err != nil {
+			t.Errorf("%s: %v", src, err)
+			continue
+		}
+		v, err := e.eval(&ctx{d: d, it: item{k: kNode, n: root}, pos: 1, size: 1})
+		ok, err2 := ebv(v)
+		if err != nil || err2 != nil || !ok {
+			t.Errorf("%s: %v, %v %v", src, v, err, err2)
+		}
+	}
+	if _, err := compile("a/@z:k", ns); err == nil {
+		t.Error("unknown prefix of an attribute: no error")
+	}
+	// An undeclared prefix leaves the namespace of the attribute unknown.
+	bad := parse(t, `<r><a q:k="1"/></r>`)
+	e, err := compile("namespace-uri(a/@*)", ns)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v, err := e.eval(&ctx{d: newDoc(bad), it: item{k: kNode, n: bad}, pos: 1, size: 1}); err == nil {
+		t.Errorf("namespace-uri of an attribute with an undeclared prefix = %v, no error", v)
+	}
+}
+
+// TestAttributeContexts checks the rules whose context matches attributes,
+// as the UBL-TR schematron of the GİB declares (//@currencyID): each
+// attribute is checked once, by the first rule of the pattern that matches
+// it, with the attribute as context item, and reported on its element. As
+// in TestRun, the assertions bear identifiers of rules of EN 16931.
+func TestAttributeContexts(t *testing.T) {
+	root := parse(t, `<r><a c="EUR">1</a><a c="XXX">2</a><b u="H87" c="USD"/><b u="X"/></r>`)
+	s, err := Compile(testNS, []Pattern{{ID: "p", Rules: []Rule{
+		{Context: "//@c", Asserts: []Assertion{{ID: "BR-CL-03", Flag: rules.Error, Test: "contains(',EUR,USD,', concat(',', ., ','))", Msg: "%s %s", Values: []string{"name()", "."}}}},
+		{Context: "@c|@u", Asserts: []Assertion{{ID: "BR-CL-04", Flag: rules.Error, Test: "false()", Msg: "hidden"}}},
+		{Context: "@u", Asserts: []Assertion{{ID: "BR-CL-23", Flag: rules.Error, Test: "string-length(.) = 3 and local-name(..) = 'b'", Msg: "unit %s", Values: []string{"."}}}},
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &rules.Report{}
+	s.Run(&rules.Checker{Doc: &rules.Doc{Root: root}, Report: r}, root, func(string) bool { return true })
+	var got []string
+	for _, f := range r.Findings {
+		got = append(got, f.Rule+" "+f.Path+" "+f.Message)
+	}
+	// The second rule checks the attributes u, which the first leaves, and
+	// the third, which matches them too, never applies.
+	want := []string{"BR-CL-03 /r/a[2] c XXX", "BR-CL-04 /r/b[1] hidden", "BR-CL-04 /r/b[2] hidden"}
+	if !slices.Equal(got, want) {
+		t.Errorf("findings = %q, want %q", got, want)
+	}
+}
+
+// TestCompat checks XPath 1.0 compatibility mode (Schema.Compat), against
+// the results of Saxon-HE on a stylesheet of version 1.0: each expression
+// holds in that mode, and fails or raises an error without it.
+func TestCompat(t *testing.T) {
+	root := parse(t, `<r><a>A</a><a>X</a><b>x</b><c/><e>5.0</e><h>2.1</h><g>2026-01-01</g></r>`)
+	d := newDoc(root)
+	eval := func(src string, compat bool) (bool, error) {
+		e, err := compile(src, testNS)
+		if err != nil {
+			t.Fatalf("%s: %v", src, err)
+		}
+		return ebvOf(e, &ctx{d: d, it: item{k: kNode, n: root}, pos: 1, size: 1, compat: compat})
+	}
+	for _, src := range []string{
+		// A function that takes a single string gets the first item.
+		"contains(',A,B,', concat(',', a, ','))", "string-length(a) = 1", "normalize-space(a) = 'A'",
+		// Arithmetic: the numbers of the first items, as xs:double values.
+		"string(b + 1) = 'NaN'", "string(-c/x) = 'NaN'", "1 div 0 > 1000", "not(0.1 + 0.2 = 0.3)",
+		// General comparisons: numbers without error.
+		"not(b < 3)", "not(b = 3)", "not(g < '2027-01-01')",
+		// Functions that take numbers get number() of the first item.
+		"substring('abc', 'x') = ''", "round('2.5') = 3",
+	} {
+		if ok, err := eval(src, true); err != nil || !ok {
+			t.Errorf("compat: %s: %v, %v", src, ok, err)
+		}
+		if ok, err := eval(src, false); err == nil && ok {
+			t.Errorf("without compat: %s holds", src)
+		}
+	}
+	// Booleans compare with the effective boolean value of the other
+	// operand; value comparisons and casts keep their rules.
+	for _, src := range []string{"a = true()", "x = false()", "e = 5", "string(e * 2) = '10'", "xs:date(g) le xs:date('2026-01-01')", "h = '2.1'"} {
+		if ok, err := eval(src, true); err != nil || !ok {
+			t.Errorf("compat: %s: %v, %v", src, ok, err)
+		}
+	}
+	// value-of writes the first item only.
+	s, err := Compile(testNS, []Pattern{{ID: "p", Rules: []Rule{
+		{Context: "r", Asserts: []Assertion{{ID: "BR-01", Flag: rules.Error, Test: "false()", Msg: "%s", Values: []string{"a"}}}},
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for compat, want := range map[bool]string{true: "A", false: "A X"} {
+		s.Compat = compat
+		r := &rules.Report{}
+		s.Run(&rules.Checker{Doc: &rules.Doc{Root: root}, Report: r}, root, func(string) bool { return true })
+		if len(r.Findings) != 1 || r.Findings[0].Message != want {
+			t.Errorf("compat %v: findings %v, want message %q", compat, r.Findings, want)
+		}
+	}
+}
+
+// TestCurrentDate checks current-date(): the date of the day in UTC, with
+// the time zone Z, which xs:date() keeps and the value comparisons order.
+func TestCurrentDate(t *testing.T) {
+	defer func(f func() time.Time) { now = f }(now)
+	now = func() time.Time { return time.Date(2026, 12, 5, 23, 30, 0, 0, time.FixedZone("TRT", -3*3600)) }
+	root := parse(t, `<r><d>2026-12-06</d><e>2026-12-07</e><f>2026-12-06+03:00</f></r>`)
+	d := newDoc(root)
+	for _, src := range []string{
+		"string(current-date()) = '2026-12-06Z'", "xs:date(current-date()) = xs:date('2026-12-06Z')",
+		"xs:date(d) le xs:date(current-date())", "not(xs:date(e) le xs:date(current-date()))",
+		"xs:date(f) le xs:date(current-date())", "xs:date('2005-01-01+04:00') le xs:date(d)",
+	} {
+		e, err := compile(src, testNS)
+		if err != nil {
+			t.Fatalf("%s: %v", src, err)
+		}
+		ok, err := ebvOf(e, &ctx{d: d, it: item{k: kNode, n: root}, pos: 1, size: 1})
+		if err != nil || !ok {
+			t.Errorf("%s: %v, %v", src, ok, err)
+		}
 	}
 }
 

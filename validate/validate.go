@@ -200,12 +200,18 @@
 //
 // A Turkish UBL-TR invoice (e-Fatura, e-Arşiv: a UBL 2.1 Invoice whose
 // cbc:CustomizationID is TR1.2, see package ubltr) is checked against the
-// UBL-TR 1.2.1 schema of the GİB, part of the Schema rule set, and for
-// values that can be read (UBLTR-01). UBL-TR is not a CIUS of EN 16931:
-// the other rule sets do not apply, which the warning UBLTR-02 says
-// whatever the rule sets. To apply the EN 16931 rules to the data of a
-// UBL-TR invoice, read it with package ubltr and validate the UBL or CII
-// that ubl.Marshal or cii.Marshal write.
+// UBL-TR 1.2.1 schema of the GİB, part of the Schema rule set, for values
+// that can be read (UBLTR-01), and against the UBL-TR schematron of the
+// GİB (history ending on 1 July 2026) whatever the rule sets, as the
+// e-Fatura and e-Arşiv systems check it: rules listed in the Turkey rule
+// set, source SourceTR, named after the abstract rules of the schematron
+// (ProfileIDCheck, InvoiceTypeCodeCheck…), with its Turkish messages. The
+// schematron of an e-Arşiv invoice (scenario EARSIVFATURA) is that of the
+// e-Arşiv applications. UBL-TR is not a CIUS of EN 16931: the other rule
+// sets do not apply, which the warning UBLTR-02 says whatever the rule
+// sets. To apply the EN 16931 rules to the data of a UBL-TR invoice, read
+// it with package ubltr and validate the UBL or CII that ubl.Marshal or
+// cii.Marshal write. See package internal/rules/tr.
 //
 // A CII invoice of the BASIC or EXTENDED profile is checked against the
 // Factur-X 1.09.2 schematron of its profile, the reference of these
@@ -299,6 +305,7 @@ import (
 	"github.com/ritoon/zerechnung/internal/rules/pt"
 	"github.com/ritoon/zerechnung/internal/rules/ro"
 	"github.com/ritoon/zerechnung/internal/rules/sk"
+	"github.com/ritoon/zerechnung/internal/rules/tr"
 	"github.com/ritoon/zerechnung/internal/rules/ubl"
 	"github.com/ritoon/zerechnung/internal/schema"
 	"github.com/ritoon/zerechnung/internal/xmltree"
@@ -348,6 +355,7 @@ const (
 	SourceSK        = rules.SourceSK
 	SourceHR        = rules.SourceHR
 	SourceDK        = rules.SourceDK
+	SourceTR        = rules.SourceTR
 	SourceIE        = rules.SourceIE
 	SourceAL        = rules.SourceAL
 	SourceSDI       = rules.SourceSDI
@@ -379,6 +387,7 @@ const (
 	Denmark                            // Danish rules of the OIOUBL 2.1 schematron of Erhvervsstyrelsen (F-INV, F-CRN, F-LIB and their warnings W-*), which apply to an OIOUBL invoice or credit note whatever the rule sets
 	LGMA                               // Irish B2G rules of the CIUS of the local government (LGMA) for purchase order based invoices, beyond Peppol BIS Billing 3.0 (BR-IE-*): purchase order number, postal addresses, credit note type, discouraged elements
 	Albania                            // Albanian requirements of the e-invoice beyond EN 16931 (AL-*): business process, invoice number of the fiscalisation, identifiers and electronic addresses of the parties, payment instructions, notes of the fiscalisation data, self-billing text, Albanian VAT identifiers
+	Turkey                             // Turkish rules of the UBL-TR schematron of the GİB (named after its abstract rules: ProfileIDCheck, InvoiceTypeCodeCheck…), which apply to a UBL-TR invoice whatever the rule sets
 
 	// Default is the set used when Options.Rules is zero: schema, EN 16931
 	// and profile rules. Whatever the rule sets, the German rules apply to
@@ -388,8 +397,9 @@ const (
 	// the Italian rules to CIUS-IT invoices, the Portuguese rules to
 	// CIUS-PT invoices, the Romanian rules to CIUS-RO invoices, the
 	// Croatian rules to CIUS-HR invoices and the Albanian rules to invoices
-	// that give the Albanian specification in BT-24 (see RulesFor), and the
-	// OIOUBL rules to OIOUBL invoices and credit notes.
+	// that give the Albanian specification in BT-24 (see RulesFor), the
+	// OIOUBL rules to OIOUBL invoices and credit notes, and the UBL-TR rules
+	// to UBL-TR invoices.
 	Default = Schema | EN16931 | FacturX
 )
 
@@ -845,6 +855,7 @@ func Catalog(set RuleSet) []RuleInfo {
 	add(Denmark, dk.Catalog())
 	add(LGMA, ie.Catalog)
 	add(Albania, al.Catalog)
+	add(Turkey, tr.Catalog())
 	return out
 }
 

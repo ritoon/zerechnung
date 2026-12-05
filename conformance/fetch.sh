@@ -353,6 +353,13 @@ fetch_file "$DEST/ksef/przyklady-fa3.zip" https://www.gov.pl/attachment/937002fa
 # Not copied into the repository: the GİB states no licence for it.
 fetch_file "$DEST/ubltr/UBL-TR1.2.1_Paketi.zip" https://ebelge.gib.gov.tr/dosyalar/kilavuzlar/UBL-TR1.2.1_Paketi.zip \
 	cb583941b8a8a239c59902c6bc455c0f75d48f2bb81d7d3fbe1ae827f981f7db
+# The e-Fatura package of the GİB (FX_EFATURA, the archive), whose
+# schematron of UBL-TR (UBL-TR_Main_Schematron.xml, history ending on 1 July
+# 2026) internal/rules/tr/rules_gen.go is generated from
+# (internal/rules/tr/gen checks the same sum). Not copied into the
+# repository: the GİB states no licence for it.
+fetch_file "$DEST/ubltr/e-FaturaPaketi-29.zip" "https://ebelge.gib.gov.tr/dosyalar/kilavuzlar/e-FaturaPaketi%20(29).zip" \
+	12901476cd424fd65c779a4fb44cee798f9921ce55b003f8a076c936ddf8b583
 
 # Reference XML of the valid PDFs of the corpus (FX_CORPUS_XML), extracted by
 # pdfdetach: the attachment named factur-x.xml, xrechnung.xml or
@@ -415,5 +422,6 @@ vars=(
 	"FX_KSEF=$DEST/ksef"
 	"FX_KSEF_XSD=$DEST/ksef-xsd"
 	"FX_UBLTR=$DEST/ubltr/UBL-TR1.2.1_Paketi.zip"
+	"FX_EFATURA=$DEST/ubltr/e-FaturaPaketi-29.zip"
 )
 export_vars "${vars[@]}"

@@ -106,6 +106,19 @@ type (
 type Schema struct {
 	globals []cLet
 	pats    []cPattern
+	// Compat sets XPath 1.0 compatibility mode (XPath 2.0, 3.1.5, 3.4 and
+	// 3.5.2), which an XSLT 2.0 processor applies to a stylesheet whose
+	// version is 1.0, such as the one that the skeleton of ISO Schematron
+	// compiles from a schematron without query binding: a function whose
+	// parameter takes a single item gets the first item of its argument,
+	// converted by string() or number() when the parameter is a string or
+	// a number; the operands of arithmetic are the numbers of their first
+	// items, as xs:double values; the general comparisons compare numbers
+	// (<, <=, > and >=, or a number and another value) without raising an
+	// error on a value that is not one, and a boolean with the effective
+	// boolean value of the other operand; value-of writes the first item
+	// of its expression only.
+	Compat bool
 }
 
 // Compile compiles patterns whose prefixes are those of ns, and whose
@@ -280,10 +293,14 @@ func compileContext(src string, ns map[string]string, user map[string]*userFunc)
 // not a number, a function given several items where it allows one) counts
 // as a failed assert, or a fired report: a validator built on an XSLT
 // processor stops on such an error. A rule whose context matches the
-// document node ("/") checks it before the elements, and reports on root.
+// document node ("/") checks it before the elements, and reports on root;
+// a rule whose context matches an attribute (//@currencyID) checks it after
+// its element, as the stylesheet applies the templates of a pattern to the
+// attributes of an element before its children, and reports on that
+// element.
 func (s *Schema) Run(c *rules.Checker, root *xmltree.Node, keep func(id string) bool) {
 	d := newDoc(root)
-	top := &ctx{d: d, it: item{k: kNode}, pos: 1, size: 1, cur: item{k: kNode}, hasCur: true}
+	top := &ctx{d: d, it: item{k: kNode}, pos: 1, size: 1, cur: item{k: kNode}, hasCur: true, compat: s.Compat}
 	if len(s.globals) > 0 {
 		d.globals = make(map[string]*binding, len(s.globals))
 		for _, l := range s.globals {
@@ -308,9 +325,11 @@ func (s *Schema) Run(c *rules.Checker, root *xmltree.Node, keep func(id string) 
 		}
 		env := bindLets(top, p.lets)
 		// claim[i] is the rule, plus one, that checks d.all[i]; docClaim
-		// the rule, plus one, that checks the document node.
+		// the rule, plus one, that checks the document node; attrClaim
+		// those that check attributes, by element and attribute.
 		claim := make([]int32, len(d.all))
 		docClaim := int32(0)
+		var attrClaim map[attrKey]int32
 		for ri := range p.rules {
 			nodes, err := p.rules[ri].context.eval(top)
 			if err != nil {
@@ -318,10 +337,18 @@ func (s *Schema) Run(c *rules.Checker, root *xmltree.Node, keep func(id string) 
 			}
 			for _, n := range nodes {
 				switch {
-				case n.k != kNode || n.a != 0:
+				case n.k != kNode || n.a == textNode:
 				case n.n == nil:
 					if docClaim == 0 {
 						docClaim = int32(ri) + 1
+					}
+				case n.a > 0:
+					k := attrKey{d.order[n.n], n.a}
+					if attrClaim == nil {
+						attrClaim = map[attrKey]int32{}
+					}
+					if attrClaim[k] == 0 {
+						attrClaim[k] = int32(ri) + 1
 					}
 				default:
 					if i := d.order[n.n]; claim[i] == 0 {
@@ -331,17 +358,29 @@ func (s *Schema) Run(c *rules.Checker, root *xmltree.Node, keep func(id string) 
 			}
 		}
 		if docClaim != 0 && kept[docClaim-1] {
-			s.check(c, &p.rules[docClaim-1], &ctx{d: d, it: item{k: kNode}, pos: 1, size: 1, vars: env, cur: item{k: kNode}, hasCur: true}, root, keep)
+			s.check(c, &p.rules[docClaim-1], &ctx{d: d, it: item{k: kNode}, pos: 1, size: 1, vars: env, cur: item{k: kNode}, hasCur: true, compat: s.Compat}, root, keep)
 		}
 		for i, ri := range claim {
-			if ri == 0 || !kept[ri-1] {
+			n := d.all[i]
+			if ri != 0 && kept[ri-1] {
+				s.check(c, &p.rules[ri-1], &ctx{d: d, it: item{k: kNode, n: n}, pos: 1, size: 1, vars: env, cur: item{k: kNode, n: n}, hasCur: true, compat: s.Compat}, n, keep)
+			}
+			if attrClaim == nil {
 				continue
 			}
-			n := d.all[i]
-			s.check(c, &p.rules[ri-1], &ctx{d: d, it: item{k: kNode, n: n}, pos: 1, size: 1, vars: env, cur: item{k: kNode, n: n}, hasCur: true}, n, keep)
+			for a := 1; a <= len(n.Attrs); a++ {
+				if ri := attrClaim[attrKey{i, a}]; ri != 0 && kept[ri-1] {
+					it := item{k: kNode, n: n, a: a}
+					s.check(c, &p.rules[ri-1], &ctx{d: d, it: it, pos: 1, size: 1, vars: env, cur: it, hasCur: true, compat: s.Compat}, n, keep)
+				}
+			}
 		}
 	}
 }
+
+// attrKey is an attribute that a rule checks: the index of its element in
+// the document, and its index among the attributes of the element, plus one.
+type attrKey struct{ elem, attr int }
 
 // check applies rule r to the node of rc, reporting its failed assertions
 // on n: the element checked, or the root element for the document node.
@@ -368,11 +407,15 @@ func (s *Schema) check(c *rules.Checker, r *cRule, rc *ctx, n *xmltree.Node, kee
 }
 
 // valueOf returns the string value-of writes for e: its atomized items,
-// separated by a space, or nothing when its evaluation fails.
+// separated by a space (its first item only in XPath 1.0 compatibility
+// mode), or nothing when its evaluation fails.
 func valueOf(e expr, c *ctx) string {
 	v, err := e.eval(c)
 	if err != nil {
 		return ""
+	}
+	if c.compat {
+		v = v[:min(len(v), 1)]
 	}
 	parts := make([]string, 0, len(v))
 	for _, it := range atomize(v) {

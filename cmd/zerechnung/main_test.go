@@ -913,7 +913,8 @@ func TestESLOG(t *testing.T) {
 // TestUBLTR reads a Turkish UBL-TR invoice with json, as UBL-TR and not as
 // UBL, and checks it with validate: the schema of the GİB reports the
 // extension left empty for the signature, UBLTR-02 says that the EN 16931
-// rules are not checked, and an unreadable value is reported.
+// rules are not checked, and an unreadable value is reported, by the
+// schematron of the GİB too.
 func TestUBLTR(t *testing.T) {
 	const name = "../../ubltr/testdata/tevkifat.xml"
 	var out bytes.Buffer
@@ -935,7 +936,7 @@ func TestUBLTR(t *testing.T) {
 	}
 
 	signed := mutated(t, name, "<ext:ExtensionContent></ext:ExtensionContent>",
-		`<ext:ExtensionContent><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#"/></ext:ExtensionContent>`)
+		`<ext:ExtensionContent><x:Signature xmlns:x="urn:example"/></ext:ExtensionContent>`)
 	code, got := runValidate(t, signed)
 	if code != 0 || len(got) != 1 || !got["UBLTR-02"] {
 		t.Errorf("validate %s: code %d, findings %v", signed, code, got)
@@ -948,7 +949,7 @@ func TestUBLTR(t *testing.T) {
 		t.Errorf("validate of an unsigned invoice: code %d, findings %v", code, got)
 	}
 	bad := mutated(t, name, "<cbc:IssueDate>2026-11-30</cbc:IssueDate>\n  <cbc:IssueTime>", "<cbc:IssueDate>30.11.2026</cbc:IssueDate>\n  <cbc:IssueTime>")
-	if code, got := runValidate(t, bad); code != 1 || !got["UBLTR-01"] || !got["XSD-TYPE"] {
+	if code, got := runValidate(t, bad); code != 1 || !got["UBLTR-01"] || !got["XSD-TYPE"] || !got["TimeCheck"] {
 		t.Errorf("validate of an unreadable date: code %d, findings %v", code, got)
 	}
 }

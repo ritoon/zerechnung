@@ -40,6 +40,11 @@ func TestUnmodeled(t *testing.T) {
 		},
 	}
 	inv.PaymentTerms = []PaymentTerms{{Extensions: []Extension{{XML: "<ram:ApplicableTradePaymentDiscountTerms/>"}}}}
+	inv.Turkey = &Turkey{
+		Signatures:     []TurkeySignature{{Party: &Party{Extensions: []Extension{{Path: "cac:Person", XML: "<cbc:FamilyName>Y</cbc:FamilyName>"}}}}},
+		BuyerCustomer:  &Party{Extensions: []Extension{{Path: "cac:Person", XML: "<cac:IdentityDocumentReference/>"}}},
+		SellerSupplier: &Party{Extensions: []Extension{{XML: "<cac:AgentParty/>"}}},
+	}
 	if !inv.HasExtensions() {
 		t.Fatal("HasExtensions = false")
 	}
@@ -47,7 +52,10 @@ func TestUnmodeled(t *testing.T) {
 		"ExchangedDocument/Name",
 		"Lines[1]: SpecifiedTradeProduct/BrandName",
 		"Lines[1].Item.Classifications[1]: ClassCode/@listURI",
+		"Turkey.Signatures[0].Party: cac:Person/FamilyName",
 		"Seller: RoleCode",
+		"Turkey.BuyerCustomer: cac:Person/IdentityDocumentReference",
+		"Turkey.SellerSupplier: AgentParty",
 		"ShipFrom: DefinedTradeContact/TypeCode",
 		"PaymentTerms[0]: ApplicableTradePaymentDiscountTerms",
 	}

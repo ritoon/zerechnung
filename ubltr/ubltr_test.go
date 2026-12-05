@@ -105,17 +105,47 @@ func check(t *testing.T, name string, got map[string]any, want map[string]string
 }
 
 // unsigned reports whether the report of a UBL-TR invoice written by
-// Marshal holds only the finding on the UBL extension left empty for the
-// signature and the warning on the scope of the checks (UBLTR-02).
+// Marshal holds, besides the rules of the UBL-TR schematron (see turkish),
+// only the finding on the UBL extension left empty for the signature and
+// the warning on the scope of the checks (UBLTR-02).
 func unsigned(r *validate.Report) bool {
-	return len(r.Findings) == 2 && r.Findings[0].Rule == "XSD-MISSING" &&
-		r.Findings[0].Path == "/Invoice/ext:UBLExtensions/ext:UBLExtension/ext:ExtensionContent" && r.Findings[1].Rule == "UBLTR-02"
+	f := others(r)
+	return len(f) == 2 && f[0].Rule == "XSD-MISSING" &&
+		f[0].Path == "/Invoice/ext:UBLExtensions/ext:UBLExtension/ext:ExtensionContent" && f[1].Rule == "UBLTR-02"
 }
 
-// onlyScope reports whether the report of a UBL-TR invoice holds only the
-// warning on the scope of the checks (UBLTR-02).
+// onlyScope reports whether the report of a UBL-TR invoice holds, besides
+// the rules of the UBL-TR schematron, only the warning on the scope of the
+// checks (UBLTR-02).
 func onlyScope(r *validate.Report) bool {
-	return len(r.Findings) == 1 && r.Findings[0].Rule == "UBLTR-02"
+	f := others(r)
+	return len(f) == 1 && f[0].Rule == "UBLTR-02"
+}
+
+// others returns the findings of r but those of the UBL-TR schematron.
+func others(r *validate.Report) []validate.Finding {
+	var f []validate.Finding
+	for _, x := range r.Findings {
+		if x.Source != validate.SourceTR {
+			f = append(f, x)
+		}
+	}
+	return f
+}
+
+// turkish returns the rules of the UBL-TR schematron that r reports, each
+// with its path. Package internal/rules/tr tests them; an invoice that
+// Marshal writes from another syntax lacks Turkish data that they require
+// (tax numbers, number of the invoice in the format of the GİB, exchange
+// rate of a currency other than the lira), so that its report holds them.
+func turkish(r *validate.Report) []string {
+	var ids []string
+	for _, x := range r.Findings {
+		if x.Source == validate.SourceTR {
+			ids = append(ids, x.Rule+" "+x.Path)
+		}
+	}
+	return ids
 }
 
 // TestRoundTrip reads the test invoices and writes them back: Marshal gives
@@ -143,11 +173,12 @@ func TestRoundTrip(t *testing.T) {
 	}
 }
 
-// TestSchema checks the test invoices against the UBL-TR schema: only the
-// UBL extension that receives the signature, left empty, is reported.
+// TestSchema checks the test invoices against the UBL-TR schema and
+// schematron: only the UBL extension that receives the signature, left
+// empty, is reported.
 func TestSchema(t *testing.T) {
 	for _, name := range testInvoices {
-		if r := validate.XML(read(t, name), nil); !unsigned(r) {
+		if r := validate.XML(read(t, name), nil); !unsigned(r) || len(turkish(r)) != 0 {
 			t.Errorf("%s:\n%s", name, r)
 		}
 	}
@@ -396,8 +427,11 @@ func TestTolerant(t *testing.T) {
 }
 
 // TestFromCII writes a German CII invoice: the UBL-TR values are derived
-// from the EN 16931 fields, strict mode lists the terms that UBL-TR cannot
-// carry, and the invoice reads back with the same totals.
+// from the EN 16931 fields, the written document is valid against the
+// schema but for the signature (the UBL-TR schematron reports the Turkish
+// data that a German invoice lacks, see turkish), strict mode lists the
+// terms that UBL-TR cannot carry, and the invoice reads back with the same
+// totals.
 func TestFromCII(t *testing.T) {
 	src, err := cii.Parse(read(t, germanInvoice))
 	if err != nil {
@@ -437,7 +471,8 @@ func TestFromCII(t *testing.T) {
 	}
 }
 
-// TestCreditNote writes a UBL credit note as a return invoice.
+// TestCreditNote writes a UBL credit note as a return invoice, valid
+// against the schema but for the signature.
 func TestCreditNote(t *testing.T) {
 	src, err := ubl.Parse(read(t, creditNote))
 	if err != nil {
@@ -537,7 +572,8 @@ func TestNationalData(t *testing.T) {
 
 // TestForeignData writes FatturaPA, Facturae and ebInterface invoices:
 // strict mode reports the Italian, Spanish and Austrian national data as
-// lost, and the written document is valid but for the signature.
+// lost, and the written document is valid against the schema but for the
+// signature.
 func TestForeignData(t *testing.T) {
 	it, err := fatturapa.Parse(read(t, italianInvoice))
 	if err != nil {
@@ -568,12 +604,57 @@ func TestForeignData(t *testing.T) {
 	}
 }
 
+// unsignedRules returns the rules of ids (see turkish) but those of the XML
+// signature in the UBL extension, which Marshal leaves empty.
+func unsignedRules(ids []string) []string {
+	return slices.DeleteFunc(ids, func(id string) bool {
+		return strings.Contains(id, " /Invoice/ext:UBLExtensions/")
+	})
+}
+
+// lostRules are the rules of the UBL-TR schematron that the invoice written
+// back from an example of the GİB raises and the example does not, by name
+// of the example (encoded in code page 857: ı is 0x8D, ş 0x9F). Marshal
+// drops data that the model does not carry, which Unmodeled lists and the
+// rules require: the identity document of the traveller of a tax-free sale
+// (cac:Person/cac:IdentityDocumentReference), the times of the invoice
+// period of the charging of an electric vehicle (cac:InvoicePeriod) and the
+// serial numbers of an item (cac:Item/cac:ItemInstance), which the
+// investment incentive requires for a machine. It writes the tax scheme of
+// the VAT (KDV, 0015) that the two examples of exempt invoices leave empty,
+// to which the rule on the exemption reason of a VAT of zero then applies.
+var lostRules = map[string][]string{
+	"ISTISNA-1.xml":                     {"TaxExemptionReasonCheck /Invoice/cac:TaxTotal/cac:TaxSubtotal"},
+	"ISTISNA-2.xml":                     {"TaxExemptionReasonCheck /Invoice/cac:TaxTotal/cac:TaxSubtotal"},
+	"YOLCUBERABER.xml":                  {"PassportIDCheck /Invoice/cac:BuyerCustomerParty"},
+	"SARJ.xml":                          {"EnerjiInvoicePeriodCheck /Invoice"},
+	"SARJANLIK.xml":                     {"EnerjiInvoicePeriodCheck /Invoice", "EnerjiItemInstanceSerialIDCheck /Invoice/cac:InvoiceLine"},
+	"YTB_Iade_EArs\x8dv.xml":            itemInstance,
+	"YTB_Iade_Efatura.xml":              itemInstance,
+	"YTB_Iade_Ist\x8dsna_EArs\x8dv.xml": itemInstance,
+	"YTB_Iade_Ist\x8dsna_Efatura.xml":   itemInstance,
+	"YTB_Istisna_EArs\x8dv.xml":         itemInstance,
+	"YTB_Istisna_Efatura.xml":           itemInstance,
+	"YTB_Sat\x8ds_EAr\x9fiv.xml":        itemInstance,
+	"YTB_Tevk\x8dfat_EAr\x9fiv.xml":     itemInstance,
+	"YTB_Tevk\x8dfat_Efatura.xml":       itemInstance,
+	"YTB_Tevk\x8dfatIade_EAr\x9fiv.xml": itemInstance,
+	"YTB_Tevk\x8dfatIade_Efatura.xml":   itemInstance,
+}
+
+// itemInstance is the rule that the line of a machine (expenditure type
+// 01) of an invoice of the investment incentive raises without the serial
+// numbers of the machine.
+var itemInstance = []string{"YatirimTesvikItemInstanceCheck /Invoice/cac:InvoiceLine"}
+
 // TestOfficialSamples reads the examples of invoices of the UBL-TR package
 // of the GİB named by FX_UBLTR (conformance/fetch.sh): every invoice reads
 // without issue and is valid against the schema, but the two examples of
-// the HKS whose UBL extension is empty; Marshal writes a document valid but
-// for the signature that reads back to the same document, losing only the
-// data that the model does not carry. The other documents of the package
+// the HKS whose UBL extension is empty; Marshal writes a document valid
+// against the schema but for the signature that reads back to the same
+// document, losing only the data that the model does not carry, and that
+// raises the rules of the UBL-TR schematron of the example, but those of
+// its signature, and those of lostRules. The other documents of the package
 // (despatch advices, application responses) are not UBL-TR invoices.
 func TestOfficialSamples(t *testing.T) {
 	file := os.Getenv("FX_UBLTR")
@@ -613,6 +694,8 @@ func TestOfficialSamples(t *testing.T) {
 		if hks := strings.HasPrefix(name, "HKS-"); hks && !unsigned(r) || !hks && !onlyScope(r) {
 			t.Errorf("%s:\n%s", name, r)
 		}
+		want := append(unsignedRules(turkish(r)), lostRules[name]...)
+		slices.Sort(want)
 		unmodeled := inv.Unmodeled()
 		for _, term := range losses(t, inv) {
 			if !slices.Contains(unmodeled, strings.TrimPrefix(term, "EXT ")) {
@@ -620,8 +703,11 @@ func TestOfficialSamples(t *testing.T) {
 			}
 		}
 		out := marshal(t, inv, &ubltr.MarshalOptions{Indent: true})
-		if r := validate.XML(out, nil); !unsigned(r) {
-			t.Errorf("%s: written:\n%s", name, r)
+		r = validate.XML(out, nil)
+		got := turkish(r)
+		slices.Sort(got)
+		if !unsigned(r) || !slices.Equal(got, want) {
+			t.Errorf("%s: written:\n got  %q\n want %q\n%s", name, got, want, r)
 		}
 		back, err := ubltr.Parse(out)
 		if err != nil {

@@ -140,6 +140,8 @@ type ctx struct {
 	// node that the rule checks, or the document node.
 	cur    item
 	hasCur bool
+	// compat is XPath 1.0 compatibility mode (see Schema.Compat).
+	compat bool
 }
 
 type binding struct {
@@ -191,13 +193,20 @@ type (
 		args []expr
 		fn   func(c *ctx, f *call, args []seq) (seq, error)
 		re   matcher // precompiled pattern of matches()
+		// compat are the conversions of the arguments in XPath 1.0
+		// compatibility mode (see function.compat).
+		compat string
 	}
 	pathExpr struct {
 		absolute bool
 		steps    []step
 	}
-	// castableExpr is e castable as xs:date.
-	castableExpr struct{ e expr }
+	// castableExpr is e castable as xs:date, or as xs:time when time is
+	// set.
+	castableExpr struct {
+		e    expr
+		time bool
+	}
 	// ifExpr is if (cond) then a else b.
 	ifExpr struct{ cond, a, b expr }
 	// userCall is a call of a function of the schematron (xsl:function).
@@ -343,6 +352,9 @@ func (e *unionExpr) eval(c *ctx) (seq, error) {
 
 func (e *negExpr) eval(c *ctx) (seq, error) {
 	s, err := e.e.eval(c)
+	if err == nil && c.compat {
+		return seq{{k: kDouble, f: -number10(s)}}, nil
+	}
 	if err != nil || len(s) == 0 {
 		return nil, err
 	}
@@ -418,9 +430,58 @@ func (e *call) eval(c *ctx) (seq, error) {
 		if err != nil {
 			return nil, err
 		}
+		if c.compat && e.compat != "" {
+			s = compatArg(e.compat[min(i, len(e.compat)-1)], s)
+		}
 		args[i] = s
 	}
 	return e.fn(c, e, args)
+}
+
+// compatArg converts an argument as XPath 1.0 compatibility mode does
+// (XPath 2.0, 3.1.5) when the parameter calls for a single item: only its
+// first item is kept (code 'o'), then converted to a string by string()
+// when the parameter is a string (code 's'), or to a number by number()
+// when it is numeric (code 'n'); an argument of a parameter that takes a
+// sequence (code '*') is left as is.
+func compatArg(code byte, s seq) seq {
+	switch code {
+	case 'o':
+		return s[:min(len(s), 1)]
+	case 's':
+		if len(s) == 0 {
+			return strItem("")
+		}
+		return strItem(itemString(atomize(s[:1])[0]))
+	case 'n':
+		return seq{{k: kDouble, f: number10(s)}}
+	}
+	return s
+}
+
+// number10 returns number() of the first item of s, as XPath 1.0
+// compatibility mode converts the operands of arithmetic: NaN for the
+// empty sequence, a date or a value that is not a number.
+func number10(s seq) float64 {
+	if len(s) == 0 {
+		return math.NaN()
+	}
+	return numberOf(atomize(s[:1])[0])
+}
+
+// numberOf returns number() of an atomic value.
+func numberOf(i item) float64 {
+	switch {
+	case i.numeric():
+		return toFloat(i)
+	case i.k == kBool:
+		return float64(boolInt(i.b))
+	case i.k == kString, i.k == kUntyped:
+		if d, err := toDouble(i); err == nil {
+			return d.f
+		}
+	}
+	return math.NaN()
 }
 
 // atomize returns the typed values of s: a node becomes the untyped atomic
@@ -471,8 +532,72 @@ func (e *cmpExpr) eval(c *ctx) (seq, error) {
 	if e.value {
 		return valueCompare(e.op, atomize(a), atomize(b))
 	}
+	if c.compat {
+		ok, err := general10(e.op, a, b)
+		return boolSeq(ok), err
+	}
 	ok, err := general(e.op, atomize(a), atomize(b))
 	return boolSeq(ok), err
+}
+
+// general10 implements the general comparisons in XPath 1.0 compatibility
+// mode (XPath 2.0, 3.5.2): when an operand is a single boolean, the
+// effective boolean value of the other is compared with it; else, after
+// atomization, the operands of <, <=, > and >= are compared as numbers
+// (number(), NaN comparing false), and in a pair of values compared by =
+// or !=, a number makes both numbers, a string or two untyped values
+// strings, and an untyped value takes the type of the other.
+func general10(op string, a, b seq) (bool, error) {
+	switch {
+	case len(a) == 1 && a[0].k == kBool:
+		y, err := ebv(b)
+		if err != nil {
+			return false, err
+		}
+		return compareValues(op, a[0], item{k: kBool, b: y}, false)
+	case len(b) == 1 && b[0].k == kBool:
+		x, err := ebv(a)
+		if err != nil {
+			return false, err
+		}
+		return compareValues(op, item{k: kBool, b: x}, b[0], false)
+	}
+	a, b = atomize(a), atomize(b)
+	for _, x := range a {
+		for _, y := range b {
+			switch {
+			case op != "=" && op != "!=", x.numeric(), y.numeric():
+				x = item{k: kDouble, f: numberOf(x)}
+				y = item{k: kDouble, f: numberOf(y)}
+			case x.k == kString, y.k == kString, x.k == kUntyped && y.k == kUntyped:
+				x = item{k: kString, s: itemString(x)}
+				y = item{k: kString, s: itemString(y)}
+			case x.k == kUntyped, y.k == kUntyped:
+				u, t := &x, y
+				if y.k == kUntyped {
+					u, t = &y, x
+				}
+				var err error
+				switch t.k {
+				case kDate:
+					*u, err = toDate(*u)
+				case kBool:
+					*u, err = toBoolean(*u)
+				}
+				if err != nil {
+					return false, err
+				}
+			}
+			ok, err := compareValues(op, x, y, false)
+			if err != nil {
+				return false, err
+			}
+			if ok {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
 }
 
 // valueCompare implements the value comparisons: the empty sequence when
@@ -700,7 +825,27 @@ func (e *arithExpr) eval(c *ctx) (seq, error) {
 	if err != nil {
 		return nil, err
 	}
+	if c.compat {
+		return seq{{k: kDouble, f: arith10(e.op, number10(a), number10(b))}}, nil
+	}
 	return arith(e.op, a, b)
+}
+
+// arith10 implements arithmetic in XPath 1.0 compatibility mode (XPath
+// 2.0, 3.4): the operands, the first item of each converted by number(),
+// are combined as xs:double values.
+func arith10(op string, x, y float64) float64 {
+	switch op {
+	case "+":
+		return x + y
+	case "-":
+		return x - y
+	case "*":
+		return x * y
+	case "mod":
+		return math.Mod(x, y)
+	}
+	return x / y
 }
 
 // divScale is the number of decimals of an xs:decimal division, as Saxon
@@ -1042,14 +1187,22 @@ func (t nodeTest) matchElem(n *xmltree.Node) bool {
 	return n.Name == t.local && n.Space == t.space
 }
 
+// matchAttr reports whether attribute a matches t: an unprefixed name
+// matches the attributes in no namespace, a prefixed name or prefix:* those
+// of its namespace, resolved from the declarations in scope.
 func (t nodeTest) matchAttr(a xmltree.Attr) bool {
 	switch t.kind {
 	case testAny, testNode:
 		return true
-	case testSpace, testText:
+	case testText:
 		return false
+	case testSpace:
+		return a.Prefix != "" && a.Space == t.space
 	}
-	return a.Prefix == "" && a.Name == t.local
+	if t.space == "" {
+		return a.Prefix == "" && a.Name == t.local
+	}
+	return a.Prefix != "" && a.Space == t.space && a.Name == t.local
 }
 
 // filter applies predicates to s. An error raised by a predicate stops
@@ -1094,7 +1247,54 @@ func (e *castableExpr) eval(c *ctx) (seq, error) {
 	if len(v) != 1 || v[0].k != kString && v[0].k != kUntyped {
 		return boolSeq(false), nil
 	}
-	return boolSeq(isDate(strings.Trim(v[0].s, " \t\n\r"))), nil
+	lex := strings.Trim(v[0].s, " \t\n\r")
+	if e.time {
+		return boolSeq(isTime(lex)), nil
+	}
+	return boolSeq(isDate(lex)), nil
+}
+
+// isTime reports whether s is the lexical form of an xs:time: hh:mm:ss with
+// an optional fraction of a second, hours 00 to 23 or 24:00:00 (the end of
+// the day, which XSD 1.1 admits as Saxon 12 does), and an optional time zone
+// (see isDate).
+func isTime(s string) bool {
+	if len(s) < 8 || s[2] != ':' || s[5] != ':' {
+		return false
+	}
+	h, ok1 := twoDigits(s[0:2])
+	m, ok2 := twoDigits(s[3:5])
+	sec, ok3 := twoDigits(s[6:8])
+	if !ok1 || !ok2 || !ok3 || m > 59 || sec > 59 || h > 24 {
+		return false
+	}
+	rest := s[8:]
+	frac := false
+	if strings.HasPrefix(rest, ".") {
+		i := 1
+		for i < len(rest) && rest[i] >= '0' && rest[i] <= '9' {
+			if rest[i] != '0' {
+				frac = true
+			}
+			i++
+		}
+		if i == 1 {
+			return false
+		}
+		rest = rest[i:]
+	}
+	if h == 24 && (m != 0 || sec != 0 || frac) {
+		return false
+	}
+	switch {
+	case rest == "", rest == "Z":
+		return true
+	case len(rest) == 6 && (rest[0] == '+' || rest[0] == '-') && rest[3] == ':':
+		th, ok1 := twoDigits(rest[1:3])
+		tm, ok2 := twoDigits(rest[4:6])
+		return ok1 && ok2 && tm < 60 && (th < 14 || th == 14 && tm == 0)
+	}
+	return false
 }
 
 // isDate reports whether s is the lexical form of an xs:date: a year of
@@ -1317,7 +1517,7 @@ func (e *userCall) eval(c *ctx) (seq, error) {
 		}
 		vars = &binding{name: f.params[i].name, val: s, next: vars}
 	}
-	fc := &ctx{d: c.d, absent: true, vars: vars}
+	fc := &ctx{d: c.d, absent: true, vars: vars, compat: c.compat}
 	fc.vars = bindLets(fc, f.lets)
 	r, err := f.result.eval(fc)
 	if err != nil {
