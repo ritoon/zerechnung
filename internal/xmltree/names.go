@@ -113,13 +113,22 @@ func (p *parser) qname(b []byte) (prefix, local string, ok bool) {
 
 // internTable is a lossy, lock-free cache of short strings shared by all
 // parses: element and attribute names, and short values (codes, amounts,
-// dates, indentation), repeat from one invoice to the next. A slot holds the
-// last string stored in it; a lookup only returns a string equal to the bytes
-// asked for.
+// dates, indentation), repeat from one invoice to the next. The hash of a
+// string picks a set of internWays slots; a string missing from its set
+// takes its first slot and pushes the others down, the oldest leaving the
+// set. A lookup only returns a string equal to the bytes asked for, so a
+// concurrent store may lose or repeat a string, never return a wrong one.
 type internTable struct {
 	max   int
 	slots [4096]atomic.Pointer[string]
 }
+
+// internWays is the number of slots of a set of an internTable. The seed of
+// the hash is drawn by each process: with a single slot per set, about half
+// of the seeds made two of the 116 short strings of a CII invoice evict each
+// other at each parse, and the allocations of a parse varied from one
+// process to the next. With four slots, none of 5,000 seeds did.
+const internWays = 4
 
 var (
 	names      = internTable{max: 64}
@@ -135,12 +144,21 @@ func intern(t *internTable, b []byte) string {
 	if len(b) > t.max {
 		return string(b)
 	}
-	slot := &t.slots[maphash.Bytes(internSeed, b)%uint64(len(t.slots))]
-	if s := slot.Load(); s != nil && *s == string(b) {
-		return *s
+	const sets = uint64(len(t.slots) / internWays)
+	i := maphash.Bytes(internSeed, b) % sets * internWays
+	set := t.slots[i : i+internWays]
+	for j := range set {
+		if s := set[j].Load(); s != nil && *s == string(b) {
+			return *s
+		}
 	}
 	s := string(b)
-	slot.Store(&s)
+	for j := len(set) - 1; j > 0; j-- {
+		if p := set[j-1].Load(); p != nil {
+			set[j].Store(p)
+		}
+	}
+	set[0].Store(&s)
 	return s
 }
 
