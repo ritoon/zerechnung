@@ -530,6 +530,40 @@ func TestValidateLGMA(t *testing.T) {
 	}
 }
 
+// TestValidateAlbania checks the Albanian rule set on an Albanian invoice
+// that declares EN 16931 only in BT-24 and has no invoice note: ?rules=al
+// and ?auto=true (a seller in Albania) apply it, the default rule sets not.
+func TestValidateAlbania(t *testing.T) {
+	e := newEnv(t, nil)
+	doc, err := os.ReadFile("../../../internal/rules/al/testdata/al.ubl.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const (
+		urn  = "urn:cen.eu:en16931:2017#compliant#urn:akshi.al:2019:1.0"
+		note = "  <cbc:Note>IssueDateTime: 10:15:42</cbc:Note>\n  <cbc:Note>OperatorCode: ab123cd456</cbc:Note>\n  <cbc:Note>BusinUnitCode: bu123ab456</cbc:Note>\n  <cbc:Note>FIC: 6b2f4c1e-8d3a-4e5b-9c7d-0a1b2c3d4e5f</cbc:Note>\n  <cbc:Note>IIC: 3f9a1c2b4d5e6f708192a3b4c5d6e7f8</cbc:Note>\n"
+	)
+	if !bytes.Contains(doc, []byte(urn)) || !bytes.Contains(doc, []byte(note)) {
+		t.Fatal("no Albanian specification or no notes")
+	}
+	doc = bytes.Replace(doc, []byte(urn), []byte("urn:cen.eu:en16931:2017"), 1)
+	doc = bytes.Replace(doc, []byte(note), nil, 1)
+	for q, want := range map[string]bool{"": false, "?rules=sk": false, "?rules=al": true, "?rules=albania": true, "?auto=true": true} {
+		resp, body := e.do("POST", "/v1/validate"+q, "application/xml", doc)
+		var r struct{ Findings []struct{ Rule string } }
+		if err := json.Unmarshal(body, &r); err != nil || resp.StatusCode != 200 {
+			t.Fatalf("%s: status %d: %s", q, resp.StatusCode, body)
+		}
+		got := false
+		for _, f := range r.Findings {
+			got = got || f.Rule == "AL-09"
+		}
+		if got != want {
+			t.Errorf("validate%s: AL-09 reported %v, want %v: %s", q, got, want, body)
+		}
+	}
+}
+
 // TestValidatePlatform checks the platform mode of the French reform: with
 // platform, the French rules apply as errors to the invoice of a German
 // seller, from the query of /v1/validate as from the validation field of

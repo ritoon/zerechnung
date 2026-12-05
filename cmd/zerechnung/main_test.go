@@ -334,6 +334,42 @@ func TestValidateLGMAOption(t *testing.T) {
 	}
 }
 
+// TestValidateALOption checks that -al applies the Albanian rules, and
+// -auto to a seller in Albania: the Albanian invoice that declares EN 16931
+// only in BT-24 and has no invoice note breaks AL-09 under them only.
+func TestValidateALOption(t *testing.T) {
+	const (
+		urn  = "urn:cen.eu:en16931:2017#compliant#urn:akshi.al:2019:1.0"
+		note = "  <cbc:Note>IssueDateTime: 10:15:42</cbc:Note>\n  <cbc:Note>OperatorCode: ab123cd456</cbc:Note>\n  <cbc:Note>BusinUnitCode: bu123ab456</cbc:Note>\n  <cbc:Note>FIC: 6b2f4c1e-8d3a-4e5b-9c7d-0a1b2c3d4e5f</cbc:Note>\n  <cbc:Note>IIC: 3f9a1c2b4d5e6f708192a3b4c5d6e7f8</cbc:Note>\n"
+	)
+	data, err := os.ReadFile("../../internal/rules/al/testdata/al.ubl.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(data, []byte(urn)) || !bytes.Contains(data, []byte(note)) {
+		t.Fatal("no Albanian specification or no notes")
+	}
+	data = bytes.Replace(data, []byte(urn), []byte("urn:cen.eu:en16931:2017"), 1)
+	file := filepath.Join(t.TempDir(), "al.xml")
+	if err := os.WriteFile(file, bytes.Replace(data, []byte(note), nil, 1), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		flags []string
+		want  bool
+	}{
+		{nil, false},
+		{[]string{"-sk"}, false},
+		{[]string{"-auto"}, true},
+		{[]string{"-al"}, true},
+	} {
+		_, got := runValidate(t, append(c.flags, file)...)
+		if got["AL-09"] != c.want {
+			t.Errorf("validate %v on an Albanian invoice without notes: AL-09 reported %v, want %v", c.flags, got["AL-09"], c.want)
+		}
+	}
+}
+
 // TestValidateHROption checks that -hr applies the Croatian rules to an
 // invoice that does not declare the CIUS-HR (HR-SYNTAX-01 for a CII
 // invoice), and that they are not applied otherwise.
