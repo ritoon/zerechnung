@@ -347,6 +347,10 @@
     "cp_gr_provider": "Data that decision A.1112/2025 adds to the invoice of a certified provider: name and website of the provider, issue time, identifier (UID) and SHA-1 authentication string, QR code drawn from the answer of myDATA",
     "cp_gr_mydata": "Fiscal summary in the XML of myDATA, which the provider transmits to the AADE",
     "cp_gr_send": "Transmission to myDATA and between providers",
+    "cp_mk_intro": "The central e-Faktura platform of the Public Revenue Office (UJP) has been in test since 5 January 2026: its test invoices have no legal or tax value. The law that would make it mandatory was still a draft in December 2026, published in August 2026: voluntary use from 1 October 2026, then mandatory from 1 April 2027 for VAT taxpayers, from 1 July 2027 for the other businesses, from 1 October 2027 for the public sector and from 1 January 2028 for everyone.",
+    "cp_mk_format": "e-Faktura invoice: a JSON document of the UJP (header and content, codes of its code lists), neither UBL nor a syntax of EN 16931, whose specification, still in test, changed its structure in June 2026",
+    "cp_mk_sign": "JWS signature with the qualified certificate of the issuer, EUID identifier and link to print as a QR code returned by the platform",
+    "cp_mk_send": "Transmission to the platform, acceptance or rejection by the buyer, cancellation and correction",
     "cp_ch_intro": "Since 1 October 2022, the QR-bill of SIX has replaced the payment slips: the payment part of the invoice carries a Swiss QR Code with the account, the amount, the reference and the parties. It is not an EN 16931 invoice: structured formats (swissDIGIN, Factur-X/ZUGFeRD, Peppol BIS) are voluntary, and the federal administration requires e-invoices above CHF 5,000 since 2016.",
     "cp_ch_qrcode": "Swiss QR Code (Implementation Guidelines 2.4 and 2.3 of SIX): built from the invoice, checked line by line (QR-IBAN and QR reference, Creditor Reference, check digits, character set), symbol with the Swiss cross in PNG or SVG",
     "cp_ch_layout": "Payment part and receipt of the QR-bill in the PDF (Style Guide of SIX)",
@@ -384,6 +388,7 @@
     "country_LI": "Liechtenstein",
     "country_NO": "Norway",
     "country_CH": "Switzerland",
+    "country_MK": "North Macedonia",
     "country_GB": "United Kingdom"
   }
 }

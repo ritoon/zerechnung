@@ -347,6 +347,10 @@
     "cp_gr_provider": "Datos que la decisión A.1112/2025 añade a la factura de un proveedor certificado: nombre y sitio web del proveedor, hora de emisión, identificador (UID) y cadena de autenticación SHA-1, código QR obtenido de la respuesta de myDATA",
     "cp_gr_mydata": "Resumen fiscal en el XML de myDATA, que el proveedor transmite a la AADE",
     "cp_gr_send": "Transmisión a myDATA y entre proveedores",
+    "cp_mk_intro": "La plataforma central e-Faktura de la Oficina de Ingresos Públicos (UJP) está en pruebas desde el 5 de enero de 2026: sus facturas de prueba no tienen valor jurídico ni fiscal. La ley que la haría obligatoria seguía siendo un proyecto en diciembre de 2026, publicado en agosto de 2026: uso voluntario a partir del 1 de octubre de 2026 y, después, obligación a partir del 1 de abril de 2027 para los sujetos pasivos del IVA, del 1 de julio de 2027 para las demás empresas, del 1 de octubre de 2027 para el sector público y del 1 de enero de 2028 para todos.",
+    "cp_mk_format": "Factura e-Faktura: documento JSON de la UJP (cabecera y contenido, códigos de sus listas), ni UBL ni sintaxis de EN 16931, cuya especificación, todavía en pruebas, cambió de estructura en junio de 2026",
+    "cp_mk_sign": "Firma JWS con el certificado cualificado del emisor, identificador EUID y enlace que se imprime como código QR, devueltos por la plataforma",
+    "cp_mk_send": "Transmisión a la plataforma, aceptación o rechazo por el comprador, anulación y corrección",
     "cp_ch_intro": "Desde el 1 de octubre de 2022, la factura QR de SIX sustituye a los boletos de pago: la sección de pago de la factura lleva un Swiss QR Code con la cuenta, el importe, la referencia y las partes. No es una factura EN 16931: los formatos estructurados (swissDIGIN, Factur-X/ZUGFeRD, Peppol BIS) son voluntarios, y la administración federal exige la factura electrónica por encima de 5000 CHF desde 2016.",
     "cp_ch_qrcode": "Swiss QR Code (Implementation Guidelines 2.4 y 2.3 de SIX): construido a partir de la factura, controlado línea por línea (QR-IBAN y referencia QR, Creditor Reference, dígitos de control, juego de caracteres), símbolo con la cruz suiza en PNG o SVG",
     "cp_ch_layout": "Sección de pago y recibo de la factura QR en el PDF (Style Guide de SIX)",
@@ -384,6 +388,7 @@
     "country_LI": "Liechtenstein",
     "country_NO": "Noruega",
     "country_CH": "Suiza",
+    "country_MK": "Macedonia del Norte",
     "country_GB": "Reino Unido"
   }
 }
