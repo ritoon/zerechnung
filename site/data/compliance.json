@@ -1,5 +1,5 @@
 {
-  "asof": "2026-12-04",
+  "asof": "2026-12-05",
   "countries": [
     {"code": "AT", "eu": true, "b2g": "since 2014", "b2b": "none", "cover": [["Peppol BIS 3.0", "yes"], ["ebInterface", "yes"]]},
     {"code": "BE", "eu": true, "b2g": "since 2022", "b2b": "since 2026", "cover": [["Peppol BIS 3.0", "yes"]]},
@@ -30,6 +30,7 @@
     {"code": "SE", "eu": true, "b2g": "since 2019", "b2b": "none", "cover": [["Peppol BIS 3.0", "yes"]]},
     {"code": "IS", "eu": false, "b2g": "since 2020", "b2b": "none", "cover": [["Peppol BIS 3.0", "yes"]]},
     {"code": "LI", "eu": false, "b2g": "reception 2019", "b2b": "none", "cover": [["EN 16931", "yes"]]},
+    {"code": "MD", "eu": false, "b2g": "since 2021", "b2b": "voluntary", "cover": [["e-Factura", "no"]]},
     {"code": "NO", "eu": false, "b2g": "since 2019", "b2b": "from 2027", "cover": [["EHF (Peppol BIS 3.0)", "yes"]]},
     {"code": "ME", "eu": false, "b2g": "none", "b2b": "none", "cover": [["e-fiskalizacija", "no"]]},
     {"code": "CH", "eu": false, "b2g": "since 2016", "b2b": "none", "cover": [["QR-bill", "yes"], ["eBill", "no"]]},
@@ -218,6 +219,15 @@
         {"text": "cp_ch_qrcode", "status": "yes", "rules": ["qrbill.Build", "qrbill.Parse", "qrcode"]},
         {"text": "cp_ch_layout", "status": "no"},
         {"text": "cp_ch_ebill", "status": "no"}
+      ]
+    },
+    {
+      "code": "MD",
+      "checks": [
+        {"text": "cp_md_format", "status": "no"},
+        {"text": "cp_md_sign", "status": "no"},
+        {"text": "cp_md_en16931", "status": "yes", "rules": ["EN16931"]},
+        {"text": "cp_md_send", "status": "no"}
       ]
     }
   ]
