@@ -193,11 +193,13 @@ jobs:
 
   signature:
     # The CAdES and XAdES signatures of package fatturapa, the XAdES-EPES
-    # signatures of package facturae and the PAdES signatures of package
-    # zerechnung against OpenSSL 3.0, xmlsec1 1.2, pdfsig (Poppler) and EU
-    # DSS 6.5.1, both ways: each tool verifies the files the packages sign,
-    # and the packages verify the files the tools sign. Java, xmlsec1 and
-    # pdfsig run in the CI only: the packages are pure Go.
+    # signatures of package facturae, the XAdES-BES seals of package ubltr
+    # and the PAdES signatures of package zerechnung against OpenSSL,
+    # xmlsec1, pdfsig (Poppler) and EU DSS 6.5.1, both ways: each tool
+    # verifies the files the packages sign, and the packages verify the
+    # files the tools sign. Java, xmlsec1 and pdfsig run in the CI only: the
+    # packages are pure Go. The name of the job, a required check of main,
+    # stays as it is.
     name: Interopérabilité des signatures FatturaPA, Facturae et PAdES
     runs-on: ubuntu-latest
     steps:

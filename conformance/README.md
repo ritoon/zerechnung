@@ -11,8 +11,8 @@ Ce dossier mesure l'exactitude du package sur les artefacts officiels, à chaque
 | [`parity/`](parity) | Outil Go de comparaison (module séparé) et lanceurs Java de Mustang, des XSLT de la NPa et de la FNFE-MPE, et des schematrons CIUS-PT, CIUS-RO et CIUS-HR |
 | [`parity/known.txt`](parity/known.txt) | Écarts connus et justifiés, règles attendues par un variant que la référence ne lève pas, et assertions NLCIUS qu'aucune facture ne déclenche ; tout autre écart fait échouer le job |
 | [`qr/`](qr) | Tests Go (module séparé) qui font lire les QR codes du package `internal/qr` par gozxing, portage de ZXing, et par le décodeur de piglig/go-qr, dont l'encodeur est issu ; job *Lecture des QR codes par deux décodeurs* |
-| [`signature.sh`](signature.sh) | Fait vérifier par OpenSSL, xmlsec1 et EU DSS les signatures CAdES et XAdES du package `fatturapa`, par pdfsig et EU DSS les signatures PAdES du package `zerechnung`, et fait vérifier par les packages les fichiers que ces outils signent |
-| [`signature/`](signature) | Projet Maven d'EU DSS 6.5.1 et son lanceur [`DssCheck.java`](signature/DssCheck.java), qui valide et signe (CAdES, XAdES, PAdES) |
+| [`signature.sh`](signature.sh) | Fait vérifier par OpenSSL, xmlsec1 et EU DSS les signatures CAdES et XAdES du package `fatturapa`, par xmlsec1 et EU DSS les signatures XAdES-EPES du package `facturae` et les cachets XAdES-BES du package `ubltr`, par pdfsig et EU DSS les signatures PAdES du package `zerechnung`, et fait vérifier par les packages les fichiers que ces outils signent |
+| [`signature/`](signature) | Projet Maven d'EU DSS 6.5.1 et ses lanceurs, qui valident et signent : [`DssCheck.java`](signature/DssCheck.java) (CAdES, XAdES, PAdES), [`FacturaeCheck.java`](signature/FacturaeCheck.java) (XAdES-EPES de Facturae) et [`UbltrCheck.java`](signature/UbltrCheck.java) (cachet XAdES-BES des factures UBL-TR) |
 
 ## Artefacts
 
@@ -405,9 +405,9 @@ Pour chaque variante, `go test ./internal/rules/tr -run '^TestParity$' -variants
 
 Les variantes lèvent 69 des 75 règles du package. Les 60 cas de `internal/rules/tr/cases_gen_test.go`, chacun la variante qui lève une ou plusieurs règles avec le moins d'autres, figent ce résultat dans `go test`, sans Java ; `go test ./internal/rules/tr -run '^TestUpdateCases$' -variants DIR` les régénère à partir des rapports SVRL. Les six autres règles y sont listées. Trois d'entre elles, propres aux factures du régime d'incitation à l'investissement (YATIRIMTESVIK), sont levées par `TestExampleEdits`, qui modifie un exemple de la GİB : Saxon et le package y lèvent la même règle, et elle seule. Les trois dernières sont dans [testdata/rule-coverage.txt](../testdata/rule-coverage.txt) : DocumentSenderCheck et DocumentReceiverCheck comparent les parties de la facture à celles de l'enveloppe, hors du périmètre, et ne peuvent pas échouer sans elle ; IhracKayitliPartyIdentificationIDTypeCheck porte sur une déclaration en douane qu'aucune facture de test ni aucun exemple ne contient. Les tests de `internal/rules/tr/tr_test.go` vérifient aussi les règles levées sur chaque exemple avec `FX_UBLTR`.
 
-## Interopérabilité des signatures FatturaPA et PAdES
+## Interopérabilité des signatures
 
-Le job *Interopérabilité des signatures FatturaPA et PAdES* exécute [`signature.sh`](signature.sh), qui croise les signatures du package `fatturapa` (`SignCAdES`, `SignXAdES`, `Unwrap`, `VerifySignature`) avec trois implémentations de référence, dans les deux sens. Aucun certificat réel n'intervient : `TestWriteInteropFiles`, avec `FX_SIG_OUT`, génère une PKI de test (racine, autorité intermédiaire, certificats de signature qualifiés RSA et ECDSA) valide à la date du jour.
+Le job *Interopérabilité des signatures FatturaPA, Facturae et PAdES* exécute [`signature.sh`](signature.sh), qui croise les signatures du package `fatturapa` (`SignCAdES`, `SignXAdES`, `Unwrap`, `VerifySignature`) avec trois implémentations de référence, dans les deux sens. Aucun certificat réel n'intervient : `TestWriteInteropFiles`, avec `FX_SIG_OUT`, génère une PKI de test (racine, autorité intermédiaire, certificats de signature qualifiés RSA et ECDSA) valide à la date du jour.
 
 | Outil | Vérifie les fichiers du package | Signe des fichiers que le package vérifie |
 |---|---|---|
@@ -427,6 +427,19 @@ Le script croise ensuite les signatures PAdES de `Sign`, `AddValidationData`, `A
 | EU DSS 6.5.1 (Maven Central) | `DssCheck.java verify-pades` : niveau PAdES-BASELINE-B, -T ou -LTA selon le nom du fichier, plage d'octets, dictionnaire de signature, aucune modification indéfinie après chaque signature, mêmes contrôles que plus haut, et chaque horodatage (empreinte, signature, chaîne jusqu'à la racine) | `DssCheck.java sign-pades` : PAdES Baseline B de la facture hybride, RSA, RSA-PSS et ECDSA |
 
 Le fichier B-LTA, qui porte ses données de révocation, atteint TOTAL_PASSED chez DSS ; les autres restent INDETERMINATE, faute de données de révocation. `TestForeignPAdES`, avec `FX_PADES_FOREIGN`, vérifie les trois PDF signés par DSS : une signature PAdES B-B valide, couvrant tout le fichier, de confiance avec la racine de test, sans aucun constat SIG en erreur ou en avertissement, et la facture toujours extractible.
+
+### Cachet des factures UBL-TR
+
+Le même job croise enfin le cachet financier électronique (mali mühür) des factures turques, que `ubltr.Sign` écrit en XAdES-BES dans la première extension UBL, avec xmlsec1 et EU DSS, dans les deux sens. `TestWriteInteropFiles` du package `ubltr`, avec `FX_SIG_OUT`, génère une PKI de test dont les certificats de cachet RSA et ECDSA portent le VKN du vendeur en numéro de série du sujet, et scelle la facture commerciale de test (`ticari.xml`) en RSA, RSA-PSS et ECDSA.
+
+| Outil | Vérifie les factures scellées par le package | Scelle des factures que le package vérifie |
+|---|---|---|
+| xmlsec1 1.3.9 (paquet Ubuntu) | `xmlsec1 --verify`, RSA, RSA-PSS et ECDSA (xmlsec1 1.2 ne connaît pas RSA-PSS : le script passe alors ce fichier) | `xmlsec1 --sign` dans la première `ext:ExtensionContent` : un gabarit avec les propriétés XAdES-BES qu'exige la GİB et la seule transformation enveloped-signature (RSA), le même avec la C14N exclusive après elle (ECDSA), et une signature XML sans propriétés XAdES (ECDSA) |
+| EU DSS 6.5.1 (Maven Central) | `UbltrCheck.java verify` : format XAdES-BES ou XAdES-BASELINE-B (DSS trouve XAdES-BASELINE-B), structure XSD, condensats, valeur de signature, heure de signature, référence signée au certificat, chaîne jusqu'à la racine de test, blocs FC, ISC, VCI, CV et SAV à PASSED | `UbltrCheck.java sign` : XAdES Baseline B enveloppée dans la première `ext:ExtensionContent`, en XAdES 1.3.2 (`xades:SigningCertificate`) avec la seule transformation enveloped-signature, RSA, RSA-PSS et ECDSA, et avec les réglages par défaut de DSS (EN 319 132-1 : `xades:SigningCertificateV2`, filtre XPath 2.0 suivi de la C14N exclusive) |
+
+DSS vérifie aussi les factures qu'il a scellées. `TestForeignSignatures`, avec `FX_SIG_FOREIGN`, vérifie chacune des 7 factures scellées par les outils : `ReadSignature` doit lire le cachet, la facture rester celle de `ticari.xml` une fois lue, extensions UBL mises à part, et `VerifySignature`, avec la racine de test, ne lever que les règles attendues (`foreignExpect` dans [`interop_test.go`](../ubltr/interop_test.go)) : aucune pour le gabarit XAdES-BES de xmlsec1, TR-SIG-03 deux fois pour la signature sans propriétés XAdES (ni heure de signature, ni référence au certificat), TR-SIG-04 pour DSS, qui ne permet pas de donner à `ds:Signature` l'Id auquel renvoie `cac:Signature`. Tous lèvent TR-SIG-10, faute de données de révocation.
+
+Le test relève aussi ce qu'en dit le schematron UBL-TR de la GİB, appliqué par `validate.XML`. Il n'admet qu'une transformation par référence (`TransformCountCheck`) et exige `xades:SigningCertificate` (`XadesSignatureCheckForInvoice`), là où XML Signature et XAdES admettent les deux. Il refuse donc la canonicalisation explicite après la transformation enveloped-signature, que xmlsec1 écrit si on la lui demande et DSS par défaut, et la signature EN 319 132-1 de DSS, que `VerifySignature` accepte, comme il refuse la signature sans propriétés XAdES. Il ne lève rien sur le gabarit XAdES-BES de xmlsec1 ni sur les cachets de DSS en XAdES 1.3.2 avec la seule transformation enveloped-signature.
 
 ## En local
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Checks that the CAdES and XAdES signatures of package fatturapa and the
-# XAdES-EPES signatures of package facturae interoperate with OpenSSL,
-# xmlsec1 and EU DSS 6.5.1, and the PAdES signatures of package zerechnung
-# with pdfsig (Poppler) and EU DSS, both ways.
+# Checks that the CAdES and XAdES signatures of package fatturapa, the
+# XAdES-EPES signatures of package facturae and the XAdES-BES seals of
+# package ubltr interoperate with OpenSSL, xmlsec1 and EU DSS 6.5.1, and the
+# PAdES signatures of package zerechnung with pdfsig (Poppler) and EU DSS,
+# both ways.
 #
 #   conformance/signature.sh [dir]
 #
@@ -40,6 +41,18 @@
 #     signature, and a template with the XAdES-EPES properties) and DSS
 #     signs it under the policy (EN 319 132-1 and XAdES 1.3.2, RSA, RSA-PSS,
 #     ECDSA); facturae.VerifySignature verifies those files.
+#  9. does the same for UBL-TR, in dir/signature/ubltr: the invoices that
+#     ubltr.Sign seals with the financial electronic seal (mali mühür) are
+#     verified by xmlsec1 and by DSS (conformance/signature/UbltrCheck.java),
+#     which must find each one XAdES-BES or XAdES Baseline B; xmlsec1 seals
+#     the invoice in its first UBL extension (a template with the XAdES-BES
+#     properties that the GİB requires, the same with a canonicalization
+#     transform after the enveloped-signature transform, and a plain XML
+#     signature) and so does DSS (XAdES 1.3.2 with the enveloped-signature
+#     transform alone, RSA, RSA-PSS, ECDSA, and its defaults, EN 319 132-1);
+#     ubltr.VerifySignature verifies those files, and the UBL-TR schematron
+#     of the GİB, which admits one transform per reference and requires
+#     xades:SigningCertificate, refuses those that depart from it.
 #
 # It needs go, openssl 3, xmlsec1, pdfsig, java 21 and mvn (Maven). Java,
 # xmlsec1 and pdfsig run in the CI only: the packages stay pure Go.
@@ -283,4 +296,116 @@ facturae_dss verify "$FOURS/root.pem" "$FOURS/intermediate.pem" "$FFOREIGN"/dss-
 
 log "the package verifies $(find "$FFOREIGN" -name '*-*' | wc -l | tr -d ' ') Facturae files signed by the other tools"
 (cd "$here/.." && FX_SIG_FOREIGN="$FFOREIGN" go test -count=1 -v -run '^TestForeignSignatures$' ./facturae |
+	grep -E '^(ok|FAIL|---|\s+---|\s+interop_test)')
+
+# UBL-TR: the financial electronic seal (mali mühür) of the Turkish
+# invoices, XAdES-BES in the first UBL extension.
+UWORK=$WORK/ubltr
+UOURS=$UWORK/ours
+UFOREIGN=$UWORK/foreign
+UKEYS=$KEYS/ubltr
+mkdir -p "$UOURS" "$UFOREIGN" "$UKEYS"
+
+log "UBL-TR invoices sealed by the package"
+(cd "$here/.." && FX_SIG_OUT="$UOURS" go test -count=1 -run '^TestWriteInteropFiles$' ./ubltr)
+mv "$UOURS"/signer-*.key "$UKEYS"/
+cp "$UOURS"/ticari.xml "$UOURS"/root.pem "$UOURS"/intermediate.pem "$UFOREIGN"/
+udoc=$UOURS/ticari.xml
+ubltr_dss() { java -cp "$(cat "$WORK/classpath.txt")" "$here/signature/UbltrCheck.java" "$@"; }
+
+log "$(xmlsec1 --version) verifies the UBL-TR invoices"
+for f in "$UOURS"/ubltr-*.xml; do
+	case $f in *-pss.xml) $xmlsec13 || { echo "SKIP ${f##*/}: $(xmlsec1 --version) does not know RSA-PSS"; continue; } ;; esac
+	xmlsec1 --verify --trusted-pem "$UOURS/root.pem" --id-attr:Id "http://uri.etsi.org/01903/v1.3.2#:SignedProperties" \
+		"$f" >"$WORK/xmlsec1.log" 2>&1 || { cat "$WORK/xmlsec1.log" >&2; die "xmlsec1: ${f##*/} does not verify"; }
+	echo "PASS ${f##*/}"
+done
+
+log "DSS verifies the UBL-TR invoices as XAdES-BES or Baseline B"
+ubltr_dss verify "$UOURS/root.pem" "$UOURS/intermediate.pem" "$UOURS"/ubltr-*.xml
+
+log "xmlsec1 seals the UBL-TR invoice"
+# sign_xmlsec1_ubltr out key signature-file: ticari.xml with the signature
+# template of signature-file in its first UBL extension, sealed by xmlsec1.
+sign_xmlsec1_ubltr() {
+	local out=$1 key=$2 sig=$3
+	awk -v sig="$sig" '
+		!done && sub(/<ext:ExtensionContent><\/ext:ExtensionContent>/, "<ext:ExtensionContent>") {
+			print
+			while ((getline line < sig) > 0) print line
+			print "</ext:ExtensionContent>"
+			done = 1
+			next
+		}
+		{ print }' "$udoc" >"$UWORK/template.xml"
+	grep -q '<ds:Signature' "$UWORK/template.xml" || die "ticari.xml has no empty ext:ExtensionContent"
+	xmlsec1 --sign "${lax[@]}" --privkey-pem "$UKEYS/signer-$key.key,$UOURS/signer-$key.pem" \
+		--id-attr:Id "http://uri.etsi.org/01903/v1.3.2#:SignedProperties" --output "$UFOREIGN/$out" "$UWORK/template.xml"
+	echo "wrote $out"
+}
+# bes_template key method transforms: a signature template with the
+# XAdES-BES properties that the GİB requires, as ubltr.Sign writes them:
+# the Id that cac:Signature refers to, the signing time, the signing
+# certificate in XAdES 1.3.2 (digest, issuer and serial number) and the
+# format of the invoice; the reference to the document with the given
+# transforms.
+bes_template() {
+	local key=$1 method=$2 transforms=$3 cert=$UOURS/signer-$1.pem digest issuer serial
+	digest=$(openssl x509 -in "$cert" -outform DER | openssl dgst -sha256 -binary | openssl base64 -A)
+	issuer=$(openssl x509 -in "$cert" -noout -issuer -nameopt RFC2253 | sed 's/^issuer=//')
+	serial=$(openssl x509 -in "$cert" -noout -serial | sed 's/^serial=//')
+	cat <<SIG
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" Id="Signature">
+<ds:SignedInfo><ds:CanonicalizationMethod Algorithm="http://www.w3.org/TR/2001/REC-xml-c14n-20010315"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#$method"/>
+<ds:Reference Id="Signature-ref0" URI=""><ds:Transforms>$transforms</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><ds:DigestValue/></ds:Reference>
+<ds:Reference Type="http://uri.etsi.org/01903#SignedProperties" URI="#Signature-signedprops">
+<ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><ds:DigestValue/></ds:Reference>
+</ds:SignedInfo><ds:SignatureValue/>
+<ds:KeyInfo><ds:X509Data><ds:X509Certificate/></ds:X509Data></ds:KeyInfo>
+<ds:Object><xades:QualifyingProperties xmlns:xades="http://uri.etsi.org/01903/v1.3.2#" Target="#Signature">
+<xades:SignedProperties Id="Signature-signedprops"><xades:SignedSignatureProperties>
+<xades:SigningTime>$(date -u +%Y-%m-%dT%H:%M:%SZ)</xades:SigningTime>
+<xades:SigningCertificate><xades:Cert><xades:CertDigest><ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><ds:DigestValue>$digest</ds:DigestValue></xades:CertDigest>
+<xades:IssuerSerial><ds:X509IssuerName>$issuer</ds:X509IssuerName><ds:X509SerialNumber>$((16#$serial))</ds:X509SerialNumber></xades:IssuerSerial></xades:Cert></xades:SigningCertificate>
+</xades:SignedSignatureProperties><xades:SignedDataObjectProperties>
+<xades:DataObjectFormat ObjectReference="#Signature-ref0"><xades:MimeType>text/xml</xades:MimeType></xades:DataObjectFormat>
+</xades:SignedDataObjectProperties></xades:SignedProperties></xades:QualifyingProperties></ds:Object></ds:Signature>
+SIG
+}
+# The signature of the GİB: the enveloped-signature transform alone.
+bes_template rsa rsa-sha256 "$enveloped" >"$UWORK/bes.xml"
+sign_xmlsec1_ubltr xmlsec1-bes-rsa.xml rsa "$UWORK/bes.xml"
+# The enveloped-signature transform followed by the exclusive
+# canonicalization, which the UBL-TR schematron refuses (one transform per
+# reference).
+bes_template ec ecdsa-sha256 "$enveloped<ds:Transform Algorithm=\"$exc\"/>" >"$UWORK/c14n.xml"
+sign_xmlsec1_ubltr xmlsec1-c14n-ec.xml ec "$UWORK/c14n.xml"
+# A plain XML signature, without XAdES properties.
+cat >"$UWORK/plain.xml" <<SIG
+<ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#" Id="Signature">
+<ds:SignedInfo><ds:CanonicalizationMethod Algorithm="$exc"/>
+<ds:SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#ecdsa-sha256"/>
+<ds:Reference URI=""><ds:Transforms>$enveloped</ds:Transforms>
+<ds:DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256"/><ds:DigestValue/></ds:Reference>
+</ds:SignedInfo><ds:SignatureValue/>
+<ds:KeyInfo><ds:X509Data><ds:X509Certificate/></ds:X509Data></ds:KeyInfo></ds:Signature>
+SIG
+sign_xmlsec1_ubltr xmlsec1-plain-ec.xml ec "$UWORK/plain.xml"
+
+log "DSS seals the UBL-TR invoice"
+for key in rsa ec; do
+	openssl pkcs12 -export -inkey "$UKEYS/signer-$key.key" -in "$UOURS/signer-$key.pem" -certfile "$UOURS/intermediate.pem" \
+		-passout pass:test -out "$UKEYS/signer-$key.p12"
+done
+ubltr_dss sign "$UKEYS/signer-rsa.p12" test "$udoc" "$UFOREIGN" rsa
+ubltr_dss sign "$UKEYS/signer-rsa.p12" test "$udoc" "$UFOREIGN" pss pss
+ubltr_dss sign "$UKEYS/signer-ec.p12" test "$udoc" "$UFOREIGN" ec
+ubltr_dss sign "$UKEYS/signer-rsa.p12" test "$udoc" "$UFOREIGN" rsa en319132
+log "DSS verifies the UBL-TR invoices it sealed"
+ubltr_dss verify "$UOURS/root.pem" "$UOURS/intermediate.pem" "$UFOREIGN"/dss-*.xml
+
+log "the package verifies $(find "$UFOREIGN" -name '*-*' | wc -l | tr -d ' ') UBL-TR invoices sealed by the other tools"
+(cd "$here/.." && FX_SIG_FOREIGN="$UFOREIGN" go test -count=1 -v -run '^TestForeignSignatures$' ./ubltr |
 	grep -E '^(ok|FAIL|---|\s+---|\s+interop_test)')
