@@ -109,7 +109,7 @@ func TestProfile(t *testing.T) {
 		if got := ParseProfile(p.String()); got != p {
 			t.Errorf("ParseProfile(%q) = %s", p.String(), got)
 		}
-		if p != ProfileExtendedCTCFR && p != ProfilePeppol && p != ProfilePeppolSelfBilling && p != ProfileNLCIUS && p != ProfileCIUSIT && p != ProfileCIUSPT && p != ProfileCIUSRO && p != ProfileCIUSHR {
+		if p != ProfileExtendedCTCFR && p != ProfilePeppol && p != ProfilePeppolSelfBilling && p != ProfileNLCIUS && p != ProfileCIUSIT && p != ProfileCIUSPT && p != ProfileCIUSRO && p != ProfileCIUSHR && p != ProfileCIUSRS {
 			if got := ProfileFromConformanceLevel(p.ConformanceLevel()); got != p {
 				t.Errorf("ProfileFromConformanceLevel(%q) = %s", p.ConformanceLevel(), got)
 			}
@@ -144,6 +144,9 @@ func TestProfile(t *testing.T) {
 		"urn:cen.eu:en16931:2017#compliant#urn:mfin.gov.hr:cius-2025:1.0#conformant#urn:mfin.gov.hr:ext-2025:1.0":           ProfileCIUSHR,
 		" urn:cen.eu:en16931:2017#compliant#urn:mfin.gov.hr:cius-2025:1.0 ":                                                 ProfileCIUSHR,
 		"urn:mfin.gov.hr:cius-2025:1.0":                                                                                     ProfileUnknown,
+		"urn:cen.eu:en16931:2017#compliant#urn:mfin.gov.rs:srbdt:2022":                                                      ProfileCIUSRS,
+		"urn:cen.eu:en16931:2017#compliant#urn:mfin.gov.rs:srbdt:2022#conformant#urn:mfin.gov.rs:srbdtext:2022":             ProfileCIUSRS,
+		"urn:mfin.gov.rs:srbdt:2022":                                                                                        ProfileUnknown,
 		"urn:example":                                                                                                       ProfileUnknown,
 	} {
 		if got := ProfileFromURN(urn); got != want {
@@ -222,6 +225,16 @@ func TestProfile(t *testing.T) {
 		ProfileCIUSHR.URN() != URNCIUSHR || ProfileCIUSHR.URNFor("HR") != URNCIUSHR ||
 		URNCIUSHR != "urn:cen.eu:en16931:2017#compliant#urn:mfin.gov.hr:cius-2025:1.0#conformant#urn:mfin.gov.hr:ext-2025:1.0" {
 		t.Error("CIUS-HR profile")
+	}
+	if ProfileCIUSRS.ConformanceLevel() != "EN 16931" || ProfileCIUSRS.Filename() != "factur-x.xml" || ProfileCIUSRS.String() != "CIUS-RS" ||
+		!ProfileCIUSRS.AtLeast(ProfileEN16931) || ProfileCIUSRS.AtLeast(ProfileExtendedCTCFR) || !ProfileCIUSRS.EN16931() ||
+		ParseProfile("cius-rs") != ProfileCIUSRS || ParseProfile("CIUSRS") != ProfileCIUSRS || ParseProfile("cius_rs") != ProfileCIUSRS ||
+		ProfileFromConformanceLevel("CIUS-RS") != ProfileUnknown ||
+		// The note on BT-24 of the specification misspells "compliant".
+		DetectProfile("urn:cen.eu:en16931:2017#compliantt#urn:mfin.gov.rs:srbdt:2022") != ProfileCIUSRS ||
+		ProfileCIUSRS.URN() != URNCIUSRS || ProfileCIUSRS.URNFor("RS") != URNCIUSRS ||
+		URNCIUSRS+SerbianExtension != "urn:cen.eu:en16931:2017#compliant#urn:mfin.gov.rs:srbdt:2022#conformant#urn:mfin.gov.rs:srbdtext:2022" {
+		t.Error("CIUS-RS profile")
 	}
 	if ProfileCIUSIT.URNFor(" it ") != URNCIUSIT+ItalianExtension || ProfileCIUSIT.URNFor("FR") != URNCIUSIT ||
 		ProfileCIUSIT.URNFor("") != URNCIUSIT || ProfilePeppol.URNFor("IT") != URNPeppol {

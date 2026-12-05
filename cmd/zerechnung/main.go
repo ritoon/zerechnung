@@ -20,11 +20,11 @@
 //
 //	zerechnung extract [-o out.xml] invoice.pdf
 //	zerechnung info invoice.pdf
-//	zerechnung validate [-fr] [-de] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-al] [-face] [-auto] [-platform] [-reject-basicwl] [-choruspro [-service-required] [-engagement-required]] [-profile p] [-hybrid] [-pdfa full|basic] [-roots roots.pem] [-json] invoice.pdf|invoice.xml
+//	zerechnung validate [-fr] [-de] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-al] [-rs] [-face] [-auto] [-platform] [-reject-basicwl] [-choruspro [-service-required] [-engagement-required]] [-profile p] [-hybrid] [-pdfa full|basic] [-roots roots.pem] [-json] invoice.pdf|invoice.xml
 //	zerechnung embed -xml invoice.xml [-profile p] [-attach file]... [-require-pdfa] [-o out.pdf] input.pdf
 //	zerechnung sign -key key.pem -cert cert.pem [-reason r] [-location l] [-certify 1|2|3] [-o out.pdf] input.pdf
 //	zerechnung json invoice.pdf|invoice.xml|invoice.xml.p7m
-//	zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-al] [-dk] [-face]
+//	zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-al] [-rs] [-dk] [-face]
 //
 // validate exits with status 1 when the invoice has errors. With -platform,
 // it validates as an approved platform of the French reform does before it
@@ -88,14 +88,14 @@ invoices and also opens a FatturaPA file signed in CAdES (.xml.p7m).
 Usage:
   zerechnung extract [-o out.xml] invoice.pdf
   zerechnung info invoice.pdf
-  zerechnung validate [-fr] [-de] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-al] [-face] [-auto] [-platform] [-reject-basicwl] [-choruspro [-service-required] [-engagement-required]] [-profile p] [-hybrid] [-pdfa full|basic] [-roots roots.pem] [-json] invoice.pdf|invoice.xml
+  zerechnung validate [-fr] [-de] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-al] [-rs] [-face] [-auto] [-platform] [-reject-basicwl] [-choruspro [-service-required] [-engagement-required]] [-profile p] [-hybrid] [-pdfa full|basic] [-roots roots.pem] [-json] invoice.pdf|invoice.xml
   zerechnung embed -xml invoice.xml [-profile p] [-attach file]... [-require-pdfa] [-convert-pdfa] [-o out.pdf] input.pdf
   zerechnung sign -key key.pem -cert cert.pem [-reason r] [-location l] [-contact c] [-name n] [-field f] [-certify 1|2|3] [-hash sha256|sha384|sha512] [-pss] [-o out.pdf] input.pdf
   zerechnung pdfa [-o out.pdf] input.pdf
   zerechnung json invoice.pdf|invoice.xml|invoice.xml.p7m
-  zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-al] [-dk] [-face]
+  zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-al] [-rs] [-dk] [-face]
 
-Profiles: minimum, basicwl, basic, en16931, extended, xrechnung, extended-ctc-fr, peppol, peppol-self-billing, nlcius, cius-it, cius-pt, cius-ro, cius-hr.
+Profiles: minimum, basicwl, basic, en16931, extended, xrechnung, extended-ctc-fr, peppol, peppol-self-billing, nlcius, cius-it, cius-pt, cius-ro, cius-hr, cius-rs.
 `
 
 // stderr receives the usage, the errors and the warnings of the commands.
@@ -249,6 +249,7 @@ func validateCmd(args []string, w io.Writer) (int, error) {
 	cro := fs.Bool("hr", false, "apply the Croatian rules HR-BR of the CIUS-HR and the check of the OIB (applied anyway when BT-24 is a CIUS-HR identifier)")
 	lgma := fs.Bool("lgma", false, "apply the rules BR-IE of the CIUS of the Irish local government (LGMA) for purchase order based invoices, beyond Peppol BIS")
 	alb := fs.Bool("al", false, "apply the Albanian requirements of the e-invoice beyond EN 16931 (AL-*; applied anyway when BT-24 gives the Albanian specification, and with -auto to a seller in Albania)")
+	srb := fs.Bool("rs", false, "apply the Serbian rules RS of the CIUS-RS of the SEF and of its extension (applied anyway when BT-24 is a CIUS-RS identifier)")
 	face := fs.Bool("face", false, "apply the FACe checks of Spanish B2G invoices: a Facturae document must be signed in XAdES-EPES under the signature policy of Facturae, and its signature verify (trust in the certificate and its revocation are not checked)")
 	profile := fs.String("profile", "", "validate against this profile instead of BT-24")
 	hybrid := fs.Bool("hybrid", false, "the XML is the invoice of a Factur-X PDF: check an EN 16931 invoice against the Factur-X schematron (always the case for a PDF)")
@@ -287,7 +288,7 @@ func validateCmd(args []string, w io.Writer) (int, error) {
 			return 0, fmt.Errorf("unknown profile %q", *profile)
 		}
 	}
-	if *fr || *de || *cpro || *pep || *nl || *ita || *por || *rou || *svk || *cro || *lgma || *alb || *face {
+	if *fr || *de || *cpro || *pep || *nl || *ita || *por || *rou || *svk || *cro || *lgma || *alb || *srb || *face {
 		opts.Rules = validate.Default
 		if *fr {
 			opts.Rules |= validate.France
@@ -324,6 +325,9 @@ func validateCmd(args []string, w io.Writer) (int, error) {
 		}
 		if *alb {
 			opts.Rules |= validate.Albania
+		}
+		if *srb {
+			opts.Rules |= validate.Serbia
 		}
 		if *face {
 			opts.Rules |= validate.FACe
@@ -828,6 +832,7 @@ func rulesCmd(args []string) error {
 	cro := fs.Bool("hr", false, "include the Croatian rules of the CIUS-HR")
 	lgma := fs.Bool("lgma", false, "include the rules of the CIUS of the Irish local government (LGMA)")
 	alb := fs.Bool("al", false, "include the Albanian requirements of the e-invoice")
+	srb := fs.Bool("rs", false, "include the Serbian rules of the CIUS-RS of the SEF")
 	den := fs.Bool("dk", false, "include the Danish rules of the OIOUBL schematron (applied to an OIOUBL document whatever the rule sets)")
 	face := fs.Bool("face", false, "include the FACe checks of the signature of a Facturae document")
 	if err := fs.Parse(args); err != nil {
@@ -869,6 +874,9 @@ func rulesCmd(args []string) error {
 	}
 	if *alb {
 		set |= validate.Albania
+	}
+	if *srb {
+		set |= validate.Serbia
 	}
 	if *den {
 		set |= validate.Denmark

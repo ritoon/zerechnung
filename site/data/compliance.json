@@ -36,7 +36,8 @@
     {"code": "CH", "eu": false, "b2g": "since 2016", "b2b": "none", "cover": [["QR-bill", "yes"], ["eBill", "no"]]},
     {"code": "MK", "eu": false, "b2g": "planned 2027", "b2b": "planned 2027", "cover": [["e-Faktura", "no"]]},
     {"code": "GB", "eu": false, "b2g": "reception 2019", "b2b": "from 2029", "cover": [["Peppol BIS 3.0", "yes"]]},
-    {"code": "AL", "eu": false, "b2g": "since 2021", "b2b": "since 2021", "cover": [["EN 16931", "yes"], ["Fiskalizimi", "no"]]}
+    {"code": "AL", "eu": false, "b2g": "since 2021", "b2b": "since 2021", "cover": [["EN 16931", "yes"], ["Fiskalizimi", "no"]]},
+    {"code": "RS", "eu": false, "b2g": "since 2022", "b2b": "since 2023", "cover": [["CIUS-RS", "yes"]]}
   ],
   "details": [
     {
@@ -150,6 +151,15 @@
         {"text": "cp_hr_oib", "status": "yes", "rules": ["Croatia"]},
         {"text": "cp_hr_fisk", "status": "no"},
         {"text": "cp_hr_send", "status": "no"}
+      ]
+    },
+    {
+      "code": "RS",
+      "checks": [
+        {"text": "cp_rs_cius", "status": "yes", "rules": ["Serbia"]},
+        {"text": "cp_rs_ids", "status": "partial", "rules": ["Serbia"]},
+        {"text": "cp_rs_ext", "status": "partial", "rules": ["ubl"]},
+        {"text": "cp_rs_send", "status": "no"}
       ]
     },
     {

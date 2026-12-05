@@ -571,13 +571,13 @@ func xmlProfile(root, id string) (p invoice.Profile, zf1 bool) {
 }
 
 // sameLevel maps EXTENDED-CTC-FR to EXTENDED, PEPPOL, PEPPOL-SELF-BILLING,
-// NLCIUS, CIUS-IT, CIUS-PT, CIUS-RO and CIUS-HR to EN 16931: the Factur-X
+// NLCIUS, CIUS-IT, CIUS-PT, CIUS-RO, CIUS-HR and CIUS-RS to EN 16931: the Factur-X
 // specification defines no XMP ConformanceLevel of their own.
 func sameLevel(p invoice.Profile) invoice.Profile {
 	switch p {
 	case invoice.ProfileExtendedCTCFR:
 		return invoice.ProfileExtended
-	case invoice.ProfilePeppol, invoice.ProfilePeppolSelfBilling, invoice.ProfileNLCIUS, invoice.ProfileCIUSIT, invoice.ProfileCIUSPT, invoice.ProfileCIUSRO, invoice.ProfileCIUSHR:
+	case invoice.ProfilePeppol, invoice.ProfilePeppolSelfBilling, invoice.ProfileNLCIUS, invoice.ProfileCIUSIT, invoice.ProfileCIUSPT, invoice.ProfileCIUSRO, invoice.ProfileCIUSHR, invoice.ProfileCIUSRS:
 		return invoice.ProfileEN16931
 	}
 	return p
