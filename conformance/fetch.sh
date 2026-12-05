@@ -454,8 +454,8 @@ vars=(
 	"FX_ESLOG=$DEST/eslog/e-SLOG-2.0-08-2020-EN.zip"
 	"FX_KSEF=$DEST/ksef"
 	"FX_KSEF_XSD=$DEST/ksef-xsd"
-	"FX_RS=$DEST/cius-rs"
 	"FX_UBLTR=$DEST/ubltr/UBL-TR1.2.1_Paketi.zip"
 	"FX_EFATURA=$DEST/ubltr/e-FaturaPaketi-29.zip"
+	"FX_RS=$DEST/cius-rs"
 )
 export_vars "${vars[@]}"
