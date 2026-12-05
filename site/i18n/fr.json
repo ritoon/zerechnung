@@ -372,6 +372,10 @@
     "cp_tr_rules": "Règles métier du schematron de la GİB (codes, scénarios et types de facture, numéros fiscaux, totaux)",
     "cp_tr_seal": "Cachet électronique financier (mali mühür) ou signature électronique de la facture, signature XAdES dans l'extension UBL",
     "cp_tr_send": "Envoi à la GİB ou par un intégrateur privé, réponses applicatives, e-İrsaliye et e-Defter",
+    "cp_ua_intro": "Depuis le 1er janvier 2015, les assujettis ukrainiens à la TVA émettent la facture fiscale (податкова накладна) sous forme électronique seulement, et l'enregistrent dans le registre unifié des factures fiscales (ЄРПН) de la DPS, l'administration fiscale, signée d'une signature électronique qualifiée. C'est un document fiscal, distinct de la facture commerciale : aucune facture électronique n'est obligatoire entre entreprises ni envers les acheteurs publics, et les échanges pilotes de factures électroniques avec la Pologne et l'Arménie (2021) ont utilisé Peppol BIS Billing 3.0. La facture fiscale est hors du périmètre de ZeRechnung : sa signature repose sur des algorithmes ukrainiens que la bibliothèque standard de Go n'offre pas, et une facture fiscale ni signée ni enregistrée ne sert à rien.",
+    "cp_ua_pn": "Facture fiscale J1201016 et calcul de correction J1201216 de la DPS : schémas XML, lecture et écriture",
+    "cp_ua_sign": "Signature électronique qualifiée en DSTU 4145-2002, avec le hachage GOST 34.311-95 ou Kupyna (DSTU 7564:2014)",
+    "cp_ua_send": "Enregistrement dans le ЄРПН, et le SAF-T UA remis sur demande lors d'un contrôle",
 
     "country_AT": "Autriche",
     "country_BE": "Belgique",
@@ -410,6 +414,7 @@
     "country_CH": "Suisse",
     "country_MK": "Macédoine du Nord",
     "country_GB": "Royaume-Uni",
-    "country_TR": "Turquie"
+    "country_TR": "Turquie",
+    "country_UA": "Ukraine"
   }
 }

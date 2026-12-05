@@ -372,6 +372,10 @@
     "cp_tr_rules": "Regras de negócio do schematron da GİB (códigos, cenários e tipos de fatura, números fiscais, totais)",
     "cp_tr_seal": "Selo eletrónico financeiro (mali mühür) ou assinatura eletrónica da fatura, uma assinatura XAdES na extensão UBL",
     "cp_tr_send": "Envio à GİB ou por um integrador privado, respostas aplicacionais, e-İrsaliye e e-Defter",
+    "cp_ua_intro": "Desde 1 de janeiro de 2015, os sujeitos passivos de IVA ucranianos emitem a fatura fiscal (податкова накладна) apenas em forma eletrónica e registam-na no registo unificado de faturas fiscais (ЄРПН) da DPS, a administração fiscal, assinada com uma assinatura eletrónica qualificada. É um documento fiscal, distinto da fatura comercial: nenhuma fatura eletrónica é obrigatória entre empresas nem para os compradores públicos, e as trocas piloto de faturas eletrónicas com a Polónia e a Arménia (2021) usaram Peppol BIS Billing 3.0. A fatura fiscal fica fora do âmbito do ZeRechnung: a sua assinatura assenta em algoritmos ucranianos que a biblioteca padrão de Go não oferece, e uma fatura fiscal que não é assinada nem registada não serve para nada.",
+    "cp_ua_pn": "Fatura fiscal J1201016 e cálculo de correção J1201216 da DPS: esquemas XML, leitura e escrita",
+    "cp_ua_sign": "Assinatura eletrónica qualificada em DSTU 4145-2002, com o hash GOST 34.311-95 ou Kupyna (DSTU 7564:2014)",
+    "cp_ua_send": "Registo no ЄРПН, e o SAF-T UA entregue a pedido durante uma inspeção",
 
     "country_AT": "Áustria",
     "country_BE": "Bélgica",
@@ -410,6 +414,7 @@
     "country_CH": "Suíça",
     "country_MK": "Macedónia do Norte",
     "country_GB": "Reino Unido",
-    "country_TR": "Turquia"
+    "country_TR": "Turquia",
+    "country_UA": "Ucrânia"
   }
 }
