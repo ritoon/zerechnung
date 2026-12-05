@@ -347,6 +347,10 @@
     "cp_gr_provider": "Daten, die Entscheidung A.1112/2025 der Rechnung eines zertifizierten Anbieters hinzufügt: Name und Website des Anbieters, Ausstellungszeit, Kennung (UID) und SHA-1-Authentifizierungszeichenfolge, QR-Code aus der Antwort von myDATA",
     "cp_gr_mydata": "Steuerliche Zusammenfassung im XML von myDATA, die der Anbieter an die AADE übermittelt",
     "cp_gr_send": "Übermittlung an myDATA und zwischen Anbietern",
+    "cp_mk_intro": "Die zentrale Plattform e-Faktura der Verwaltung für öffentliche Einnahmen (UJP) ist seit dem 5. Januar 2026 im Test: Testrechnungen haben dort keine rechtliche oder steuerliche Wirkung. Das Gesetz, das sie verpflichtend machen würde, war im Dezember 2026 noch ein Entwurf, veröffentlicht im August 2026: freiwillige Nutzung ab dem 1. Oktober 2026, dann Pflicht ab dem 1. April 2027 für umsatzsteuerpflichtige Unternehmen, ab dem 1. Juli 2027 für die übrigen Unternehmen, ab dem 1. Oktober 2027 für den öffentlichen Sektor und ab dem 1. Januar 2028 für alle.",
+    "cp_mk_format": "e-Faktura-Rechnung: ein JSON-Dokument der UJP (Kopf und Inhalt, Codes ihrer Codelisten), weder UBL noch eine Syntax der EN 16931, dessen Spezifikation, noch im Test, im Juni 2026 ihre Struktur geändert hat",
+    "cp_mk_sign": "JWS-Signatur mit dem qualifizierten Zertifikat des Ausstellers, von der Plattform zurückgegebene EUID-Kennung und als QR-Code zu druckender Link",
+    "cp_mk_send": "Übermittlung an die Plattform, Annahme oder Ablehnung durch den Käufer, Stornierung und Korrektur",
     "cp_ch_intro": "Seit dem 1. Oktober 2022 ersetzt die QR-Rechnung von SIX die Einzahlungsscheine: Der Zahlteil der Rechnung trägt einen Swiss QR Code mit Konto, Betrag, Referenz und Parteien. Sie ist keine Rechnung nach EN 16931: Strukturierte Formate (swissDIGIN, Factur-X/ZUGFeRD, Peppol BIS) sind freiwillig, und die Bundesverwaltung verlangt seit 2016 ab CHF 5000 eine E-Rechnung.",
     "cp_ch_qrcode": "Swiss QR Code (Implementation Guidelines 2.4 und 2.3 von SIX): aus der Rechnung erzeugt, Zeile für Zeile geprüft (QR-IBAN und QR-Referenz, Creditor Reference, Prüfziffern, Zeichensatz), Symbol mit Schweizerkreuz als PNG oder SVG",
     "cp_ch_layout": "Zahlteil und Empfangsschein der QR-Rechnung im PDF (Style Guide von SIX)",
@@ -394,6 +398,7 @@
     "country_MD": "Moldau",
     "country_NO": "Norwegen",
     "country_CH": "Schweiz",
+    "country_MK": "Nordmazedonien",
     "country_GB": "Vereinigtes Königreich",
     "country_UA": "Ukraine"
   }

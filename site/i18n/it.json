@@ -347,6 +347,10 @@
     "cp_gr_provider": "Dati che la decisione A.1112/2025 aggiunge alla fattura di un fornitore certificato: nome e sito del fornitore, ora di emissione, identificativo (UID) e stringa di autenticazione SHA-1, codice QR ricavato dalla risposta di myDATA",
     "cp_gr_mydata": "Sintesi fiscale nell'XML di myDATA, che il fornitore trasmette all'AADE",
     "cp_gr_send": "Trasmissione a myDATA e tra fornitori",
+    "cp_mk_intro": "La piattaforma centrale e-Faktura dell'Ufficio delle entrate pubbliche (UJP) è in prova dal 5 gennaio 2026: le fatture di prova non hanno alcun valore giuridico o fiscale. La legge che la renderebbe obbligatoria era ancora una bozza a dicembre 2026, pubblicata ad agosto 2026: adesione volontaria dal 1° ottobre 2026, poi obbligo dal 1° aprile 2027 per i soggetti IVA, dal 1° luglio 2027 per le altre imprese, dal 1° ottobre 2027 per il settore pubblico e dal 1° gennaio 2028 per tutti.",
+    "cp_mk_format": "Fattura e-Faktura: documento JSON dell'UJP (intestazione e contenuto, codici delle sue tabelle), né UBL né sintassi di EN 16931, la cui specifica, ancora in prova, ha cambiato struttura a giugno 2026",
+    "cp_mk_sign": "Firma JWS con il certificato qualificato dell'emittente, identificativo EUID e link da stampare come codice QR restituiti dalla piattaforma",
+    "cp_mk_send": "Trasmissione alla piattaforma, accettazione o rifiuto da parte dell'acquirente, annullamento e correzione",
     "cp_ch_intro": "Dal 1° ottobre 2022 la QR-fattura di SIX sostituisce le polizze di versamento: la sezione pagamento della fattura porta uno Swiss QR Code con il conto, l'importo, il riferimento e le parti. Non è una fattura EN 16931: i formati strutturati (swissDIGIN, Factur-X/ZUGFeRD, Peppol BIS) sono facoltativi, e l'amministrazione federale esige la fattura elettronica oltre CHF 5000 dal 2016.",
     "cp_ch_qrcode": "Swiss QR Code (Implementation Guidelines 2.4 e 2.3 di SIX): costruito dalla fattura, controllato riga per riga (QR-IBAN e riferimento QR, Creditor Reference, cifre di controllo, set di caratteri), simbolo con la croce svizzera in PNG o SVG",
     "cp_ch_layout": "Sezione pagamento e ricevuta della QR-fattura nel PDF (Style Guide di SIX)",
@@ -394,6 +398,7 @@
     "country_MD": "Moldavia",
     "country_NO": "Norvegia",
     "country_CH": "Svizzera",
+    "country_MK": "Macedonia del Nord",
     "country_GB": "Regno Unito",
     "country_UA": "Ucraina"
   }
