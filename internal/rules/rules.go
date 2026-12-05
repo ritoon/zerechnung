@@ -7,7 +7,7 @@
 // internal/rules/de, internal/rules/choruspro, internal/rules/peppol,
 // internal/rules/nl, internal/rules/it, internal/rules/pt,
 // internal/rules/ro, internal/rules/sk, internal/rules/hr,
-// internal/rules/ie, internal/rules/al) and exports:
+// internal/rules/ie, internal/rules/al, internal/rules/rs) and exports:
 //
 //	func Check(c *rules.Checker)  // runs every rule of the set
 //	var Catalog []rules.RuleInfo  // the rules the set implements
@@ -88,6 +88,7 @@ const (
 	SourceTR        = "UBL-TR"     // Turkish rules of the UBL-TR schematron of the GİB on a UBL-TR invoice (e-Fatura, e-Arşiv)
 	SourceIE        = "BR-IE"      // Irish rules of the CIUS of the local government (LGMA) beyond Peppol BIS
 	SourceAL        = "AL"         // Albanian requirements of the e-invoice beyond EN 16931 (instruction no. 20 of 1.6.2020 and specifications of the DPT)
+	SourceRS        = "RS"         // Serbian rules of the CIUS-RS and its extension (specification of the Ministry of Finance, SEF)
 	SourceSDI       = "SDI"        // controls of the Italian SDI on a FatturaPA file: its signature, its name, its content
 	SourceKSeF      = "KSeF"       // content rules of the brochure of the Polish Ministry of Finance on a structured invoice FA(3) of the KSeF
 	SourceSignature = "signature"  // signatures of a PDF (PAdES): integrity, changes after signing, certificate, time-stamps
