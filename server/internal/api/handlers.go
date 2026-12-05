@@ -28,6 +28,7 @@ import (
 	"github.com/ritoon/zerechnung/internal/rules/dk"
 	"github.com/ritoon/zerechnung/internal/xmltree"
 	"github.com/ritoon/zerechnung/invoice"
+	"github.com/ritoon/zerechnung/ksef"
 	"github.com/ritoon/zerechnung/onlineszamla"
 	"github.com/ritoon/zerechnung/server/internal/metrics"
 	"github.com/ritoon/zerechnung/server/internal/pades"
@@ -475,7 +476,8 @@ func (s *Server) validate(w http.ResponseWriter, r *http.Request) {
 // OIOUBL document, a UBL one, is named OIOUBL: the OIOUBL schematron
 // applies to it, not the rules of EN 16931. The national syntaxes outside
 // EN 16931 (FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG,
-// e-arve, Online Számla) come with their version.
+// e-arve, Online Számla) come with their version, and the structured
+// invoices of the KSeF with their logical structure (FA(3) or FA_RR(1)).
 func xmlFormat(data []byte) string {
 	root, err := xmltree.Parse(data)
 	switch {
@@ -499,6 +501,8 @@ func xmlFormat(data []byte) string {
 		return strings.TrimSpace("e-arve " + earve.Version(root))
 	case onlineszamla.IsInvoiceData(root):
 		return "Online Számla " + onlineszamla.SchemaVersion
+	case ksef.IsFaktura(root):
+		return "KSeF " + ksef.Version(root)
 	case dk.IsOIOUBL(root):
 		return "OIOUBL"
 	case ubl.IsUBL(root):
@@ -848,6 +852,8 @@ func parseInvoices(data []byte) ([]*invoice.Invoice, error) {
 		return earve.ParseAll(data)
 	case perr == nil && onlineszamla.IsInvoiceData(root):
 		return onlineszamla.ParseAll(data)
+	case perr == nil && ksef.IsFaktura(root):
+		inv, err = ksef.Parse(data)
 	case perr == nil && ubl.IsUBL(root):
 		inv, err = ubl.Parse(data)
 	default:
