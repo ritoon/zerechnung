@@ -351,6 +351,11 @@
     "cp_ch_qrcode": "Swiss QR Code (Implementation Guidelines 2.4 y 2.3 de SIX): construido a partir de la factura, controlado línea por línea (QR-IBAN y referencia QR, Creditor Reference, dígitos de control, juego de caracteres), símbolo con la cruz suiza en PNG o SVG",
     "cp_ch_layout": "Sección de pago y recibo de la factura QR en el PDF (Style Guide de SIX)",
     "cp_ch_ebill": "eBill, la factura electrónica de los bancos suizos",
+    "cp_md_intro": "En Moldavia, la factura electrónica pasa por e-Factura, la plataforma del Servicio Fiscal del Estado (SFS): obligatoria para las entregas realizadas en el marco de contratos públicos desde el 1 de enero de 2021, para los contribuyentes inscritos en una lista del SFS y para algunos sectores, como los carburantes (Código Fiscal, art. 117, apdos. 1¹ a 1⁵), voluntaria para los demás. La factura es un XML nacional, firmado en la plataforma o enviado firmado a través de su API SOAP.",
+    "cp_md_format": "XML nacional de e-Factura (Documents, Document, SupplierInfo…), descrito por la guía de integración del SFS (septiembre de 2025): su esquema XSD solo se publica en la ayuda de efactura.sfs.md, reservada a los usuarios identificados",
+    "cp_md_sign": "Firma de la factura en e-Factura (firma móvil, MoldSign, firma automatizada): ningún documento público describe su formato",
+    "cp_md_en16931": "Facturas EN 16931 en UBL o CII, que los compradores públicos tendrían que recibir a partir de la adhesión de Moldavia a la UE, según el proyecto de ley del Ministerio de Finanzas del 17 de febrero de 2026",
+    "cp_md_send": "Transmisión a e-Factura a través de su API SOAP",
 
     "country_AT": "Austria",
     "country_BE": "Bélgica",
@@ -382,6 +387,7 @@
     "country_SE": "Suecia",
     "country_IS": "Islandia",
     "country_LI": "Liechtenstein",
+    "country_MD": "Moldavia",
     "country_NO": "Noruega",
     "country_CH": "Suiza",
     "country_GB": "Reino Unido"
