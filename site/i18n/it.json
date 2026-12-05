@@ -351,6 +351,10 @@
     "cp_ch_qrcode": "Swiss QR Code (Implementation Guidelines 2.4 e 2.3 di SIX): costruito dalla fattura, controllato riga per riga (QR-IBAN e riferimento QR, Creditor Reference, cifre di controllo, set di caratteri), simbolo con la croce svizzera in PNG o SVG",
     "cp_ch_layout": "Sezione pagamento e ricevuta della QR-fattura nel PDF (Style Guide di SIX)",
     "cp_ch_ebill": "eBill, la fattura elettronica delle banche svizzere",
+    "cp_ua_intro": "Dal 1° gennaio 2015 i soggetti passivi IVA ucraini emettono la fattura fiscale (податкова накладна) solo in forma elettronica e la registrano nel registro unificato delle fatture fiscali (ЄРПН) della DPS, l'amministrazione fiscale, firmata con una firma elettronica qualificata. È un documento fiscale, distinto dalla fattura commerciale: nessuna fattura elettronica è obbligatoria tra imprese né verso gli acquirenti pubblici, e gli scambi pilota di fatture elettroniche con la Polonia e l'Armenia (2021) hanno usato Peppol BIS Billing 3.0. La fattura fiscale è fuori dal perimetro di ZeRechnung: la sua firma si basa su algoritmi ucraini che la libreria standard di Go non offre, e una fattura fiscale né firmata né registrata non serve a nulla.",
+    "cp_ua_pn": "Fattura fiscale J1201016 e calcolo di rettifica J1201216 della DPS: schemi XML, lettura e scrittura",
+    "cp_ua_sign": "Firma elettronica qualificata in DSTU 4145-2002, con l'impronta GOST 34.311-95 o Kupyna (DSTU 7564:2014)",
+    "cp_ua_send": "Registrazione nel ЄРПН, e il SAF-T UA consegnato su richiesta durante un controllo",
 
     "country_AT": "Austria",
     "country_BE": "Belgio",
@@ -384,6 +388,7 @@
     "country_LI": "Liechtenstein",
     "country_NO": "Norvegia",
     "country_CH": "Svizzera",
-    "country_GB": "Regno Unito"
+    "country_GB": "Regno Unito",
+    "country_UA": "Ucraina"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "asof": "2026-12-04",
+  "asof": "2026-12-05",
   "countries": [
     {"code": "AT", "eu": true, "b2g": "since 2014", "b2b": "none", "cover": [["Peppol BIS 3.0", "yes"], ["ebInterface", "yes"]]},
     {"code": "BE", "eu": true, "b2g": "since 2022", "b2b": "since 2026", "cover": [["Peppol BIS 3.0", "yes"]]},
@@ -32,7 +32,8 @@
     {"code": "LI", "eu": false, "b2g": "reception 2019", "b2b": "none", "cover": [["EN 16931", "yes"]]},
     {"code": "NO", "eu": false, "b2g": "since 2019", "b2b": "from 2027", "cover": [["EHF (Peppol BIS 3.0)", "yes"]]},
     {"code": "CH", "eu": false, "b2g": "since 2016", "b2b": "none", "cover": [["QR-bill", "yes"], ["eBill", "no"]]},
-    {"code": "GB", "eu": false, "b2g": "reception 2019", "b2b": "from 2029", "cover": [["Peppol BIS 3.0", "yes"]]}
+    {"code": "GB", "eu": false, "b2g": "reception 2019", "b2b": "from 2029", "cover": [["Peppol BIS 3.0", "yes"]]},
+    {"code": "UA", "eu": false, "b2g": "none", "b2b": "none", "cover": [["Податкова накладна", "no"]]}
   ],
   "details": [
     {
@@ -217,6 +218,14 @@
         {"text": "cp_ch_qrcode", "status": "yes", "rules": ["qrbill.Build", "qrbill.Parse", "qrcode"]},
         {"text": "cp_ch_layout", "status": "no"},
         {"text": "cp_ch_ebill", "status": "no"}
+      ]
+    },
+    {
+      "code": "UA",
+      "checks": [
+        {"text": "cp_ua_pn", "status": "no"},
+        {"text": "cp_ua_sign", "status": "no"},
+        {"text": "cp_ua_send", "status": "no"}
       ]
     }
   ]
