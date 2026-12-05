@@ -1,0 +1,157 @@
+package validate
+
+import (
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/ritoon/zerechnung/invoice"
+	"github.com/ritoon/zerechnung/ubltr"
+)
+
+const (
+	ubltrCommercial  = "../ubltr/testdata/ticari.xml"   // TICARIFATURA, SATIS
+	ubltrWithholding = "../ubltr/testdata/tevkifat.xml" // TICARIFATURA, TEVKIFAT
+	ubltrExport      = "../ubltr/testdata/ihracat.xml"  // IHRACAT, ISTISNA
+)
+
+// readSignedUBLTR reads a UBL-TR test invoice, written by ubltr.Marshal
+// with an empty UBL extension, and puts an element in place of its XML
+// signature, which the schema requires there.
+func readSignedUBLTR(t *testing.T, name string) string {
+	t.Helper()
+	doc := readXML(t, name)
+	const empty = "<ext:ExtensionContent></ext:ExtensionContent>"
+	if !strings.Contains(doc, empty) {
+		t.Fatalf("%s: no empty UBL extension", name)
+	}
+	return strings.Replace(doc, empty, `<ext:ExtensionContent><x:Signature xmlns:x="urn:example"/></ext:ExtensionContent>`, 1)
+}
+
+// TestUBLTR checks valid UBL-TR invoices: whatever the rule sets, only the
+// warning UBLTR-02 is reported, and the rules of UBL and EN 16931 do not
+// apply.
+func TestUBLTR(t *testing.T) {
+	for _, tc := range []struct{ name, profile string }{
+		{ubltrCommercial, "TICARIFATURA"}, {ubltrWithholding, "TICARIFATURA"}, {ubltrExport, "IHRACAT"},
+	} {
+		doc := []byte(readSignedUBLTR(t, tc.name))
+		for _, opts := range []*Options{
+			nil,
+			{Rules: Schema},
+			{Rules: Default | France | Germany | GermanyProfile | ChorusPro | Peppol | Netherlands | Italy},
+			{Rules: EN16931},
+			{Auto: true},
+		} {
+			r := XML(doc, opts)
+			if got := ruleIDs(r); !slices.Equal(got, []string{ruleUBLTRScope}) {
+				t.Errorf("%s %+v: findings = %v", tc.name, opts, r.Findings)
+				continue
+			}
+			f := r.Findings[0]
+			if f.Severity != Warning || f.Source != SourceSyntax || f.Path != "/Invoice" || f.Line != 2 ||
+				!strings.Contains(f.Message, "UBL-TR TR1.2 ("+tc.profile+") is not a CIUS of EN 16931") {
+				t.Errorf("%s %+v: UBLTR-02 = %+v", tc.name, opts, f)
+			}
+			if !r.Valid() || r.Profile != invoice.ProfileUnknown {
+				t.Errorf("%s %+v: valid = %v, profile = %v", tc.name, opts, r.Valid(), r.Profile)
+			}
+		}
+	}
+}
+
+// TestUBLTRUnsigned checks an invoice written by ubltr.Marshal: the schema
+// reports the UBL extension left empty for the signature, and only it.
+func TestUBLTRUnsigned(t *testing.T) {
+	r := XML([]byte(readXML(t, ubltrCommercial)), nil)
+	if got := ruleIDs(r); !slices.Equal(got, []string{"XSD-MISSING", ruleUBLTRScope}) ||
+		r.Findings[0].Path != "/Invoice/ext:UBLExtensions/ext:UBLExtension/ext:ExtensionContent" {
+		t.Errorf("findings = %v", r.Findings)
+	}
+}
+
+// TestUBLTRFindings checks the schema and UBLTR-01 on altered copies of a
+// valid UBL-TR invoice. Without the Schema rule set, only UBLTR-02 is left.
+func TestUBLTRFindings(t *testing.T) {
+	for _, c := range []struct {
+		name, old, new string
+		rules          []string
+		path           string
+	}{
+		// UBL-TR requires the UUID that UBL 2.1 leaves optional…
+		{"missing element", "<cbc:UUID>105C5F3D-3D11-5E16-A4B3-DA6E622A4577</cbc:UUID>\n", "",
+			[]string{"XSD-MISSING", ruleUBLTRScope}, "/Invoice"},
+		// … and drops elements of UBL 2.1, such as the buyer reference.
+		{"element of UBL 2.1", "<cbc:LineCountNumeric>", "<cbc:BuyerReference>B-1</cbc:BuyerReference><cbc:LineCountNumeric>",
+			[]string{"XSD-UNEXPECTED", ruleUBLTRScope}, "/Invoice/cbc:BuyerReference"},
+		{"unreadable date", "<cbc:IssueDate>2026-11-20</cbc:IssueDate>", "<cbc:IssueDate>20.11.2026</cbc:IssueDate>",
+			[]string{"XSD-TYPE", ruleUBLTRValue, ruleUBLTRScope}, "/Invoice/cbc:IssueDate"},
+		{"unreadable amount", `<cbc:PayableAmount currencyID="TRY">24300.00<`, `<cbc:PayableAmount currencyID="TRY">24.300,00<`,
+			[]string{"XSD-TYPE", ruleUBLTRValue, ruleUBLTRScope}, "/Invoice/cac:LegalMonetaryTotal/cbc:PayableAmount"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			doc := readSignedUBLTR(t, ubltrCommercial)
+			if !strings.Contains(doc, c.old) {
+				t.Fatalf("%q not found", c.old)
+			}
+			doc = strings.Replace(doc, c.old, c.new, 1)
+			r := XML([]byte(doc), nil)
+			if got := ruleIDs(r); !slices.Equal(got, c.rules) {
+				t.Fatalf("findings = %v", r.Findings)
+			}
+			if f := r.Findings[0]; f.Path != c.path || f.Severity != Error || f.Line == 0 {
+				t.Errorf("first finding = %+v, want the path %s", f, c.path)
+			}
+			if r.Valid() {
+				t.Error("valid")
+			}
+			if r := XML([]byte(doc), &Options{Rules: EN16931 | France}); !slices.Equal(ruleIDs(r), []string{ruleUBLTRScope}) {
+				t.Errorf("without Schema: %v", r.Findings)
+			}
+		})
+	}
+}
+
+// TestUBLTRNotUBL checks that a UBL invoice whose customization identifier
+// is not that of UBL-TR is still validated as UBL.
+func TestUBLTRNotUBL(t *testing.T) {
+	doc := strings.Replace(readSignedUBLTR(t, ubltrCommercial), "<cbc:CustomizationID>TR1.2<", "<cbc:CustomizationID>urn:cen.eu:en16931:2017<", 1)
+	r := XML([]byte(doc), nil)
+	if slices.Contains(ruleIDs(r), ruleUBLTRScope) || r.Valid() {
+		t.Errorf("findings = %v", r.Findings)
+	}
+}
+
+// TestParseUBLTR reads UBL-TR invoices with Parse, as ubltr.Parse, and not
+// as ubl.Parse.
+func TestParseUBLTR(t *testing.T) {
+	doc := readSignedUBLTR(t, ubltrCommercial)
+	inv, r, err := Parse([]byte(doc), nil)
+	if err != nil || inv == nil || inv.Number != "ABC2026000000042" || inv.Turkey == nil || !slices.Equal(ruleIDs(r), []string{ruleUBLTRScope}) {
+		t.Fatalf("Parse = %v, %v, %v", inv, r, err)
+	}
+	doc = strings.Replace(doc, "<cbc:IssueDate>2026-11-20</cbc:IssueDate>", "<cbc:IssueDate>20.11.2026</cbc:IssueDate>", 1)
+	var ie *ubltr.IssuesError
+	if inv, _, err := Parse([]byte(doc), nil); inv == nil || !errors.As(err, &ie) || len(ie.Issues) != 1 {
+		t.Errorf("Parse of an unreadable date = %v, %v", inv, err)
+	}
+}
+
+func TestCatalogUBLTR(t *testing.T) {
+	ids := func(c []RuleInfo) []string {
+		var out []string
+		for _, r := range c {
+			if strings.HasPrefix(r.ID, "UBLTR-") {
+				out = append(out, r.ID)
+			}
+		}
+		return out
+	}
+	if got := ids(Catalog(Schema)); !slices.Equal(got, []string{ruleUBLTRValue, ruleUBLTRScope}) {
+		t.Errorf("Catalog(Schema) UBLTR rules = %v", got)
+	}
+	if got := ids(Catalog(EN16931 | FacturX | France | Germany | Peppol | Netherlands)); got != nil {
+		t.Errorf("Catalog without Schema lists %v", got)
+	}
+}

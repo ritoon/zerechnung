@@ -938,6 +938,49 @@ func TestESLOG(t *testing.T) {
 	}
 }
 
+// TestUBLTR reads a Turkish UBL-TR invoice with json, as UBL-TR and not as
+// UBL, and checks it with validate: the schema of the GİB reports the
+// extension left empty for the signature, UBLTR-02 says that the EN 16931
+// rules are not checked, and an unreadable value is reported.
+func TestUBLTR(t *testing.T) {
+	const name = "../../ubltr/testdata/tevkifat.xml"
+	var out bytes.Buffer
+	if err := jsonCmd([]string{name}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var inv struct {
+		Number string
+		Turkey struct {
+			ProfileID, TypeCode string
+			Withholding         []struct{ TypeCode, TaxAmount string }
+		}
+		Totals struct{ DuePayable string }
+	}
+	if err := json.Unmarshal(out.Bytes(), &inv); err != nil || inv.Number != "DEF2026000000007" || inv.Turkey.ProfileID != "TICARIFATURA" ||
+		inv.Turkey.TypeCode != "TEVKIFAT" || len(inv.Turkey.Withholding) != 1 || inv.Turkey.Withholding[0].TaxAmount != "1800.00" ||
+		inv.Totals.DuePayable != "10200.00" {
+		t.Errorf("json %s: %+v, %v\n%s", name, inv, err, out.String())
+	}
+
+	signed := mutated(t, name, "<ext:ExtensionContent></ext:ExtensionContent>",
+		`<ext:ExtensionContent><ds:Signature xmlns:ds="http://www.w3.org/2000/09/xmldsig#"/></ext:ExtensionContent>`)
+	code, got := runValidate(t, signed)
+	if code != 0 || len(got) != 1 || !got["UBLTR-02"] {
+		t.Errorf("validate %s: code %d, findings %v", signed, code, got)
+	}
+	out.Reset()
+	if code, err := validateCmd([]string{signed}, &out); err != nil || code != 0 || !strings.HasPrefix(out.String(), "Format: UBL-TR TR1.2 (TICARIFATURA)\n") {
+		t.Errorf("validate %s: code %d, %v\n%s", signed, code, err, out.String())
+	}
+	if code, got := runValidate(t, name); code != 1 || len(got) != 2 || !got["XSD-MISSING"] || !got["UBLTR-02"] {
+		t.Errorf("validate of an unsigned invoice: code %d, findings %v", code, got)
+	}
+	bad := mutated(t, name, "<cbc:IssueDate>2026-11-30</cbc:IssueDate>\n  <cbc:IssueTime>", "<cbc:IssueDate>30.11.2026</cbc:IssueDate>\n  <cbc:IssueTime>")
+	if code, got := runValidate(t, bad); code != 1 || !got["UBLTR-01"] || !got["XSD-TYPE"] {
+		t.Errorf("validate of an unreadable date: code %d, findings %v", code, got)
+	}
+}
+
 // TestFinvoice reads a Finvoice invoice with json, and checks it with
 // validate: the schema of its version passes, FV-02 says that the EN 16931
 // rules are not checked, and an unreadable value is reported.

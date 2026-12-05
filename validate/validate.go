@@ -215,6 +215,15 @@
 // KSeF. FA(3) and FA_RR(1) are not syntaxes of EN 16931: the other rule
 // sets do not apply, which the warning KSF-02 says whatever the rule sets.
 //
+// A Turkish UBL-TR invoice (e-Fatura, e-Arşiv: a UBL 2.1 Invoice whose
+// cbc:CustomizationID is TR1.2, see package ubltr) is checked against the
+// UBL-TR 1.2.1 schema of the GİB, part of the Schema rule set, and for
+// values that can be read (UBLTR-01). UBL-TR is not a CIUS of EN 16931:
+// the other rule sets do not apply, which the warning UBLTR-02 says
+// whatever the rule sets. To apply the EN 16931 rules to the data of a
+// UBL-TR invoice, read it with package ubltr and validate the UBL or CII
+// that ubl.Marshal or cii.Marshal write.
+//
 // A CII invoice of the BASIC or EXTENDED profile is checked against the
 // Factur-X 1.09.2 schematron of its profile, the reference of these
 // profiles, which only exist in Factur-X and ZUGFeRD: the CEN rules it
@@ -315,6 +324,7 @@ import (
 	"github.com/ritoon/zerechnung/ksef"
 	"github.com/ritoon/zerechnung/onlineszamla"
 	"github.com/ritoon/zerechnung/teappsxml"
+	"github.com/ritoon/zerechnung/ubltr"
 )
 
 // Finding is a rule violation.
@@ -615,6 +625,9 @@ func Tree(root *xmltree.Node, opts *Options) *Report {
 	case dk.IsOIOUBL(root):
 		checkOIOUBL(root, opts, r)
 		return r
+	case ubltr.IsUBLTR(root):
+		checkUBLTR(root, opts, r)
+		return r
 	case ubl.IsUBL(root):
 		doc = ubl.View(root, opts.Profile)
 	case cii.IsZUGFeRD1(root):
@@ -817,6 +830,7 @@ func Catalog(set RuleSet) []RuleInfo {
 	add(Schema, onlineSzamlaCatalog)
 	add(Schema, eslogCatalog)
 	add(Schema, ksefCatalog)
+	add(Schema, ubltrCatalog)
 	add(Schema, pl.Catalog)
 	add(Schema, ereportingCatalog)
 	add(EN16931, editionCatalog)

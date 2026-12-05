@@ -344,6 +344,15 @@ schemat_FA_RR(1)_v1-1E.xsd        RR/schemat_FA_RR%281%29_v1-1E.xsd           3e
 EOF
 fetch_file "$DEST/ksef/przyklady-fa3.zip" https://www.gov.pl/attachment/937002fa-c6b5-477d-8b56-22105fa728c2 \
 	41ebd3c57144951c65d68a36fbe433285b5791a86a8bd46cb059503e3f8b1e10
+# UBL-TR 1.2.1, the customization of UBL 2.1 of the Turkish Revenue
+# Administration (Gelir İdaresi Başkanlığı, GİB) for the e-Fatura and
+# e-Arşiv invoices (FX_UBLTR, the archive): the package of its schemas,
+# examples and style sheets, from which internal/schema/ubltr_tables_gen.go
+# is generated (internal/schema/gen checks the same sum), and whose 28
+# examples of invoices the tests of packages ubltr and internal/schema read.
+# Not copied into the repository: the GİB states no licence for it.
+fetch_file "$DEST/ubltr/UBL-TR1.2.1_Paketi.zip" https://ebelge.gib.gov.tr/dosyalar/kilavuzlar/UBL-TR1.2.1_Paketi.zip \
+	cb583941b8a8a239c59902c6bc455c0f75d48f2bb81d7d3fbe1ae827f981f7db
 
 # CIUS-RS, the Serbian CIUS of SRPS EN 16931-1 of the Ministry of Finance for
 # the SEF (Sistem e-Faktura): the 17 examples of invoices, advance invoices,
@@ -437,6 +446,7 @@ vars=(
 	"FX_ESLOG=$DEST/eslog/e-SLOG-2.0-08-2020-EN.zip"
 	"FX_KSEF=$DEST/ksef"
 	"FX_KSEF_XSD=$DEST/ksef-xsd"
+	"FX_UBLTR=$DEST/ubltr/UBL-TR1.2.1_Paketi.zip"
 	"FX_RS=$DEST/cius-rs"
 )
 export_vars "${vars[@]}"

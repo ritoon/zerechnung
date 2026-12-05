@@ -371,6 +371,12 @@
     "cp_al_notes": "Fiscalisation data in the invoice notes (time of issue, operator and business unit codes, NIVF, NSLF): their presence is checked, not their content",
     "cp_al_fiscal": "Fiscalisation of the invoice by the DPT (NIVF, NSLF) and its signature",
     "cp_al_cis": "Exchange through the central invoice platform (CIS)",
+    "cp_tr_intro": "Turkish taxpayers registered with the e-invoice system of the Revenue Administration (GİB), mandatory since 2014 above thresholds of gross sales lowered since, send each other e-invoices (e-Fatura) and issue e-archive invoices (e-Arşiv) to the other buyers; public administrations receive e-invoices since 2019. Both are UBL-TR documents, the national profile of UBL 2.1, sealed with the financial seal (mali mühür) of the company or signed, and go through the GİB or a private integrator. UBL-TR is not a CIUS of EN 16931.",
+    "cp_tr_ubltr": "UBL-TR 1.2.1 invoices of the GİB (e-Fatura, e-Arşiv): the XML schema of the UBL-TR package and the values that cannot be read",
+    "cp_tr_read": "UBL-TR invoices read into the invoice model, which follows EN 16931, the Turkish data in a national block (scenario, type, tax offices, withholdings, exemptions), and written from an invoice read in UBL or CII",
+    "cp_tr_rules": "Business rules of the schematron of the GİB (codes, scenarios and types of invoice, tax numbers, totals)",
+    "cp_tr_seal": "Financial seal (mali mühür) or e-signature of the invoice, a XAdES signature in the UBL extension",
+    "cp_tr_send": "Sending to the GİB or through a private integrator, application responses, e-İrsaliye and e-Defter",
     "cp_ua_intro": "Since 1 January 2015, Ukrainian VAT payers issue the tax invoice (податкова накладна) in electronic form only, and register it in the unified register of tax invoices (ЄРПН) of the DPS, the tax administration, signed with a qualified electronic signature. It is a fiscal document, distinct from the commercial invoice: no e-invoice is mandatory between businesses or to public buyers, and the pilot exchanges of e-invoices with Poland and Armenia (2021) used Peppol BIS Billing 3.0. The tax invoice is out of the scope of ZeRechnung: its signature relies on Ukrainian algorithms that the standard library of Go does not offer, and a tax invoice that is neither signed nor registered serves no purpose.",
     "cp_ua_pn": "Tax invoice J1201016 and adjustment calculation J1201216 of the DPS: XML schemas, reading and writing",
     "cp_ua_sign": "Qualified electronic signature in DSTU 4145-2002, with the hash GOST 34.311-95 or Kupyna (DSTU 7564:2014)",
@@ -414,6 +420,7 @@
     "country_CH": "Switzerland",
     "country_MK": "North Macedonia",
     "country_GB": "United Kingdom",
+    "country_TR": "Turkey",
     "country_UA": "Ukraine"
   }
 }
