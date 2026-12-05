@@ -47,6 +47,13 @@ type Turkey struct {
 	// IssueTime is the time of issue (cbc:IssueTime), as written
 	// (xs:time, 14:42:00).
 	IssueTime string
+	// PeriodStartTime and PeriodEndTime are the times of the start and of
+	// the end of the invoicing period (cac:InvoicePeriod/cbc:StartTime and
+	// cbc:EndTime), as written (xs:time, 06:00:00), whose dates are BT-73
+	// and BT-74. UBL-TR requires them, with the dates, for the charging of
+	// an electric vehicle (types SARJ and SARJANLIK).
+	PeriodStartTime string
+	PeriodEndTime   string
 	// CustomizationID is the customization identifier
 	// (cbc:CustomizationID) when it is not TR1.2, which ubltr.Marshal
 	// writes otherwise.
@@ -193,6 +200,11 @@ type TurkeyVAT struct {
 	// Name is the name of the tax (cac:TaxScheme/cbc:Name) when it is not
 	// KDV, which ubltr.Marshal writes otherwise: Katma Değer Vergisi…
 	Name string
+	// NoTypeCode reports that the subtotal gives no tax type
+	// (cac:TaxScheme/cbc:TaxTypeCode), as two examples of exempt invoices
+	// of the GİB do: ubltr.Marshal then writes neither the tax type 0015
+	// nor the name KDV, but Name when it is set.
+	NoTypeCode bool
 }
 
 // TurkeyParty is the UBL-TR data of a party.
@@ -234,6 +246,38 @@ type TurkeyPerson struct {
 	MiddleName    string // cbc:MiddleName
 	NameSuffix    string // cbc:NameSuffix
 	NationalityID string // cbc:NationalityID
+	// Account is the bank account of the person (cac:FinancialAccount):
+	// that of the traveller of a tax-free sale (YOLCUBERABERFATURA), to
+	// which the VAT is refunded.
+	Account *TurkeyAccount
+	// IdentityDocument is the identity document of the person
+	// (cac:IdentityDocumentReference): the passport of the traveller of a
+	// tax-free sale, which UBL-TR requires for the buyer of type TAXFREE
+	// (cac:BuyerCustomerParty, see Turkey.BuyerCustomer).
+	IdentityDocument *TurkeyIdentityDocument
+}
+
+// TurkeyAccount is a bank account (cac:FinancialAccount).
+type TurkeyAccount struct {
+	ID       string // cbc:ID, the number or the IBAN of the account
+	Currency string // cbc:CurrencyCode, the currency of the account
+	// Note is a note on the account (cbc:PaymentNote).
+	Note string
+	// BranchName and BankName are the names of the branch and of the bank
+	// that keep the account (cac:FinancialInstitutionBranch/cbc:Name and
+	// its cac:FinancialInstitution/cbc:Name).
+	BranchName string
+	BankName   string
+}
+
+// TurkeyIdentityDocument is an identity document of a person
+// (cac:IdentityDocumentReference): its number and its date of issue, which
+// the schema requires, its type and the code of its type.
+type TurkeyIdentityDocument struct {
+	ID        string // cbc:ID, the number of the document
+	IssueDate Date   // cbc:IssueDate
+	TypeCode  string // cbc:DocumentTypeCode
+	Type      string // cbc:DocumentType
 }
 
 // Name returns the first, middle and family names of the person, separated
@@ -313,9 +357,36 @@ type TurkeyLine struct {
 	// BT-159), when it is not the code itself, which ubltr.Marshal writes
 	// otherwise.
 	OriginCountryName string
+	// Instances are the instances of the item (cac:Item/cac:ItemInstance):
+	// the sequence number and the identifier of a machine, which an
+	// invoice of the investment incentive requires for the expenditure type
+	// 01 (YATIRIMTESVIK), the serial number of the charging unit of an
+	// electric vehicle (type SARJANLIK)…
+	Instances []TurkeyItemInstance
 	// Delivery is the delivery of the goods of the line (cac:Delivery),
 	// which an export invoice (IHRACAT) gives line by line.
 	Delivery *TurkeyDelivery
+}
+
+// TurkeyItemInstance is an instance of an item (cac:ItemInstance): a
+// machine, a unit, a lot of goods.
+type TurkeyItemInstance struct {
+	// ProductTraceID is the trace identifier of the instance
+	// (cbc:ProductTraceID): the sequence number of a machine of the
+	// investment incentive (makine teçhizat sıra no).
+	ProductTraceID  string
+	ManufactureDate Date   // cbc:ManufactureDate
+	ManufactureTime string // cbc:ManufactureTime, as written (xs:time)
+	BestBeforeDate  Date   // cbc:BestBeforeDate
+	RegistrationID  string // cbc:RegistrationID
+	// SerialID is the serial number of the instance (cbc:SerialID): the
+	// identifier of a machine of the investment incentive (makine ID).
+	SerialID string
+	// LotNumberID and LotExpiryDate are the number and the expiry date of
+	// the lot of the instance (cac:LotIdentification/cbc:LotNumberID and
+	// cbc:ExpiryDate).
+	LotNumberID   string
+	LotExpiryDate Date
 }
 
 // TurkeyDelivery is the delivery of the goods of a line (cac:Delivery of

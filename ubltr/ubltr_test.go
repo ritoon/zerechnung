@@ -317,6 +317,181 @@ func TestExport(t *testing.T) {
 	})
 }
 
+// day returns the date s (2006-01-02).
+func day(t *testing.T, s string) invoice.Date {
+	t.Helper()
+	d, err := invoice.ParseISODate(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// TestTurkishData writes the data of UBL-TR that the test invoices do not
+// carry, in two invoices derived from the commercial test invoice: the
+// times of the invoicing period and the serial numbers of the charging
+// units of an invoice of the charging of an electric vehicle (ENERJI,
+// SARJANLIK), with every value of an instance of an item, and the passport
+// and the bank account of the traveller of a tax-free sale
+// (YOLCUBERABERFATURA). Each invoice is written in the order of the schema,
+// meets the rules of the UBL-TR schematron that require these data, which
+// it breaks without them, and reads back to the same invoice; strict
+// Marshal loses nothing, and strict ubl.Marshal and cii.Marshal report
+// these data as lost.
+func TestTurkishData(t *testing.T) {
+	charging := parse(t, commercial)
+	charging.Turkey.ProfileID, charging.Turkey.TypeCode = "ENERJI", "SARJANLIK"
+	charging.InvoicingPeriod = invoice.Period{Start: day(t, "2026-11-24"), End: day(t, "2026-11-24")}
+	charging.Turkey.PeriodStartTime, charging.Turkey.PeriodEndTime = "18:05:00", "18:47:30"
+	charging.Buyer.IDs = append(charging.Buyer.IDs, invoice.Identifier{ID: "06ABC123", Scheme: "PLAKA"})
+	for i := range charging.Lines {
+		l := &charging.Lines[i]
+		if l.Turkey == nil {
+			l.Turkey = new(invoice.TurkeyLine)
+		}
+		l.Turkey.Instances = []invoice.TurkeyItemInstance{{SerialID: "DC-0042-" + l.ID}}
+	}
+	charging.Lines[0].Turkey.Instances = append(charging.Lines[0].Turkey.Instances, invoice.TurkeyItemInstance{
+		ProductTraceID: "MT-7", ManufactureDate: day(t, "2025-03-14"), ManufactureTime: "10:30:00",
+		BestBeforeDate: day(t, "2035-03-14"), RegistrationID: "EPDK-2025-118", SerialID: "AC-0007",
+		LotNumberID: "L2025-11", LotExpiryDate: day(t, "2030-12-31"),
+	})
+
+	taxFree := parse(t, commercial)
+	taxFree.Turkey.ProfileID, taxFree.Turkey.TypeCode = "YOLCUBERABERFATURA", "ISTISNA"
+	taxFree.Turkey.BuyerCustomer = &invoice.Party{
+		Name:    "Emma Clarke",
+		IDs:     []invoice.Identifier{{ID: "TAXFREE", Scheme: "PARTYTYPE"}},
+		Address: invoice.Address{City: "London", CountryCode: "GB"},
+		Turkey: &invoice.TurkeyParty{
+			Address: invoice.TurkeyAddress{CitySubdivision: "Camden"},
+			Person: &invoice.TurkeyPerson{
+				FirstName: "Emma", FamilyName: "Clarke", NationalityID: "GB",
+				Account: &invoice.TurkeyAccount{
+					ID: "GB33BUKB20201555555555", Currency: "GBP", Note: "KDV iadesi",
+					BranchName: "Camden", BankName: "Example Bank",
+				},
+				IdentityDocument: &invoice.TurkeyIdentityDocument{ID: "P1234567", IssueDate: day(t, "2022-05-10"), Type: "PASAPORT"},
+			},
+		},
+	}
+	taxFree.SellerTaxRepresentative = &invoice.Party{
+		IDs: []invoice.Identifier{
+			{ID: "3880612445", Scheme: "ARACIKURUMVKN"}, {ID: "urn:mail:yolcuberaberpk@ornek.com.tr", Scheme: "ARACIKURUMETIKET"},
+		},
+		Address: invoice.Address{City: "İstanbul", CountryCode: "TR"},
+		Turkey:  &invoice.TurkeyParty{Address: invoice.TurkeyAddress{CitySubdivision: "Bakırköy"}},
+	}
+
+	for _, tc := range []struct {
+		name    string
+		inv     *invoice.Invoice
+		written []string // the data, as Marshal writes it
+		lost    []string // national data that strict ubl.Marshal and cii.Marshal report
+		drop    func()   // removes the data
+		rules   []string // rules of the schematron that the invoice breaks without the data
+	}{
+		{
+			"SARJANLIK", charging,
+			[]string{
+				"<cac:InvoicePeriod><cbc:StartDate>2026-11-24</cbc:StartDate><cbc:StartTime>18:05:00</cbc:StartTime>" +
+					"<cbc:EndDate>2026-11-24</cbc:EndDate><cbc:EndTime>18:47:30</cbc:EndTime></cac:InvoicePeriod>",
+				"</cac:SellersItemIdentification><cac:ItemInstance><cbc:SerialID>DC-0042-1</cbc:SerialID></cac:ItemInstance>" +
+					"<cac:ItemInstance><cbc:ProductTraceID>MT-7</cbc:ProductTraceID><cbc:ManufactureDate>2025-03-14</cbc:ManufactureDate>" +
+					"<cbc:ManufactureTime>10:30:00</cbc:ManufactureTime><cbc:BestBeforeDate>2035-03-14</cbc:BestBeforeDate>" +
+					"<cbc:RegistrationID>EPDK-2025-118</cbc:RegistrationID><cbc:SerialID>AC-0007</cbc:SerialID>" +
+					"<cac:LotIdentification><cbc:LotNumberID>L2025-11</cbc:LotNumberID><cbc:ExpiryDate>2030-12-31</cbc:ExpiryDate>" +
+					"</cac:LotIdentification></cac:ItemInstance></cac:Item>",
+			},
+			[]string{"EXT Turkey.PeriodStartTime", "EXT Turkey.PeriodEndTime", "EXT Lines[0].Turkey.Instances", "EXT Lines[1].Turkey.Instances"},
+			func() {
+				charging.Turkey.PeriodStartTime, charging.Turkey.PeriodEndTime = "", ""
+				charging.Lines[1].Turkey.Instances = nil
+			},
+			[]string{"EnerjiInvoicePeriodCheck /Invoice", "EnerjiItemInstanceSerialIDCheck /Invoice/cac:InvoiceLine[2]"},
+		},
+		{
+			"YOLCUBERABERFATURA", taxFree,
+			[]string{
+				"<cac:Person><cbc:FirstName>Emma</cbc:FirstName><cbc:FamilyName>Clarke</cbc:FamilyName><cbc:NationalityID>GB</cbc:NationalityID>" +
+					"<cac:FinancialAccount><cbc:ID>GB33BUKB20201555555555</cbc:ID><cbc:CurrencyCode>GBP</cbc:CurrencyCode>" +
+					"<cbc:PaymentNote>KDV iadesi</cbc:PaymentNote><cac:FinancialInstitutionBranch><cbc:Name>Camden</cbc:Name>" +
+					"<cac:FinancialInstitution><cbc:Name>Example Bank</cbc:Name></cac:FinancialInstitution></cac:FinancialInstitutionBranch>" +
+					"</cac:FinancialAccount><cac:IdentityDocumentReference><cbc:ID>P1234567</cbc:ID><cbc:IssueDate>2022-05-10</cbc:IssueDate>" +
+					"<cbc:DocumentType>PASAPORT</cbc:DocumentType></cac:IdentityDocumentReference></cac:Person>",
+			},
+			[]string{"EXT Turkey.BuyerCustomer"},
+			func() { taxFree.Turkey.BuyerCustomer.Turkey.Person.IdentityDocument = nil },
+			[]string{"PassportIDCheck /Invoice/cac:BuyerCustomerParty"},
+		},
+	} {
+		out := marshal(t, tc.inv, &ubltr.MarshalOptions{Indent: true, Strict: true})
+		r := validate.XML(out, nil)
+		if !unsigned(r) || len(turkish(r)) != 0 {
+			t.Errorf("%s:\n%s", tc.name, r)
+		}
+		flat := string(marshal(t, tc.inv, nil))
+		for _, s := range tc.written {
+			if !strings.Contains(flat, s) {
+				t.Errorf("%s: %s not written:\n%s", tc.name, s, flat)
+			}
+		}
+		back, err := ubltr.Parse(out)
+		if err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if !reflect.DeepEqual(back, tc.inv) {
+			t.Errorf("%s: the invoice read back differs:\n%+v\n%+v", tc.name, back, tc.inv)
+		}
+		_, err = ubl.Marshal(tc.inv, &ubl.MarshalOptions{Strict: true})
+		var ue *ubl.LossError
+		if !errors.As(err, &ue) {
+			t.Fatalf("%s: strict ubl.Marshal: %v", tc.name, err)
+		}
+		_, err = cii.Marshal(tc.inv, &cii.MarshalOptions{Strict: true})
+		var ce *cii.LossError
+		if !errors.As(err, &ce) {
+			t.Fatalf("%s: strict cii.Marshal: %v", tc.name, err)
+		}
+		for _, term := range tc.lost {
+			if !slices.Contains(ue.Terms, term) || !slices.Contains(ce.Terms, term) {
+				t.Errorf("%s: %s not reported as lost: UBL %q, CII %q", tc.name, term, ue.Terms, ce.Terms)
+			}
+		}
+		tc.drop()
+		if got := turkish(validate.XML(marshal(t, tc.inv, nil), nil)); !slices.Equal(got, tc.rules) {
+			t.Errorf("%s without the data: rules %q, want %q", tc.name, got, tc.rules)
+		}
+	}
+}
+
+// TestVATWithoutType writes back a VAT subtotal without tax type, as two
+// examples of exempt invoices of the GİB give it: Marshal writes neither
+// the tax type 0015 nor the name KDV, but the name read.
+func TestVATWithoutType(t *testing.T) {
+	src := string(read(t, export))
+	const scheme = "<cac:TaxScheme>\n          <cbc:Name>KDV</cbc:Name>\n          <cbc:TaxTypeCode>0015</cbc:TaxTypeCode>\n        </cac:TaxScheme>"
+	if strings.Count(src, scheme) != 1 {
+		t.Fatalf("%s: no single VAT tax scheme of the document", export)
+	}
+	for _, tc := range []struct{ scheme, name string }{
+		{"<cac:TaxScheme></cac:TaxScheme>", ""},
+		{"<cac:TaxScheme>\n          <cbc:Name>KDV</cbc:Name>\n        </cac:TaxScheme>", "KDV"},
+	} {
+		data := strings.Replace(src, scheme, tc.scheme, 1)
+		inv, err := ubltr.Parse([]byte(data))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tv := inv.VATBreakdown[0].Turkey; !tv.NoTypeCode || tv.Name != tc.name {
+			t.Errorf("%q: national block of the VAT %+v", tc.name, tv)
+		}
+		if out := marshal(t, inv, &ubltr.MarshalOptions{Indent: true, Strict: true}); string(out) != data {
+			t.Errorf("%q: Marshal differs from the source:\n%s", tc.name, out)
+		}
+	}
+}
+
 // TestDerived writes an invoice without national block: Marshal derives the
 // scenario, the type, the UUID and the signature, which Parse does not keep
 // in the national block.
@@ -623,52 +798,21 @@ func unsignedRules(ids []string) []string {
 	})
 }
 
-// lostRules are the rules of the UBL-TR schematron that the invoice written
-// back from an example of the GİB raises and the example does not, by name
-// of the example (encoded in code page 857: ı is 0x8D, ş 0x9F). Marshal
-// drops data that the model does not carry, which Unmodeled lists and the
-// rules require: the identity document of the traveller of a tax-free sale
-// (cac:Person/cac:IdentityDocumentReference), the times of the invoice
-// period of the charging of an electric vehicle (cac:InvoicePeriod) and the
-// serial numbers of an item (cac:Item/cac:ItemInstance), which the
-// investment incentive requires for a machine. It writes the tax scheme of
-// the VAT (KDV, 0015) that the two examples of exempt invoices leave empty,
-// to which the rule on the exemption reason of a VAT of zero then applies.
-var lostRules = map[string][]string{
-	"ISTISNA-1.xml":                     {"TaxExemptionReasonCheck /Invoice/cac:TaxTotal/cac:TaxSubtotal"},
-	"ISTISNA-2.xml":                     {"TaxExemptionReasonCheck /Invoice/cac:TaxTotal/cac:TaxSubtotal"},
-	"YOLCUBERABER.xml":                  {"PassportIDCheck /Invoice/cac:BuyerCustomerParty"},
-	"SARJ.xml":                          {"EnerjiInvoicePeriodCheck /Invoice"},
-	"SARJANLIK.xml":                     {"EnerjiInvoicePeriodCheck /Invoice", "EnerjiItemInstanceSerialIDCheck /Invoice/cac:InvoiceLine"},
-	"YTB_Iade_EArs\x8dv.xml":            itemInstance,
-	"YTB_Iade_Efatura.xml":              itemInstance,
-	"YTB_Iade_Ist\x8dsna_EArs\x8dv.xml": itemInstance,
-	"YTB_Iade_Ist\x8dsna_Efatura.xml":   itemInstance,
-	"YTB_Istisna_EArs\x8dv.xml":         itemInstance,
-	"YTB_Istisna_Efatura.xml":           itemInstance,
-	"YTB_Sat\x8ds_EAr\x9fiv.xml":        itemInstance,
-	"YTB_Tevk\x8dfat_EAr\x9fiv.xml":     itemInstance,
-	"YTB_Tevk\x8dfat_Efatura.xml":       itemInstance,
-	"YTB_Tevk\x8dfatIade_EAr\x9fiv.xml": itemInstance,
-	"YTB_Tevk\x8dfatIade_Efatura.xml":   itemInstance,
-}
-
-// itemInstance is the rule that the line of a machine (expenditure type
-// 01) of an invoice of the investment incentive raises without the serial
-// numbers of the machine.
-var itemInstance = []string{"YatirimTesvikItemInstanceCheck /Invoice/cac:InvoiceLine"}
-
 // TestOfficialSamples reads the examples of invoices of the UBL-TR package
 // of the GİB named by FX_UBLTR (conformance/fetch.sh): every invoice reads
 // without issue and is valid against the schema, but the two examples of
 // the HKS whose UBL extension is empty, and its signature verifies, but the
 // two examples whose ds:Signature is an empty template (IHRACAT,
-// YOLCUBERABER); Marshal writes a document valid
-// against the schema but for the signature that reads back to the same
-// document, losing only the data that the model does not carry, and that
-// raises the rules of the UBL-TR schematron of the example, but those of
-// its signature, and those of lostRules. The other documents of the package
-// (despatch advices, application responses) are not UBL-TR invoices.
+// YOLCUBERABER); Marshal writes a document valid against the schema but
+// for the signature that reads back to the same document, losing only the
+// data that the model does not carry, and that raises the rules of the
+// UBL-TR schematron of the example, but those of its signature, and no
+// other: the identity document of the traveller of a tax-free sale, the
+// times of the invoice period of the charging of an electric vehicle, the
+// serial numbers of a machine of the investment incentive and the tax
+// scheme that two exempt invoices leave empty are written back. The other
+// documents of the package (despatch advices, application responses) are
+// not UBL-TR invoices.
 func TestOfficialSamples(t *testing.T) {
 	file := os.Getenv("FX_UBLTR")
 	if file == "" {
@@ -714,7 +858,7 @@ func TestOfficialSamples(t *testing.T) {
 		if !ok {
 			t.Errorf("%s:\n%s", name, r)
 		}
-		want := append(unsignedRules(turkish(r)), lostRules[name]...)
+		want := unsignedRules(turkish(r))
 		slices.Sort(want)
 		unmodeled := inv.Unmodeled()
 		for _, term := range losses(t, inv) {
