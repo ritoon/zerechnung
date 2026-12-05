@@ -354,6 +354,38 @@ fetch_file "$DEST/ksef/przyklady-fa3.zip" https://www.gov.pl/attachment/937002fa
 fetch_file "$DEST/ubltr/UBL-TR1.2.1_Paketi.zip" https://ebelge.gib.gov.tr/dosyalar/kilavuzlar/UBL-TR1.2.1_Paketi.zip \
 	cb583941b8a8a239c59902c6bc455c0f75d48f2bb81d7d3fbe1ae827f981f7db
 
+# CIUS-RS, the Serbian CIUS of SRPS EN 16931-1 of the Ministry of Finance for
+# the SEF (Sistem e-Faktura): the 17 examples of invoices, advance invoices,
+# credit and debit notes of 11.07.2025 published on page
+# www.efaktura.gov.rs/tekst/en/5392/ (FX_RS, the directory), which the tests
+# of package validate read. The rules of internal/rules/rs are written from
+# the specification of 22.08.2024 (no schematron, validator or XSD of its
+# own is published). Not copied into the repository: the content of
+# efaktura.gov.rs is licensed CC BY-NC-ND 3.0 Serbia, which forbids
+# derivatives; testdata holds fictitious invoices instead.
+EFAKTURA=https://www.efaktura.gov.rs/extfile/en
+while read -r name path sum; do
+	fetch_file "$DEST/cius-rs/$name" "$EFAKTURA/$path" "$sum"
+done <<EOF
+Avansna_faktura.xml                                  5462/Avansna%20faktura.xml                                            c31a610d76d78c66b6ef052a95ea96df2fbc22f822bd06b287d18580e50ccc32
+Faktura_sa_oslobodjenjem_od_PDV-a.xml                5463/Faktura%20sa%20oslobo%C4%91enjem%20od%20PDV-a.xml                8c2d339c732c6c1f390429cb9d421cde3a14281f9b00e3551ca645c708770d07
+Faktura_za_javnu_nabavku.xml                         5464/Faktura%20za%20javnu%20nabavku.xml                               baf3ef6d65053d8777b3e4f14a277a4bac50e2a064a10d459b0b9c99e0c06c19
+Faktura.xml                                          5465/Faktura.xml                                                      68e0c0e87c1a4c5af3a04d2176e86fec736f6be1a25b94a43e5794dccd75b65c
+Dokument_o_smanjenju.xml                             5466/Dokument%20o%20smanjenju.xml                                     c91c4cf5d3b1a06901b054c1dfdcb46a1112bbfdb16ff893471360b608c33623
+Dokument_o_povecanju.xml                             5467/Dokument%20o%20pove%C4%87anju.xml                                47936b4f00382003fc6ce6d0f2dc3837ee3fa43c15c0694d8e763fa10cd45057
+Konacna_faktura.xml                                  5469/Kona%C4%8Dna%20faktura.xml                                       dd47c05edb78d907fb259cdeb266912c71992f921c5fb7c28a7638f5dc9c4632
+Dokument_o_smanjenju_u_periodu.xml                   5470/Dokument%20o%20smanjenju%20u%20periodu.xml                       952b30b31077ffe22618f8f7a0f060e9e826245db4375ba5f7d7a9d8dce440b6
+Dokument_o_smanjenju_za_vise_faktura.xml             5471/Dokument%20o%20smanjenju%20za%20vise%20faktura.xml               126fa031a81bb36e6278624739714db41ebeefc08887e0a2943aedd0032d01db
+Faktura_sa_prilogom.xml                              5472/Faktura%20sa%20prilogom.xml                                      7265a41265edf0112f2a4211689459f24f628841191614fb7ac36ba97409d6d1
+Faktura_sa_popustom.xml                              5473/Faktura%20sa%20popustom.xml                                      8e5d8f1a86042d2de7a2332718ca276f29a7d2d59162b74325e1ad1e719bc0c6
+Faktura_sa_anuliranjem.xml                           5474/Faktura%20sa%20anuliranjem.xml                                   a286e9f0fd4bda7688a71c07c13e42474f41ac10d3cff67563480fd0ee761175
+Faktura_sa_valutom.xml                               5475/Faktura%20sa%20valutom.xml                                       8eab236979b41995ae437827503150650164a99ab260475010db75061b61e69a
+Konacna_faktura_sa_valutom.xml                       5476/Kona%C4%8Dna%20faktura%20sa%20valutom.xml                        badaeb24103e9948d241d4232dcb7564f9b460755bb12e7207582fc4082aeef5
+Dokument_o_smanjenju_po_osnovu_smanjenja_avansa.xml  5479/Dokument%20o%20smanjenju%20po%20osnovu%20smanjenja%20avansa.xml  234855e334cb1455ee0921ab177c059cb22e9d2f81de5daf3d94f6539e5fbe30
+Fiskalizacija_promet_prodaja.xml                     7506/Fiskalizacija%20promet%20prodaja.xml                             16fef8f1b88757b9d61deedbd4355fe2b2fc18dea11d337c3c55deb252f0e942
+Fiskalizacija_promet_refundacija.xml                 7512/Fiskalizacija%20promet%20refundacija.xml                         bd84a4d546bfb368f19110842bdc54856966c42be6053eb92e6082440b87ea78
+EOF
+
 # Reference XML of the valid PDFs of the corpus (FX_CORPUS_XML), extracted by
 # pdfdetach: the attachment named factur-x.xml, xrechnung.xml or
 # zugferd-invoice.xml (any case), else the only XML attachment. Each file has
@@ -415,5 +447,6 @@ vars=(
 	"FX_KSEF=$DEST/ksef"
 	"FX_KSEF_XSD=$DEST/ksef-xsd"
 	"FX_UBLTR=$DEST/ubltr/UBL-TR1.2.1_Paketi.zip"
+	"FX_RS=$DEST/cius-rs"
 )
 export_vars "${vars[@]}"
