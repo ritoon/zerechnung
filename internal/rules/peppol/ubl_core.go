@@ -15,7 +15,7 @@ import (
 // //*[not(*) and not(normalize-space())]: an element without child element
 // whose text is empty or white space.
 func (k *ublChecker) empty(n *xmltree.Node) {
-	if len(n.Children) == 0 && norm(n.Text) == "" {
+	if emptyLeaf(n) {
 		k.fail("PEPPOL-EN16931-R008", n, "")
 	}
 }
