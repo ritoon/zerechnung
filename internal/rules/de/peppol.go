@@ -462,7 +462,7 @@ func (k *ciiPeppol) lineAllowances(n *xmltree.Node, indicator string) (*big.Rat,
 // not(normalize-space())]: an element without child element whose text is
 // empty or white space, but an empty delivery written with the prefix ram.
 func (k *ciiPeppol) empty(n *xmltree.Node) {
-	if len(n.Children) == 0 && norm(n.Text) == "" && qname(n) != "ram:ApplicableHeaderTradeDelivery" {
+	if emptyLeaf(n) && qname(n) != "ram:ApplicableHeaderTradeDelivery" {
 		k.pfail(rP008, rules.Error, n, mP008, "element %s", qname(n))
 	}
 }
@@ -530,7 +530,7 @@ func (k *ublChecker) ublPeppol() {
 func (k *ublChecker) ublPeppolWalk(n *xmltree.Node) {
 	// peppol-ubl-pattern-1: R008, an element without child element whose
 	// text is empty or white space, but cbc:ID of cac:OrderReference.
-	if len(n.Children) == 0 && norm(n.Text) == "" && !(isCbc(n, "ID") && isCac(n.Parent, "OrderReference")) {
+	if emptyLeaf(n) && !(isCbc(n, "ID") && isCac(n.Parent, "OrderReference")) {
 		k.pfail(rP008, rules.Error, n, mP008, "element %s", qname(n))
 	}
 	k.ublPeppolElement(n)
