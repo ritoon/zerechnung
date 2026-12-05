@@ -73,7 +73,7 @@ func openAPI(version string) ([]byte, error) {
 	str := obj{"type": "string"}
 	boolean := obj{"type": "boolean"}
 	validationParams := []obj{
-		q("rules", "Rule sets to add, separated by commas: fr, de, choruspro, peppol, nl, it, pt, ro, sk, hr, lgma, al, face.", str),
+		q("rules", "Rule sets to add, separated by commas: fr, de, choruspro, peppol, nl, it, pt, ro, sk, hr, lgma, al, rs, face.", str),
 		q("auto", "Add the national rules of the seller's country.", boolean),
 		q("profile", "Validate against this profile instead of BT-24.", str),
 		q("platform", "Validate as an approved platform of the French reform before a status 213: the French rules whatever the other options, MINIMUM and BASIC refused, the checks PDF-11, PDF-17, PDF-26 and PDF-27 as errors.", boolean),
@@ -218,7 +218,7 @@ func (g *schemaGen) schema(t reflect.Type) obj {
 	case reflect.TypeFor[invoice.Date]():
 		return obj{"type": "string", "format": "date"}
 	case reflect.TypeFor[invoice.Profile]():
-		return obj{"type": "string", "description": "Profile: MINIMUM, BASIC WL, BASIC, EN 16931, EXTENDED, XRECHNUNG, EXTENDED-CTC-FR, PEPPOL, PEPPOL-SELF-BILLING (UBL only), NLCIUS, CIUS-IT, CIUS-PT (UBL only), CIUS-RO, CIUS-HR (UBL only), or a specification identifier (BT-24)", "examples": []string{"EN 16931"}}
+		return obj{"type": "string", "description": "Profile: MINIMUM, BASIC WL, BASIC, EN 16931, EXTENDED, XRECHNUNG, EXTENDED-CTC-FR, PEPPOL, PEPPOL-SELF-BILLING (UBL only), NLCIUS, CIUS-IT, CIUS-PT (UBL only), CIUS-RO, CIUS-HR (UBL only), CIUS-RS (UBL only), or a specification identifier (BT-24)", "examples": []string{"EN 16931"}}
 	case timeType:
 		return obj{"type": "string", "format": "date-time"}
 	case rawJSON:

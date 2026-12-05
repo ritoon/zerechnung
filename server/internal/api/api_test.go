@@ -572,6 +572,31 @@ func TestValidateAlbania(t *testing.T) {
 	}
 }
 
+// TestValidateSerbia checks the Serbian rule set: ?rules=rs applies it to
+// an invoice that does not declare the CIUS-RS (RS-01 for a CII invoice),
+// and neither ?auto=true nor another rule set does.
+func TestValidateSerbia(t *testing.T) {
+	e := newEnv(t, nil)
+	doc, err := os.ReadFile("../../../internal/rules/fr/testdata/en16931.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for q, want := range map[string]bool{"": false, "?rules=hr": false, "?rules=rs": true, "?rules=serbia": true, "?auto=true": false} {
+		resp, body := e.do("POST", "/v1/validate"+q, "application/xml", doc)
+		var r struct{ Findings []struct{ Rule string } }
+		if err := json.Unmarshal(body, &r); err != nil || resp.StatusCode != 200 {
+			t.Fatalf("%s: status %d: %s", q, resp.StatusCode, body)
+		}
+		got := false
+		for _, f := range r.Findings {
+			got = got || f.Rule == "RS-01"
+		}
+		if got != want {
+			t.Errorf("validate%s: RS-01 reported %v, want %v: %s", q, got, want, body)
+		}
+	}
+}
+
 // TestValidatePlatform checks the platform mode of the French reform: with
 // platform, the French rules apply as errors to the invoice of a German
 // seller, from the query of /v1/validate as from the validation field of
