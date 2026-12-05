@@ -10,8 +10,9 @@
 // schemas of Finanssiala, the TEAPPSXML 3.0 schema of Tieto, the schema of
 // the Estonian e-invoice (e-arve), the schemas of the invoice data of the
 // Hungarian Online Számla 3.0 system of the NAV, the schema of the
-// Slovenian e-SLOG 2.0 invoice and the schemas of the Polish structured
-// invoice FA(3) of the KSeF.
+// Slovenian e-SLOG 2.0 invoice, the schemas of the Polish structured
+// invoice FA(3) of the KSeF and the UBL-TR 1.2.1 schemas of the Turkish
+// e-Fatura and e-Arşiv invoices.
 //
 // Usage:
 //
@@ -29,6 +30,7 @@
 //	go run ./gen -onlineszamla [-src dir] [-o onlineszamla_tables_gen.go]
 //	go run ./gen -eslog [-src dir|zip] [-o eslog_tables_gen.go]
 //	go run ./gen -ksef [-src dir] [-o ksef_tables_gen.go]
+//	go run ./gen -ubltr [-zip UBL-TR1.2.1_Paketi.zip] [-o ubltr_tables_gen.go]
 //
 // In the first form, dir is searched recursively for the main schema of each
 // Factur-X profile: a file whose name ends in _MINIMUM.xsd, _BASICWL.xsd (or
@@ -210,6 +212,18 @@
 // is an element whose content is not checked, the xmldsig schema of the
 // archive being never read.
 //
+// With -ubltr, gen reads the UBL-TR 1.2.1 package of the Turkish Revenue
+// Administration (Gelir İdaresi Başkanlığı, GİB), UBL-TR1.2.1_Paketi.zip,
+// from a local file (-zip) or downloaded from ebelge.gib.gov.tr, checks its
+// SHA-256 and compiles the runtime schema of the Invoice document
+// (UBLTR_1.2.1_Paketi/xsdrt/maindoc/UBL-Invoice-2.1.xsd) with the common
+// schemas it imports, as for -ubl. UBL-TR restricts UBL 2.1 in place: its
+// schemas have the namespaces and file names of OASIS UBL 2.1, with fewer
+// elements and more of them required (the UBL extensions, which hold the
+// signature, the UUID, the time of issue…), so they are compiled into a
+// schema set of their own. The CreditNote document, which the e-Fatura and
+// e-Arşiv invoices do not use, is not compiled.
+//
 // Only the subset of XML Schema used by these schemas is supported: named
 // and anonymous complex types holding one sequence or one choice of element
 // particles (local elements or references to global elements), simple
@@ -282,6 +296,16 @@ const (
 	hrFile       = "UBL2.1 eRačun/XsdUbl/common/HRExtensionAggregateComponents-1.xsd"
 	hrFileSum    = "c5aae7d62509029a987156ddc563972bdc4326658b43c6c424002efecfff275f"
 	nsHR         = "urn:mfin.gov.hr:schema:xsd:HRExtensionAggregateComponents-1"
+)
+
+// The UBL-TR 1.2.1 package of the GİB, whose runtime schemas (ubltrDir)
+// restrict those of OASIS UBL 2.1 under the same names and namespaces.
+const (
+	ubltrArchive = "UBL-TR1.2.1_Paketi.zip"
+	ubltrURL     = "https://ebelge.gib.gov.tr/dosyalar/kilavuzlar/" + ubltrArchive
+	ubltrSum     = "cb583941b8a8a239c59902c6bc455c0f75d48f2bb81d7d3fbe1ae827f981f7db"
+	ubltrDir     = "UBLTR_1.2.1_Paketi"
+	ubltrVersion = "1.2.1"
 )
 
 // The FatturaPA 1.2.4 schema. Schema_VFPR12_v1.2.4.xsd, published for the
@@ -632,7 +656,7 @@ var prefixes = map[string]string{
 func main() {
 	out := flag.String("o", "", "output file (default tables_gen.go, cii_d16b_tables_gen.go with -cii D16B, ubl_tables_gen.go with -ubl)")
 	ubl := flag.Bool("ubl", false, "compile the OASIS UBL 2.1 schemas of Invoice and CreditNote")
-	zipPath := flag.String("zip", "", "with -ubl: path of "+ublArchive+" (downloaded from "+ublURL+" when empty)")
+	zipPath := flag.String("zip", "", "with -ubl: path of "+ublArchive+" (downloaded from "+ublURL+" when empty); with -ubltr: path of "+ubltrArchive+" (downloaded from "+ubltrURL+" when empty)")
 	hrPath := flag.String("hr", "", "with -ubl: path of the Croatian package "+hrArchive+" (downloaded from "+hrURL+" when empty)")
 	cii := flag.String("cii", "", "compile the complete UN/CEFACT CII schema of this version (D16B or D22B)")
 	srcPath := flag.String("src", "", "with -cii: the KoSIT archive (D16B) or a directory holding the schema files; with -fatturapa: the schema file; with -facturae and -ereporting: a directory holding the schema files (downloaded when empty)")
@@ -647,6 +671,7 @@ func main() {
 	ksef := flag.Bool("ksef", false, "compile the schema of the Polish structured invoice "+ksefVersion)
 	teappsxml := flag.Bool("teappsxml", false, "compile the TEAPPSXML "+teappsxmlVersion+" schema of Tieto")
 	eslog := flag.Bool("eslog", false, "compile the schema of the Slovenian e-SLOG "+eslogVersion+" invoice")
+	ubltr := flag.Bool("ubltr", false, "compile the UBL-TR "+ubltrVersion+" schema of the Invoice document")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "usage: gen [-o tables_gen.go] <directory of the Factur-X XSD files>")
 		fmt.Fprintln(os.Stderr, "       gen -cii D16B|D22B [-src path] [-o cii_d16b_tables_gen.go]")
@@ -662,6 +687,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "       gen -ksef [-src dir] [-o ksef_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -teappsxml [-src dir] [-o teappsxml_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -eslog [-src dir|zip] [-o eslog_tables_gen.go]")
+		fmt.Fprintln(os.Stderr, "       gen -ubltr [-zip "+ubltrArchive+"] [-o ubltr_tables_gen.go]")
 		flag.PrintDefaults()
 	}
 	flag.Parse()
@@ -669,6 +695,25 @@ func main() {
 		src []byte
 		err error
 	)
+	if *ubltr {
+		// Compiled on its own: -zip and -o are the only other flags.
+		n := flag.NFlag()
+		if *zipPath != "" {
+			n--
+		}
+		if *out != "" {
+			n--
+		}
+		if n != 1 || flag.NArg() != 0 {
+			flag.Usage()
+			os.Exit(2)
+		}
+		if *out == "" {
+			*out = "ubltr_tables_gen.go"
+		}
+		writeTables(*out)(generateUBLTR(*zipPath))
+		return
+	}
 	if *onlineSzamla || *teappsxml || *eslog || *ksef {
 		// Compiled on its own: -src and -o are the only other flags.
 		n := flag.NFlag()
@@ -972,6 +1017,37 @@ func generateUBL(fsys fs.FS) ([]byte, error) {
 		schemas:    "UBL schemas",
 		roots:      "the root element of each UBL document",
 		extensions: "the global element of each extension schema, which ext:ExtensionContent may hold",
+	})
+}
+
+// generateUBLTR reads the UBL-TR package from path, or downloads it when
+// path is empty, checks its SHA-256 and compiles the schema of the Invoice
+// document.
+func generateUBLTR(path string) ([]byte, error) {
+	zr, err := openArchive(path, ubltrURL, ubltrSum)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", ubltrArchive, err)
+	}
+	fsys, err := fs.Sub(zr, ubltrDir)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", ubltrArchive, err)
+	}
+	return compileUBLTR(fsys)
+}
+
+// compileUBLTR compiles the UBL-TR schema of the Invoice document of fsys,
+// laid out as the UBL 2.1 package (xsdrt/maindoc, xsdrt/common).
+func compileUBLTR(fsys fs.FS) ([]byte, error) {
+	c := newCompiler(true)
+	if err := c.compileSingle(fsys, ublDocs[:1], nil); err != nil {
+		return nil, fmt.Errorf("UBL-TR: %w", err)
+	}
+	return c.emit(ubltrVersion, &setInfo{
+		prefix:  "ubltr",
+		title:   "UBL-TR " + ubltrVersion,
+		source:  fmt.Sprintf("Source: Gelir İdaresi Başkanlığı (GİB), %s (SHA-256 %s),\n// the runtime schemas of Invoice in %s/xsdrt (SHA-256 of each file):", ubltrURL, ubltrSum, ubltrDir),
+		schemas: "UBL-TR schemas",
+		roots:   "the root element of a UBL-TR invoice",
 	})
 }
 
