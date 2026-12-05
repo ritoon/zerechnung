@@ -35,7 +35,8 @@
     {"code": "ME", "eu": false, "b2g": "none", "b2b": "none", "cover": [["e-fiskalizacija", "no"]]},
     {"code": "CH", "eu": false, "b2g": "since 2016", "b2b": "none", "cover": [["QR-bill", "yes"], ["eBill", "no"]]},
     {"code": "MK", "eu": false, "b2g": "planned 2027", "b2b": "planned 2027", "cover": [["e-Faktura", "no"]]},
-    {"code": "GB", "eu": false, "b2g": "reception 2019", "b2b": "from 2029", "cover": [["Peppol BIS 3.0", "yes"]]}
+    {"code": "GB", "eu": false, "b2g": "reception 2019", "b2b": "from 2029", "cover": [["Peppol BIS 3.0", "yes"]]},
+    {"code": "AL", "eu": false, "b2g": "since 2021", "b2b": "since 2021", "cover": [["EN 16931", "yes"], ["Fiskalizimi", "no"]]}
   ],
   "details": [
     {
@@ -237,6 +238,16 @@
         {"text": "cp_md_sign", "status": "no"},
         {"text": "cp_md_en16931", "status": "yes", "rules": ["EN16931"]},
         {"text": "cp_md_send", "status": "no"}
+      ]
+    },
+    {
+      "code": "AL",
+      "checks": [
+        {"text": "cp_al_en16931", "status": "yes", "rules": ["Schema", "EN16931"]},
+        {"text": "cp_al_rules", "status": "yes", "rules": ["Albania"]},
+        {"text": "cp_al_notes", "status": "partial", "rules": ["Albania"]},
+        {"text": "cp_al_fiscal", "status": "no"},
+        {"text": "cp_al_cis", "status": "no"}
       ]
     }
   ]

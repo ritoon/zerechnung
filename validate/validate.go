@@ -7,8 +7,9 @@
 // Dutch rules of NLCIUS (BR-NL), the Italian rules of the CIUS-IT (BR-IT),
 // the Portuguese rules of the CIUS-PT, the Romanian rules of the CIUS-RO
 // (BR-RO), the Slovak requirements of the eFaktúra beyond Peppol BIS
-// (SK-*), the Croatian rules of the CIUS-HR (HR-BR) and the rules of the
-// CIUS of the Irish local government (BR-IE). It also checks the Danish
+// (SK-*), the Croatian rules of the CIUS-HR (HR-BR), the rules of the
+// CIUS of the Irish local government (BR-IE) and the Albanian requirements
+// of the e-invoice beyond EN 16931 (AL-*). It also checks the Danish
 // OIOUBL 2.1 invoices and credit notes against the OIOUBL schematron.
 //
 // The syntax is detected from the root element. A UBL 2.1 Invoice or
@@ -66,6 +67,23 @@
 // Irish buyer, a credit note of type 381 only (BR-IE-2 to BR-IE-8,
 // errors), and the elements it discourages (BR-IE-19 to BR-IE-35,
 // warnings). See package internal/rules/ie.
+//
+// An Albanian electronic invoice (law 87/2019) is an EN 16931 invoice, in
+// UBL 2.1 or CII D16B, whose BT-24 is urn:cen.eu:en16931:2017#compliant#
+// urn:akshi.al:2019:1.0 or urn:cen.eu:en16931:2017. It is checked against
+// the rules of EN 16931 as any other, and in the Albania rule set, which
+// applies whatever the rule sets when BT-24 gives the Albanian
+// specification and which Options.Auto adds for a seller in Albania (BT-40
+// = AL), against what instruction no. 20 of 1 June 2020 and the
+// specifications of the General Directorate of Taxes require beyond
+// EN 16931: the business process, the invoice number of the fiscalisation,
+// the identifiers and electronic addresses of the parties, the payment
+// instructions, the notes that carry the fiscalisation data, the text of a
+// self-billed invoice and the format of the Albanian VAT identifiers
+// (AL-01 to AL-11). A CII invoice that gives the Albanian specification
+// gets FX-PROFILE-02 in the FacturX rule set, as the identifier is not one
+// of a Factur-X profile: select the rule sets without FacturX for it. See
+// package internal/rules/al.
 //
 // A Greek invoice between businesses follows decision A.1017/2020 (ΦΕΚ Β'
 // 457/2020): EN 16931 and the business rules of the Peppol CIUS. When it
@@ -254,6 +272,7 @@ import (
 	"github.com/ritoon/zerechnung/fatturapa"
 	"github.com/ritoon/zerechnung/finvoice"
 	"github.com/ritoon/zerechnung/internal/rules"
+	"github.com/ritoon/zerechnung/internal/rules/al"
 	"github.com/ritoon/zerechnung/internal/rules/cdv"
 	"github.com/ritoon/zerechnung/internal/rules/choruspro"
 	"github.com/ritoon/zerechnung/internal/rules/de"
@@ -320,6 +339,7 @@ const (
 	SourceHR        = rules.SourceHR
 	SourceDK        = rules.SourceDK
 	SourceIE        = rules.SourceIE
+	SourceAL        = rules.SourceAL
 	SourceSDI       = rules.SourceSDI
 	SourceKSeF      = rules.SourceKSeF
 	SourceSignature = rules.SourceSignature
@@ -348,6 +368,7 @@ const (
 	Croatia                            // Croatian rules of the CIUS-HR schematron of the tax administration (HR-BR), the check of the OIB of the electronic addresses (HR-OIB-01) and of the UBL syntax of a CIUS-HR invoice (HR-SYNTAX-01)
 	Denmark                            // Danish rules of the OIOUBL 2.1 schematron of Erhvervsstyrelsen (F-INV, F-CRN, F-LIB and their warnings W-*), which apply to an OIOUBL invoice or credit note whatever the rule sets
 	LGMA                               // Irish B2G rules of the CIUS of the local government (LGMA) for purchase order based invoices, beyond Peppol BIS Billing 3.0 (BR-IE-*): purchase order number, postal addresses, credit note type, discouraged elements
+	Albania                            // Albanian requirements of the e-invoice beyond EN 16931 (AL-*): business process, invoice number of the fiscalisation, identifiers and electronic addresses of the parties, payment instructions, notes of the fiscalisation data, self-billing text, Albanian VAT identifiers
 
 	// Default is the set used when Options.Rules is zero: schema, EN 16931
 	// and profile rules. Whatever the rule sets, the German rules apply to
@@ -355,9 +376,10 @@ const (
 	// Peppol BIS Billing 3.0 or Self-Billing 3.0 identifier, the Dutch rules
 	// to NLCIUS invoices,
 	// the Italian rules to CIUS-IT invoices, the Portuguese rules to
-	// CIUS-PT invoices, the Romanian rules to CIUS-RO invoices and the
-	// Croatian rules to CIUS-HR invoices (see RulesFor), and the OIOUBL
-	// rules to OIOUBL invoices and credit notes.
+	// CIUS-PT invoices, the Romanian rules to CIUS-RO invoices, the
+	// Croatian rules to CIUS-HR invoices and the Albanian rules to invoices
+	// that give the Albanian specification in BT-24 (see RulesFor), and the
+	// OIOUBL rules to OIOUBL invoices and credit notes.
 	Default = Schema | EN16931 | FacturX
 )
 
@@ -373,19 +395,23 @@ type Options struct {
 	// Self-Billing invoice, the
 	// Dutch rules for an NLCIUS invoice, the Italian rules for a CIUS-IT
 	// invoice, the Portuguese rules for a CIUS-PT invoice, the Romanian
-	// rules for a CIUS-RO invoice and the Croatian rules for a CIUS-HR
-	// invoice are added whatever Rules: selecting other sets, such as
-	// Default | France, never drops them.
+	// rules for a CIUS-RO invoice, the Croatian rules for a CIUS-HR
+	// invoice and the Albanian rules for an invoice that gives the Albanian
+	// specification in BT-24 are added whatever Rules: selecting other
+	// sets, such as Default | France, never drops them.
 	Rules RuleSet
 	// Auto adds the national rules of the seller's country (BT-40): the
 	// French rules (France) for a seller in France, the BMF profile check
 	// (GermanyProfile) for a seller in Germany, the Slovak requirements
 	// (Slovakia) for a seller in Slovakia, whose invoices declare Peppol
-	// BIS Billing 3.0 in BT-24 like any other Peppol invoice. The German
-	// rules BR-DE, the Peppol rules, the Dutch rules BR-NL, the Italian
-	// rules BR-IT, the Portuguese rules, the Romanian rules BR-RO and the
-	// Croatian rules HR-BR need no option: they apply to XRECHNUNG, Peppol,
-	// NLCIUS, CIUS-IT, CIUS-PT, CIUS-RO and CIUS-HR invoices, which declare
+	// BIS Billing 3.0 in BT-24 like any other Peppol invoice, and the
+	// Albanian requirements (Albania) for a seller in Albania, whose
+	// invoices may declare EN 16931 only. The German rules BR-DE, the Peppol
+	// rules, the Dutch rules BR-NL, the Italian rules BR-IT, the Portuguese
+	// rules, the Romanian rules BR-RO, the Croatian rules HR-BR and the
+	// Albanian rules need no option: they apply to XRECHNUNG, Peppol,
+	// NLCIUS, CIUS-IT, CIUS-PT, CIUS-RO and CIUS-HR invoices, and to the
+	// invoices that give the Albanian specification, which declare
 	// themselves in BT-24. Auto never adds the Peppol, the Dutch, the
 	// Italian, the Portuguese, the Romanian or the Croatian rules
 	// otherwise: most Factur-X and ZUGFeRD invoices do not meet them (no
@@ -682,6 +708,8 @@ func Tree(root *xmltree.Node, opts *Options) *Report {
 	run(Croatia, SourceHR, hr.Check)
 	// The CIUS of the Irish local government runs on the CII view too.
 	run(LGMA, SourceIE, ie.Check)
+	// So do the Albanian requirements.
+	run(Albania, SourceAL, al.Check)
 	return r
 }
 
@@ -689,10 +717,12 @@ func Tree(root *xmltree.Node, opts *Options) *Report {
 // (Default when zero), plus the German rules for an XRECHNUNG invoice, the
 // Peppol rules for a Peppol or Peppol Self-Billing invoice, the Dutch rules for an NLCIUS invoice,
 // the Italian rules for a CIUS-IT invoice, the Portuguese rules for a
-// CIUS-PT invoice, the Romanian rules for a CIUS-RO invoice and the
-// Croatian rules for a CIUS-HR invoice whatever opts.Rules, plus the
+// CIUS-PT invoice, the Romanian rules for a CIUS-RO invoice, the Croatian
+// rules for a CIUS-HR invoice and the Albanian rules for an invoice that
+// gives the Albanian specification in BT-24 whatever opts.Rules, plus the
 // national rules of the seller's country with opts.Auto (France,
-// GermanyProfile, Slovakia), plus the French rules with opts.Platform. The
+// GermanyProfile, Slovakia, Albania), plus the French rules with
+// opts.Platform. The
 // profile is the one of doc, which Options.Profile overrides.
 func RulesFor(doc *rules.Doc, opts *Options) RuleSet {
 	set := opts.Rules
@@ -715,6 +745,11 @@ func RulesFor(doc *rules.Doc, opts *Options) RuleSet {
 	case invoice.ProfileCIUSHR:
 		set |= Croatia
 	}
+	// The Albanian specification identifier extends EN 16931, whose profile
+	// the invoice gets.
+	if al.Applies(doc) {
+		set |= Albania
+	}
 	if opts.Platform {
 		set |= France
 	}
@@ -726,6 +761,8 @@ func RulesFor(doc *rules.Doc, opts *Options) RuleSet {
 			set |= GermanyProfile
 		case "SK":
 			set |= Slovakia
+		case "AL":
+			set |= Albania
 		}
 	}
 	return set
@@ -793,6 +830,7 @@ func Catalog(set RuleSet) []RuleInfo {
 	add(Croatia, hr.Catalog())
 	add(Denmark, dk.Catalog())
 	add(LGMA, ie.Catalog)
+	add(Albania, al.Catalog)
 	return out
 }
 
