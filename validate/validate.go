@@ -224,9 +224,13 @@
 // set, source SourceTR, named after the abstract rules of the schematron
 // (ProfileIDCheck, InvoiceTypeCodeCheck…), with its Turkish messages. The
 // schematron of an e-Arşiv invoice (scenario EARSIVFATURA) is that of the
-// e-Arşiv applications. UBL-TR is not a CIUS of EN 16931: the other rule
-// sets do not apply, which the warning UBLTR-02 says whatever the rule
-// sets. To apply the EN 16931 rules to the data of a UBL-TR invoice, read
+// e-Arşiv applications. XML also checks the XML signature of a signed
+// UBL-TR invoice, the financial electronic seal (mali mühür) or the
+// qualified electronic signature, as ubltr.VerifySignature does, at
+// Options.ReceivedAt and against Options.Trust (rules TR-SIG-* of the
+// Turkey rule set, source SourceTRSeal). UBL-TR is not a CIUS of EN 16931:
+// the other rule sets do not apply, which the warning UBLTR-02 says
+// whatever the rule sets. To apply the EN 16931 rules to the data of a UBL-TR invoice, read
 // it with package ubltr and validate the UBL or CII that ubl.Marshal or
 // cii.Marshal write. See package internal/rules/tr.
 //
@@ -381,6 +385,7 @@ const (
 	SourceKSeF      = rules.SourceKSeF
 	SourceSignature = rules.SourceSignature
 	SourceFacturae  = rules.SourceFacturae
+	SourceTRSeal    = rules.SourceTRSeal
 )
 
 // RuleSet selects groups of rules.
@@ -513,14 +518,16 @@ type Options struct {
 	// ReceivedAt is the time the SdI receives a FatturaPA document: the date
 	// of the invoice must not be later (00403). Under the FACe rule set, it
 	// is the time FACe receives a Facturae document: the signing
-	// certificate must be valid then, and the signing time not later. The
+	// certificate must be valid then, and the signing time not later; so
+	// for the seal or the signature of a signed UBL-TR invoice. The
 	// current time when zero.
 	ReceivedAt time.Time
 
 	// Trust gives what zerechnung.Check verifies the certificates of the
-	// signatures of a PDF against, and, under the FACe rule set, what XML
-	// verifies the certificate of the signature of a Facturae document
-	// against. It has no effect on the validation of other XML documents.
+	// signatures of a PDF against, and what XML verifies the certificate of
+	// the signature of a Facturae document (under the FACe rule set) and
+	// of a signed UBL-TR invoice against. It has no effect on the
+	// validation of other XML documents.
 	Trust TrustOptions
 }
 
@@ -612,6 +619,9 @@ func xmlReport(data []byte, root *xmltree.Node, err error, opts *Options) *Repor
 	if facturae.IsFacturae(root) && opts.Rules&FACe != 0 && signedTree(root) {
 		checkFacturaeSignature(data, opts, r)
 	}
+	if ubltr.IsUBLTR(root) && ubltr.Signed(root) {
+		checkUBLTRSignature(data, opts, r)
+	}
 	return r
 }
 
@@ -620,8 +630,9 @@ func xmlReport(data []byte, root *xmltree.Node, err error, opts *Options) *Repor
 // invoice, a Finvoice invoice, a TEAPPSXML document, an e-arve file,
 // invoice data of Online Számla, an e-SLOG 2.0 invoice, a KSeF invoice
 // FA(3), a CDAR status or a report of the French e-reporting. A tree does
-// not keep what the signature of a Facturae document covers: under the FACe
-// rule set, Tree only reports a missing signature, XML checks it.
+// not keep what the signature of a Facturae document or of a UBL-TR invoice
+// covers: under the FACe rule set, Tree only reports a missing signature
+// of a Facturae document, XML checks both.
 func Tree(root *xmltree.Node, opts *Options) *Report {
 	if opts == nil {
 		opts = &Options{}
@@ -883,6 +894,7 @@ func Catalog(set RuleSet) []RuleInfo {
 	add(Albania, al.Catalog)
 	add(Serbia, rs.Catalog)
 	add(Turkey, tr.Catalog())
+	add(Turkey, sealCatalog())
 	return out
 }
 

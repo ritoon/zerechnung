@@ -57,6 +57,9 @@ type Result struct {
 	// XAdESNamespace is the namespace of the signed properties: NSXAdES
 	// (version 1.3.2, kept by EN 319 132-1) or NSXAdES122.
 	XAdESNamespace string
+	// ID is the Id attribute of the ds:Signature element, "" when it has
+	// none.
+	ID string
 }
 
 // Verify checks the enveloped signature of doc: it must be a child of the
@@ -65,7 +68,14 @@ type Result struct {
 // must cover the whole document but the signature, its other references
 // must point inside the signature, every reference digest and the
 // signature value must verify. SHA-1 is refused.
-func Verify(doc []byte) (*Result, error) {
+func Verify(doc []byte) (*Result, error) { return VerifyAt(doc) }
+
+// VerifyAt checks the enveloped signature of doc as Verify does, the
+// signature being a child of the element that path designates: the names
+// of the elements that lead to it from the root element, any element of
+// each name being followed (a UBL document may hold several
+// ext:UBLExtension elements). An empty path designates the root element.
+func VerifyAt(doc []byte, path ...Name) (*Result, error) {
 	d, err := parse(doc)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrInvalid, err)
@@ -76,23 +86,44 @@ func Verify(doc []byte) (*Result, error) {
 			all = append(all, n)
 		}
 	})
-	sigs := d.root.elems(NSDS, "Signature")
+	where := "the root element"
+	if len(path) > 0 {
+		where = path[len(path)-1].Local
+	}
+	var sigs []*node
+	for _, p := range at(d.root, path) {
+		sigs = append(sigs, p.elems(NSDS, "Signature")...)
+	}
 	switch {
 	case len(sigs) == 0 && len(all) == 0:
 		return nil, ErrNotSigned
 	case len(sigs) == 0:
-		return nil, invalidf("the signature is not a child of the root element")
+		return nil, invalidf("the signature is not a child of %s", where)
 	case len(sigs) > 1:
-		return nil, invalidf("the root element holds %d signatures", len(sigs))
+		return nil, invalidf("%s holds %d signatures", where, len(sigs))
 	}
 	sig := sigs[0]
 	for _, s := range all {
 		if !within(s, sig) {
-			return nil, invalidf("a second signature is outside the signature of the root element")
+			return nil, invalidf("a second signature is outside the signature of %s", where)
 		}
 	}
 	v := &verifier{doc: d, sig: sig}
+	v.res.ID, _ = sig.attrValue("Id")
 	return v.verify()
+}
+
+// at returns the elements that path designates below root (see VerifyAt).
+func at(root *node, path []Name) []*node {
+	cur := []*node{root}
+	for _, name := range path {
+		var next []*node
+		for _, e := range cur {
+			next = append(next, e.elems(name.Space, name.Local)...)
+		}
+		cur = next
+	}
+	return cur
 }
 
 // within reports whether n is in the subtree of top.

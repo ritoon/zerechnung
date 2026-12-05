@@ -10,6 +10,7 @@ import (
 
 	"github.com/ritoon/zerechnung/facturae"
 	"github.com/ritoon/zerechnung/fatturapa"
+	"github.com/ritoon/zerechnung/ubltr"
 	"github.com/ritoon/zerechnung/validate"
 )
 
@@ -21,8 +22,8 @@ const ruleCoverageKnown = "testdata/rule-coverage.txt"
 // outsideCatalogs are the rules that the package reports without listing
 // them in a catalog: the syntax findings of validate.XML and validate.Tree
 // on a document that is not XML or not an invoice, the rules of
-// fatturapa.VerifySignature, and the rules of facturae.VerifySignature that
-// the FACe rule set does not report.
+// fatturapa.VerifySignature, and the rules of facturae.VerifySignature and
+// ubltr.VerifySignature that the FACe and Turkey rule sets do not report.
 var outsideCatalogs = []string{
 	"XML", "CII",
 	fatturapa.RuleFileName, fatturapa.RuleFileSize, fatturapa.RuleCertExpired,
@@ -32,6 +33,7 @@ var outsideCatalogs = []string{
 	fatturapa.RuleTrustNotChecked, fatturapa.RuleRevocationUnknown, fatturapa.RuleNotBaselineB,
 	fatturapa.RuleNotFatturaPA,
 	facturae.RuleTrustNotChecked, facturae.RuleRevocationUnknown,
+	ubltr.RuleNotSigned, ubltr.RuleTrustNotChecked, ubltr.RuleRevocationUnknown, ubltr.RuleNotUBLTR,
 }
 
 // TestRuleCoverage checks that the test suite raises each rule of the

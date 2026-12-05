@@ -356,7 +356,8 @@ fetch_file "$DEST/ubltr/UBL-TR1.2.1_Paketi.zip" https://ebelge.gib.gov.tr/dosyal
 # The e-Fatura package of the GİB (FX_EFATURA, the archive), whose
 # schematron of UBL-TR (UBL-TR_Main_Schematron.xml, history ending on 1 July
 # 2026) internal/rules/tr/rules_gen.go is generated from
-# (internal/rules/tr/gen checks the same sum). Not copied into the
+# (internal/rules/tr/gen checks the same sum), and whose signed invoices
+# the tests of package internal/xmldsig verify. Not copied into the
 # repository: the GİB states no licence for it.
 fetch_file "$DEST/ubltr/e-FaturaPaketi-29.zip" "https://ebelge.gib.gov.tr/dosyalar/kilavuzlar/e-FaturaPaketi%20(29).zip" \
 	12901476cd424fd65c779a4fb44cee798f9921ce55b003f8a076c936ddf8b583
