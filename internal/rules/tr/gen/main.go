@@ -627,16 +627,19 @@ var codelists = []let{
 	for _, l := range s.codelists {
 		fmt.Fprintf(&b, "\t{Name: %q, Value: %q},\n", l.name, collapse(l.value))
 	}
-	b.WriteString("}\n\n// abstractRules are the abstract rules of UBL-TR_Common_Schematron.xml that\n// the rules kept extend, by identifier.\nvar abstractRules = map[string][]part{\n")
+	// Slices, not maps: a slice of literals is laid out by the linker, a
+	// map is built at the initialization of the package, which every
+	// program that imports package validate pays (internal/initcost).
+	b.WriteString("}\n\n// abstractRules are the abstract rules of UBL-TR_Common_Schematron.xml that\n// the rules kept extend, in schematron order.\nvar abstractRules = []abstract{\n")
 	for _, id := range s.order {
-		fmt.Fprintf(&b, "\t%q: {\n", id)
+		fmt.Fprintf(&b, "\t{ID: %q, Body: []part{\n", id)
 		writeBody(&b, s.abstracts[id], "\t\t")
-		b.WriteString("\t},\n")
+		b.WriteString("\t}},\n")
 	}
 	b.WriteString("}\n")
-	fmt.Fprintf(&b, "\n// invoiceSchema is the part of %s that applies to an invoice,\n// with its prefixes and variables: the rules outside any pattern, which the\n// stylesheet applies with the pattern %s, then the pattern %s.\nvar invoiceSchema = document{\n\tnamespaces: map[string]string{\n", mainFile, general, kept)
+	fmt.Fprintf(&b, "\n// invoiceSchema is the part of %s that applies to an invoice,\n// with its prefixes and variables: the rules outside any pattern, which the\n// stylesheet applies with the pattern %s, then the pattern %s.\nvar invoiceSchema = document{\n\tnamespaces: [][2]string{\n", mainFile, general, kept)
 	for _, n := range s.ns {
-		fmt.Fprintf(&b, "\t\t%q: %q,\n", n[0], n[1])
+		fmt.Fprintf(&b, "\t\t{%q, %q},\n", n[0], n[1])
 	}
 	b.WriteString("\t},\n\tlets: []let{\n")
 	for _, l := range s.lets {

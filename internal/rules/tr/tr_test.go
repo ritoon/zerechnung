@@ -299,8 +299,8 @@ func TestCatalog(t *testing.T) {
 		}
 	}
 	all := 0
-	for _, body := range abstractRules {
-		for _, p := range body {
+	for _, a := range abstractRules {
+		for _, p := range a.Body {
 			if p.Assert != nil {
 				all++
 			}

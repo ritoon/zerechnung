@@ -66,9 +66,9 @@ var codelists = []let{
 }
 
 // abstractRules are the abstract rules of UBL-TR_Common_Schematron.xml that
-// the rules kept extend, by identifier.
-var abstractRules = map[string][]part{
-	"XadesSignatureCheckForInvoice": {
+// the rules kept extend, in schematron order.
+var abstractRules = []abstract{
+	{ID: "XadesSignatureCheckForInvoice", Body: []part{
 		{Assert: &assertion{ID: "XadesSignatureCheckForInvoice", Flag: rules.Error, Test: "ds:SignedInfo/ds:Reference/ds:Transforms", Msg: "ds:SignedInfo/ds:Reference/ds:Transforms elemanı zorunlu bir elemandır."}},
 		{Assert: &assertion{ID: "XadesSignatureCheckForInvoice", Flag: rules.Error, Test: "ds:KeyInfo", Msg: "ds:KeyInfo elemanı zorunlu bir elemandır."}},
 		{Assert: &assertion{ID: "XadesSignatureCheckForInvoice", Flag: rules.Error, Test: "not(ds:KeyInfo) or ds:KeyInfo/ds:X509Data", Msg: "ds:KeyInfo elemanı içerisindeki ds:X509Data elemanı zorunlu bir elemandır."}},
@@ -76,48 +76,48 @@ var abstractRules = map[string][]part{
 		{Assert: &assertion{ID: "XadesSignatureCheckForInvoice", Flag: rules.Error, Test: "not(ds:Object) or ds:Object/xades:QualifyingProperties/xades:SignedProperties/xades:SignedSignatureProperties/xades:SigningTime", Msg: "xades:SigningTime elemanı zorunlu bir elemandır."}},
 		{Assert: &assertion{ID: "XadesSignatureCheckForInvoice", Flag: rules.Error, Test: "not(ds:Object) or ds:Object/xades:QualifyingProperties/xades:SignedProperties/xades:SignedSignatureProperties/xades:SigningCertificate", Msg: "xades:SigningCertificate elemanı zorunlu bir elemandır"}},
 		{Assert: &assertion{ID: "XadesSignatureCheckForInvoice", Flag: rules.Error, Test: "count(ds:SignedInfo/ds:Reference[@URI = '']) = 1", Msg: "ds:SignedInfo elamanı içerisinde URI niteliği boşluğa(\"\") eşit olan sadece bir tane ds:Reference elemanı bulunmaldır."}},
-	},
-	"X509DataCheck": {
+	}},
+	{ID: "X509DataCheck", Body: []part{
 		{Assert: &assertion{ID: "X509DataCheck", Flag: rules.Error, Test: "ds:X509Certificate", Msg: "ds:X509Data elemanı içerisindeki ds:X509Certificate elemanı zorunlu bir elemandır."}},
-	},
-	"X509SubjectNameCheck": {
+	}},
+	{ID: "X509SubjectNameCheck", Body: []part{
 		{Assert: &assertion{ID: "X509SubjectNameCheck", Flag: rules.Error, Test: "string-length(normalize-space(.)) != 0", Msg: "ds:X509SubjectName elemanının değeri boşluk olmamalıdır."}},
-	},
-	"SignatureMethodCheck": {
+	}},
+	{ID: "SignatureMethodCheck", Body: []part{
 		{Assert: &assertion{ID: "SignatureMethodCheck", Flag: rules.Error, Test: "not(../../../../cbc:UBLVersionID = '2.1') or ds:SignedInfo/ds:SignatureMethod/@Algorithm !='http://www.w3.org/2000/09/xmldsig#rsa-sha1'", Msg: "ds:SignatureMethod alanının Algorithm niteliği \"http://www.w3.org/2000/09/xmldsig#rsa-sha1\" olmamalıdır."}},
-	},
-	"TransformCountCheck": {
+	}},
+	{ID: "TransformCountCheck", Body: []part{
 		{Assert: &assertion{ID: "TransformCountCheck", Flag: rules.Error, Test: "count(ds:Transform) <= 1", Msg: "ds:Transforms elemanı içerisinde en fazla bir tane ds:Transform elemanı bulunmalıdır."}},
-	},
-	"UBLVersionIDCheck": {
+	}},
+	{ID: "UBLVersionIDCheck", Body: []part{
 		{Assert: &assertion{ID: "UBLVersionIDCheck", Flag: rules.Error, Test: "cbc:UBLVersionID = '2.1'", Msg: "Geçersiz cbc:UBLVersionID elemanı değeri : '%s'. cbc:UBLVersionID değeri '2.1' olmalıdır.", Values: []string{"cbc:UBLVersionID"}}},
-	},
-	"CustomizationIDCheck": {
+	}},
+	{ID: "CustomizationIDCheck", Body: []part{
 		{Assert: &assertion{ID: "CustomizationIDCheck", Flag: rules.Error, Test: "cbc:CustomizationID = 'TR1.2' or cbc:CustomizationID = 'TR1.2.1'", Msg: "Geçersiz cbc:CustomizationID elemanı değeri : '%s' cbc:CustomizationID elemanı değeri 'TR1.2' veya 'TR1.2.1' olmalıdır.", Values: []string{"cbc:CustomizationID"}}},
-	},
-	"ProfileIDCheck": {
+	}},
+	{ID: "ProfileIDCheck", Body: []part{
 		{Assert: &assertion{ID: "ProfileIDCheck", Flag: rules.Error, Test: "not($type = 'efatura' or $type = '' or not($type)) or contains($ProfileIDType, concat(',',cbc:ProfileID,','))", Msg: "Geçersiz cbc:ProfileID elemanı değeri : '%s'. Geçerli cbc:ProfileID değerleri için ProfileIDType listesine bakınız.", Values: []string{"cbc:ProfileID"}}},
 		{Assert: &assertion{ID: "ProfileIDCheck", Flag: rules.Error, Test: "not($type = 'earchive') or contains($ProfileIDTypeEarchive, concat(',',cbc:ProfileID,','))", Msg: "Geçersiz cbc:ProfileID elemanı değeri : '%s'. Geçerli cbc:ProfileID değerleri için ProfileIDTypeEarchive listesine bakınız.", Values: []string{"cbc:ProfileID"}}},
 		{Assert: &assertion{ID: "ProfileIDCheck", Flag: rules.Error, Test: "not($type = 'goruntuleme') or contains($ProfileIDTypeGoruntuleme, concat(',',cbc:ProfileID,','))", Msg: "Geçersiz cbc:ProfileID elemanı değeri : '%s'. Geçerli cbc:ProfileID değerleri için ProfileIDTypeGoruntuleme listesine bakınız.", Values: []string{"cbc:ProfileID"}}},
 		{Assert: &assertion{ID: "ProfileIDCheck", Flag: rules.Error, Test: "not(@xsi:schemaLocation) or contains(@xsi:schemaLocation,'UBL-Invoice-2.1.xsd')", Msg: "Invoice alanın xsi:schemaLocation özeliği 'UBL-Invoice-2.1.xsd' olmalıdır"}},
-	},
-	"InvoiceIDCheck": {
+	}},
+	{ID: "InvoiceIDCheck", Body: []part{
 		{Assert: &assertion{ID: "InvoiceIDCheck", Flag: rules.Error, Test: "matches(cbc:ID,'^[A-Z0-9]{3}20[0-9]{2}[0-9]{9}$')", Msg: "Geçersiz cbc:ID elemanı değeri. cbc:ID elemanı 'ABC2009123456789' formatında olmalıdır."}},
-	},
-	"CopyIndicatorCheck": {
+	}},
+	{ID: "CopyIndicatorCheck", Body: []part{
 		{Assert: &assertion{ID: "CopyIndicatorCheck", Flag: rules.Error, Test: "cbc:CopyIndicator = 'false'", Msg: "Geçersiz cbc:CopyIndicator elemanı değeri. cbc:CopyIndicator elemanı 'false' değerine eşit olmalıdır."}},
-	},
-	"TimeCheck": {
+	}},
+	{ID: "TimeCheck", Body: []part{
 		{Assert: &assertion{ID: "TimeCheck", Flag: rules.Error, Test: "xs:date(.) le xs:date(current-date())", Msg: "Geçersiz cbc:IssueDate değeri : '%s' cbc:IssueDate alanı günün tarihinden ileri bir tarih olamaz", Values: []string{"."}}},
 		{Assert: &assertion{ID: "TimeCheck", Flag: rules.Error, Test: "xs:date('2005-01-01+04:00') le xs:date(.)", Msg: "Geçersiz cbc:IssueDate değeri : '%s' cbc:IssueDate alanı 01.01.2005 tarihinden önce bir tarih olamaz", Values: []string{"."}}},
-	},
-	"InvoiceTypeCodeCheck": {
+	}},
+	{ID: "InvoiceTypeCodeCheck", Body: []part{
 		{Assert: &assertion{ID: "InvoiceTypeCodeCheck", Flag: rules.Error, Test: "contains($InvoiceTypeCodeList, concat(',',cbc:InvoiceTypeCode,','))", Msg: "Geçersiz cbc:InvoiceTypeCode elemanı değeri : '%s'. Geçerli cbc:InvoiceTypeCode değerleri için kod listesine bakınız.", Values: []string{"cbc:InvoiceTypeCode"}}},
 		{Assert: &assertion{ID: "InvoiceTypeCodeCheck", Flag: rules.Error, Test: "not(cbc:InvoiceTypeCode='IADE') or cbc:ProfileID='TEMELFATURA' or cbc:ProfileID='EARSIVFATURA' or cbc:ProfileID='ILAC_TIBBICIHAZ' or cbc:ProfileID='YATIRIMTESVIK' or cbc:ProfileID='IDIS' or cbc:ProfileID='KAMU'", Msg: "Fatura tipi IADE iken fatura profili sadece TEMELFATURA , EARSIVFATURA, ILAC_TIBBICIHAZ, YATIRIMTESVIK, IDIS veya KAMU olabilir"}},
 		{Assert: &assertion{ID: "InvoiceTypeCodeCheck", Flag: rules.Error, Test: "(not($type = 'efatura' or $type = '' or not($type)) or (cbc:ProfileID = 'ENERJI' and (cbc:InvoiceTypeCode = 'SARJ' or cbc:InvoiceTypeCode = 'SARJANLIK'))) or (not($type = 'efatura' or $type = '' or not($type)) or (not(cbc:ProfileID = 'ENERJI') and not(cbc:InvoiceTypeCode = 'SARJ' or cbc:InvoiceTypeCode = 'SARJANLIK')))", Msg: "Geçersiz cbc:ProfileID ve cbc:InvoiceTypeCode elemanı değeri : '%s ve %s'. cbc:ProfileID değeri ENERJI olduğu durumda cbc:InvoiceTypeCode değeri SARJ veya SARJANLIK olmalıdır.", Values: []string{"cbc:ProfileID", "cbc:InvoiceTypeCode"}}},
 		{Assert: &assertion{ID: "InvoiceTypeCodeCheck", Flag: rules.Error, Test: "cbc:ProfileID = 'EARSIVFATURA' or not(cbc:InvoiceTypeCode = 'TEKNOLOJIDESTEK')", Msg: "Geçersiz cbc:ProfileID ve cbc:InvoiceTypeCode elemanı değeri : '%s ve %s'. cbc:InvoiceTypeCode değeri %s olduğu durumda cbc:ProfileID değeri EARSIVFATURA olmalıdır.%s", Values: []string{"cbc:ProfileID", "cbc:InvoiceTypeCode", "cbc:InvoiceTypeCode", "string('\n')"}}},
-	},
-	"CurrencyCodeCheck": {
+	}},
+	{ID: "CurrencyCodeCheck", Body: []part{
 		{Assert: &assertion{ID: "CurrencyCodeCheck", Flag: rules.Error, Test: "contains($CurrencyCodeList, concat(',',cbc:DocumentCurrencyCode,','))", Msg: "Geçersiz cbc:DocumentCurrencyCode elemanı değeri. Geçerli değerler için kod listesine bakınız."}},
 		{Assert: &assertion{ID: "CurrencyCodeCheck", Flag: rules.Error, Test: "not(cbc:TaxCurrencyCode) or contains($CurrencyCodeList, concat(',',cbc:TaxCurrencyCode,','))", Msg: "Geçersiz cbc:TaxCurrencyCode elemanı değeri. Geçerli değerler için kod listesine bakınız."}},
 		{Assert: &assertion{ID: "CurrencyCodeCheck", Flag: rules.Error, Test: "not(cbc:PricingCurrencyCode) or contains($CurrencyCodeList, concat(',',cbc:PricingCurrencyCode,','))", Msg: "Geçersiz cbc:PricingCurrencyCode elemanı değeri. Geçerli değerler için kod listesine bakınız."}},
@@ -125,88 +125,88 @@ var abstractRules = map[string][]part{
 		{Assert: &assertion{ID: "CurrencyCodeCheck", Flag: rules.Error, Test: "not(cbc:PaymentAlternativeCurrencyCode) or contains($CurrencyCodeList, concat(',',cbc:PaymentAlternativeCurrencyCode,','))", Msg: "Geçersiz cbc:PaymentAlternativeCurrencyCode elemanı değeri. Geçerli değerler için kod listesine bakınız."}},
 		{Assert: &assertion{ID: "CurrencyCodeCheck", Flag: rules.Error, Test: "not(cbc:DocumentCurrencyCode!='TRY') or cac:PricingExchangeRate/cbc:CalculationRate", Msg: "Para birimi TRY olmayan belgelerde kur bilgisi zorunludur."}},
 		{Assert: &assertion{ID: "CurrencyCodeCheck", Flag: rules.Error, Test: "not(cbc:DocumentCurrencyCode!='TRY') or not(cac:PricingExchangeRate/cbc:CalculationRate) or matches(cac:PricingExchangeRate/cbc:CalculationRate,'^(\\s)*?[0-9][0-9]{0,16}(,[0-9]{3})*(\\.[0-9]{1,6}(\\s)*?)?(\\s)*?$')", Msg: "Geçersiz cac:PricingExchangeRate/cbc:CalculationRate elemanı değeri. cac:PricingExchangeRate/cbc:CalculationRate elemanı noktadan önce en fazla 15 , noktadan sonra(kuruş) en fazla 6 haneli olmalıdır."}},
-	},
-	"CountryCodeCheck": {
+	}},
+	{ID: "CountryCodeCheck", Body: []part{
 		{Assert: &assertion{ID: "CountryCodeCheck", Flag: rules.Error, Test: "contains($CountryCodeList, concat(',',.,','))", Msg: "Geçersiz %s elemanı değeri:%s Geçerli değerler için kod listesine bakınız.", Values: []string{"name()", "."}}},
-	},
-	"GeneralCurrencyCodeCheck": {
+	}},
+	{ID: "GeneralCurrencyCodeCheck", Body: []part{
 		{Assert: &assertion{ID: "GeneralCurrencyCodeCheck", Flag: rules.Error, Test: "contains($CurrencyCodeList, concat(',',.,','))", Msg: "Geçersiz %s elemanı değeri:%s Geçerli değerler için kod listesine bakınız.", Values: []string{"name()", "."}}},
-	},
-	"GeneralCurrencyIDCheck": {
+	}},
+	{ID: "GeneralCurrencyIDCheck", Body: []part{
 		{Assert: &assertion{ID: "GeneralCurrencyIDCheck", Flag: rules.Error, Test: "contains($CurrencyCodeList, concat(',',.,','))", Msg: "Geçersiz currencyID niteliği : '%s'. Geçerli değerler için kod listesine bakınız.", Values: []string{"."}}},
-	},
-	"GeneralUnitCodeCheck": {
+	}},
+	{ID: "GeneralUnitCodeCheck", Body: []part{
 		{Assert: &assertion{ID: "GeneralUnitCodeCheck", Flag: rules.Error, Test: "not(//cbc:UBLVersionID = '2.1') or contains($UnitCodeList, concat(',',.,','))", Msg: "Geçersiz unitCode niteliği : '%s'. Geçerli değerler için kod listesine bakınız.", Values: []string{"."}}},
-	},
-	"GeneralChannelCodeCheck": {
+	}},
+	{ID: "GeneralChannelCodeCheck", Body: []part{
 		{Assert: &assertion{ID: "GeneralChannelCodeCheck", Flag: rules.Error, Test: "not(//cbc:UBLVersionID = '2.1') or contains($ChannelCodeList, concat(',',.,','))", Msg: "Geçersiz %s elemanı değeri:%s Geçerli değerler için kod listesine bakınız.", Values: []string{"name()", "."}}},
-	},
-	"MimeCodeCheck": {
+	}},
+	{ID: "MimeCodeCheck", Body: []part{
 		{Assert: &assertion{ID: "MimeCodeCheck", Flag: rules.Error, Test: "contains($MimeCodeList, concat(',',.,','))", Msg: "Geçersiz mimeCode niteliği : '%s'. Geçerli değerler için kod listesine bakınız.", Values: []string{"."}}},
-	},
-	"UUIDCheck": {
+	}},
+	{ID: "UUIDCheck", Body: []part{
 		{Assert: &assertion{ID: "UUIDCheck", Flag: rules.Error, Test: "matches(.,'^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$')", Msg: "Geçersiz %s elemanı değeri. %s elemanı UUID formatında olmalıdır.", Values: []string{"name()", "name()"}}},
-	},
-	"decimalCheck": {
+	}},
+	{ID: "decimalCheck", Body: []part{
 		{Assert: &assertion{ID: "decimalCheck", Flag: rules.Error, Test: "matches(.,'^(\\s)*?[0-9][0-9]{0,16}(,[0-9]{3})*(\\.[0-9]{1,2}(\\s)*?)?(\\s)*?$')", Msg: "Geçersiz %s elemanı değeri. %s elemanı noktadan önce en fazla 15 , noktadan sonra(kuruş) en fazla 2 haneli olmalıdır.", Values: []string{"name()", "name()"}}},
-	},
-	"SignatureCountCheck": {
+	}},
+	{ID: "SignatureCountCheck", Body: []part{
 		{Assert: &assertion{ID: "SignatureCountCheck", Flag: rules.Error, Test: "count(cac:Signature) <= 1", Msg: "En fazla bir tane cac:Signature elemanı bulunmalıdır."}},
-	},
-	"SignatureCheck": {
+	}},
+	{ID: "SignatureCheck", Body: []part{
 		{Assert: &assertion{ID: "SignatureCheck", Flag: rules.Error, Test: "cbc:ID/@schemeID='VKN_TCKN'", Msg: "cac:Signature elemanı içerisindeki cbc:ID elemanının schemeID niteliği değeri 'VKN_TCKN' olmalıdır."}},
 		{Assert: &assertion{ID: "SignatureCheck", Flag: rules.Error, Test: "not(cbc:ID/@schemeID='VKN_TCKN') or string-length(cbc:ID) = 11 or string-length(cbc:ID) = 10", Msg: "schemeID niteliği 'VKN_TCKN' ye eşit olan elemanın uzunluğu vergi kimlik numarası için 10 karakter TC kimlik numrası için 11 karakter olmalıdır."}},
-	},
-	"PartyIdentificationSchemeIDCheck": {
+	}},
+	{ID: "PartyIdentificationSchemeIDCheck", Body: []part{
 		{Assert: &assertion{ID: "PartyIdentificationSchemeIDCheck", Flag: rules.Error, Test: "contains($PartyIdentificationIDType, concat(',',@schemeID,','))", Msg: "Geçersiz schemeID niteliği : '%s'. Geçerli değerler için kod listesine bakınız.", Values: []string{"@schemeID"}}},
-	},
-	"PartyIdentificationTCKNVKNCheck": {
+	}},
+	{ID: "PartyIdentificationTCKNVKNCheck", Body: []part{
 		{Assert: &assertion{ID: "PartyIdentificationTCKNVKNCheck", Flag: rules.Error, Test: "not(cbc:ID/@schemeID='VKN') or string-length(cbc:ID)=10", Msg: "cbc:ID elemanının schemeID niteliği değeri 'VKN' olması durumunda cbc:ID elemanına 10 haneli vergi kimlik numarası yazılmalıdır."}},
 		{Assert: &assertion{ID: "PartyIdentificationTCKNVKNCheck", Flag: rules.Error, Test: "not(cbc:ID/@schemeID='TCKN') or string-length(cbc:ID)=11", Msg: "cbc:ID elemanının schemeID niteliği değeri 'TCKN' olması durumunda cbc:ID elemanına 11 haneli TC kimlik numarası yazılmalıdır."}},
-	},
-	"PartyIdentificationTEKNOLOJIDESTEKCheck": {
+	}},
+	{ID: "PartyIdentificationTEKNOLOJIDESTEKCheck", Body: []part{
 		{Assert: &assertion{ID: "PartyIdentificationTEKNOLOJIDESTEKCheck", Flag: rules.Error, Test: "not(../../../cbc:InvoiceTypeCode='TEKNOLOJIDESTEK') or cbc:ID/@schemeID='TCKN'", Msg: "TEKNOLOJIDESTEK fatura tipinde alıcı kimlik numarası TCKN olmalıdır."}},
-	},
-	"DocumentSenderCheck": {
+	}},
+	{ID: "DocumentSenderCheck", Body: []part{
 		{Assert: &assertion{ID: "DocumentSenderCheck", Flag: rules.Error, Test: "not(cbc:ID/@schemeID='VKN') or not(string-length(cbc:ID)=10) or not($senderId) or $senderId = cbc:ID", Msg: "Zarfı gönderen kullanıcı(%s) ile belgeyi düzenleyen kullanıcı(%s) aynı olmalıdır.", Values: []string{"$senderId", "cbc:ID"}}},
 		{Assert: &assertion{ID: "DocumentSenderCheck", Flag: rules.Error, Test: "not(cbc:ID/@schemeID='TCKN') or not(string-length(cbc:ID)=11) or not($senderId) or $senderId = cbc:ID", Msg: "Zarfı gönderen kullanıcı(%s) ile belgeyi düzenleyen kullanıcı(%s) aynı olmalıdır.", Values: []string{"$senderId", "cbc:ID"}}},
-	},
-	"DocumentReceiverCheck": {
+	}},
+	{ID: "DocumentReceiverCheck", Body: []part{
 		{Assert: &assertion{ID: "DocumentReceiverCheck", Flag: rules.Error, Test: "not(cbc:ID/@schemeID='VKN') or $receiverId='3900892152' or not(string-length(cbc:ID)=10) or not($receiverId) or $receiverId = cbc:ID", Msg: "Zarfı alan kullanıcı(%s) ile belgeyi alan kullanıcı(%s) aynı olmalıdır.", Values: []string{"$receiverId", "cbc:ID"}}},
 		{Assert: &assertion{ID: "DocumentReceiverCheck", Flag: rules.Error, Test: "not(cbc:ID/@schemeID='TCKN') or $receiverId='3900892152' or not(string-length(cbc:ID)=11) or not($receiverId) or $receiverId = cbc:ID", Msg: "Zarfı alan kullanıcı(%s) ile belgeyi alan kullanıcı(%s) aynı olmalıdır.", Values: []string{"$receiverId", "cbc:ID"}}},
-	},
-	"TaxFreeInvoiceCheck": {
+	}},
+	{ID: "TaxFreeInvoiceCheck", Body: []part{
 		{Assert: &assertion{ID: "TaxFreeInvoiceCheck", Flag: rules.Error, Test: "not(cbc:ID ='1460415308') or not(../../../cbc:ProfileID!='YOLCUBERABERFATURA') or not(../../../cbc:ProfileID!='IHRACAT') or not(../../../cbc:ProfileID!='OZELFATURA') or not(../../../cbc:ProfileID!='KAMU')", Msg: "1460415308 vergi Numaralı mükellefe (GÜMRÜK VE TİCARET BAKANLIĞI BİLGİ İŞLEMDAİRESİ BAŞKANLIĞI) yollanan fatura senaryosu 'YOLCUBERABERFATURA' veya IHRACAT olabilir"}},
-	},
-	"PartyIdentificationPartyNamePersonCheck": {
+	}},
+	{ID: "PartyIdentificationPartyNamePersonCheck", Body: []part{
 		{Assert: &assertion{ID: "PartyIdentificationPartyNamePersonCheck", Flag: rules.Error, Test: "count(cac:PartyIdentification/cbc:ID[@schemeID='TCKN'])=1 or count(cac:PartyIdentification/cbc:ID[@schemeID='VKN'])=1", Msg: "schemeID niteliği değeri 'VKN' ve ya 'TCKN' olan bir tane cbc:ID elemanı bulunmalıdır."}},
 		{Assert: &assertion{ID: "PartyIdentificationPartyNamePersonCheck", Flag: rules.Error, Test: "not(count(cac:PartyIdentification/cbc:ID[@schemeID='TCKN'])=1 and count(cac:PartyIdentification/cbc:ID[@schemeID='VKN'])=1)", Msg: "schemeID niteliği değeri hem 'VKN' hem de 'TCKN' olan cbc:ID elemanları bulunmamalıdır."}},
 		{Assert: &assertion{ID: "PartyIdentificationPartyNamePersonCheck", Flag: rules.Error, Test: "not(cac:PartyIdentification/cbc:ID/@schemeID='VKN') or cac:PartyName", Msg: "schemeID niteliği değeri 'VKN' olması durumunda cac:PartyName elemanı bulunmalıdır."}},
 		{Assert: &assertion{ID: "PartyIdentificationPartyNamePersonCheck", Flag: rules.Error, Test: "not(cac:PartyIdentification/cbc:ID/@schemeID='VKN') or not(cac:PartyName) or string-length(normalize-space(string(cac:PartyName/cbc:Name))) != 0", Msg: "cac:PartyName elemanı geçerli ve boş değer içermeyen cbc:Name elemanı içermelidir."}},
 		{Assert: &assertion{ID: "PartyIdentificationPartyNamePersonCheck", Flag: rules.Error, Test: "not(cac:PartyIdentification/cbc:ID/@schemeID='TCKN') or cac:Person", Msg: "schemeID niteliği değeri 'TCKN' olması durumunda cac:Person elemanı bulunmalıdır."}},
 		{Assert: &assertion{ID: "PartyIdentificationPartyNamePersonCheck", Flag: rules.Error, Test: "not(cac:PartyIdentification/cbc:ID/@schemeID='TCKN') or not(cac:Person) or (string-length(normalize-space(string(cac:Person/cbc:FirstName))) != 0 and string-length(normalize-space(string(cac:Person/cbc:FamilyName))) != 0)", Msg: "cac:Person elemanı geçerli ve boş değer içermeyen cbc:FirstName ve cbc:FamilyName elemanlarına sahip olmalıdır."}},
-	},
-	"EnerjiPartyIdentificationPlakaCheck": {
+	}},
+	{ID: "EnerjiPartyIdentificationPlakaCheck", Body: []part{
 		{Assert: &assertion{ID: "EnerjiPartyIdentificationPlakaCheck", Flag: rules.Error, Test: "not(../../cbc:InvoiceTypeCode = 'SARJ' or ../../cbc:InvoiceTypeCode = 'SARJANLIK') or (count(cac:PartyIdentification/cbc:ID[@schemeID = 'PLAKA']) = 1 and cac:PartyIdentification[cbc:ID[@schemeID = 'PLAKA' and normalize-space(.) != '' and string-length(normalize-space(.)) <= 50 and matches(normalize-space(.), '^[A-Z0-9_-]+$')]])", Msg: "SARJ veya SARJANLIK faturalarında inv:Invoice/cac:AccountingCustomerParty/cac:Party altında schemeID değeri PLAKA olan geçerli bir plaka değeri içeren 1 adet cac:PartyIdentification/cbc:ID bulunmalıdır."}},
-	},
-	"GeneralWithholdingTaxTotalCheck": {
+	}},
+	{ID: "GeneralWithholdingTaxTotalCheck", Body: []part{
 		{Assert: &assertion{ID: "GeneralWithholdingTaxTotalCheck", Flag: rules.Error, Test: "not(cbc:UBLVersionID ='2.1') or not(exists(cac:WithholdingTaxTotal)) or cbc:InvoiceTypeCode = 'TEVKIFAT' or cbc:InvoiceTypeCode = 'YTBTEVKIFAT' or cbc:InvoiceTypeCode = 'IADE' or cbc:InvoiceTypeCode = 'YTBIADE' or cbc:InvoiceTypeCode = 'SGK' or cbc:InvoiceTypeCode = 'SARJ' or cbc:InvoiceTypeCode = 'SARJANLIK'", Msg: "Uyumsuz fatura tipi: '%s'. cac:WithholdingTaxTotal elamanı varken fatura tipi TEVKIFAT,YTBTEVKIFAT,IADE,YTBIADE,SGK,SARJ ve SARJANLIK olabilir.", Values: []string{"cbc:InvoiceTypeCode"}}},
 		{Assert: &assertion{ID: "GeneralWithholdingTaxTotalCheck", Flag: rules.Error, Test: "not(cbc:UBLVersionID ='2.1') or not(exists(cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode[text() = '4171'])) or cbc:InvoiceTypeCode = 'TEVKIFAT' or cbc:InvoiceTypeCode = 'IADE' or cbc:InvoiceTypeCode = 'SGK' or cbc:InvoiceTypeCode = 'YTBIADE'", Msg: "Uyumsuz fatura tipi: '%s'. cbc:TaxTypeCode değeri 4171 ise fatura tipi TEVKIFAT,IADE, YTBIADE veya SGK olabilir", Values: []string{"cbc:InvoiceTypeCode"}}},
-	},
-	"WithholdingTaxTotalCheck": {
+	}},
+	{ID: "WithholdingTaxTotalCheck", Body: []part{
 		{Assert: &assertion{ID: "WithholdingTaxTotalCheck", Flag: rules.Error, Test: "(string-length(normalize-space(string(cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode)))) != 0 and (string-length(normalize-space(string(cbc:Percent)))) != 0", Msg: "cac:WithholdingTaxTotal elemanı geçerli ve boş değer içermeyen cac:TaxSubtotal/cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode ve cac:TaxSubtotal/cbc:Percent elemanlarına sahip olmalıdır."}},
 		{Assert: &assertion{ID: "WithholdingTaxTotalCheck", Flag: rules.Error, Test: "contains($WithholdingTaxType, concat(',',cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode,','))", Msg: "Geçersiz cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode elemanı : '%s'. Geçerli değerler için kod listesine bakınız.", Values: []string{"cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode"}}},
 		{Assert: &assertion{ID: "WithholdingTaxTotalCheck", Flag: rules.Error, Test: "contains($WithholdingTaxTypeWithPercent, concat(',',cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode,cbc:Percent,','))", Msg: "Uyumsuz vergi tipi yüzdesi: '%s' vergi tipinin yüzdesi '%s' olamaz", Values: []string{"cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode", "cbc:Percent"}}},
-	},
-	"TaxExemptionReasonCodeCheck": {
+	}},
+	{ID: "TaxExemptionReasonCodeCheck", Body: []part{
 		{Assert: &assertion{ID: "TaxExemptionReasonCodeCheck", Flag: rules.Error, Test: "not(cbc:TaxExemptionReason) or not(../../../cbc:UBLVersionID ='2.1') or (string-length(normalize-space(string(cbc:TaxExemptionReason)))) > 0", Msg: "cbc:TaxExemptionReason(vergi istisna muhafiyet sebebi) elemanı boş değer içermemelidir."}},
 		{Assert: &assertion{ID: "TaxExemptionReasonCodeCheck", Flag: rules.Error, Test: "not(cbc:TaxExemptionReason) or not(../../../cbc:UBLVersionID ='2.1') or (string-length(normalize-space(string(cbc:TaxExemptionReasonCode)))) != 0 and (contains($TaxExemptionReasonCodeType, concat(',',cbc:TaxExemptionReasonCode,',')) or (contains($YatirimTesvikTaxExemptionReasonCodeType, concat(',',cbc:TaxExemptionReasonCode,',')) and (../../../cbc:ProfileID = 'YATIRIMTESVIK' or contains($YatirimTesvikEArsivInvoiceTypeCodeList, concat(',',../../../cbc:InvoiceTypeCode,',')))))", Msg: "Geçersiz cbc:TaxExemptionReasonCode niteliği : '%s' cbc:TaxExemptionReason(vergi istisna muhafiyet sebebi) elemanı varken cbc:TaxExemptionReasonCode elamanı dolu ve geçerli bir değer olmalıdır. Geçerli değerler için kod listesine bakınız.", Values: []string{"cbc:TaxExemptionReasonCode"}}},
 		{Assert: &assertion{ID: "TaxExemptionReasonCodeCheck", Flag: rules.Error, Test: "not(../../../cbc:UBLVersionID ='2.1') or not(cbc:TaxExemptionReasonCode != 555 and contains($istisnaTaxExemptionReasonCodeType, concat(',',cbc:TaxExemptionReasonCode,','))) or ../../../cbc:InvoiceTypeCode = 'ISTISNA' or ../../../cbc:InvoiceTypeCode = 'IADE' or ../../../cbc:InvoiceTypeCode = 'IHRACKAYITLI' or ../../../cbc:InvoiceTypeCode = 'SGK' or ../../../cbc:InvoiceTypeCode = 'YTBISTISNA' or ../../../cbc:InvoiceTypeCode = 'YTBIADE'", Msg: "Uyumsuz fatura tipi: '%s'. Vergi istisna muhafiyet kodu : '%s' için fatura tipi ISTISNA,IADE,IHRACKAYITLI,SGK,YTBIADE veya YTBISTISNA olabilir.", Values: []string{"../../../cbc:InvoiceTypeCode", "cbc:TaxExemptionReasonCode"}}},
 		{Assert: &assertion{ID: "TaxExemptionReasonCodeCheck", Flag: rules.Error, Test: "not(../../../cbc:UBLVersionID ='2.1') or not(contains($ozelMatrahTaxExemptionReasonCodeType, concat(',',cbc:TaxExemptionReasonCode,','))) or ../../../cbc:InvoiceTypeCode = 'OZELMATRAH' or ../../../cbc:InvoiceTypeCode = 'IADE' or ../../../cbc:InvoiceTypeCode = 'SGK'", Msg: "Uyumsuz fatura tipi: '%s'. Vergi istisna muhafiyet kodu : '%s' için fatura tipi OZELMATRAH,IADE veya SGK olabilir.", Values: []string{"../../../cbc:InvoiceTypeCode", "cbc:TaxExemptionReasonCode"}}},
 		{Assert: &assertion{ID: "TaxExemptionReasonCodeCheck", Flag: rules.Error, Test: "not(../../../cbc:UBLVersionID ='2.1') or not(contains($ihracExemptionReasonCodeType, concat(',',cbc:TaxExemptionReasonCode,','))) or ../../../cbc:InvoiceTypeCode = 'IHRACKAYITLI' or ../../../cbc:InvoiceTypeCode = 'IADE' or ../../../cbc:InvoiceTypeCode = 'SGK'", Msg: "Uyumsuz fatura tipi: '%s'. Vergi istisna muhafiyet kodu : '%s' için fatura tipi IHRACKAYITLI,IADE veya SGK olabilir.", Values: []string{"../../../cbc:InvoiceTypeCode", "cbc:TaxExemptionReasonCode"}}},
 		{Assert: &assertion{ID: "TaxExemptionReasonCodeCheck", Flag: rules.Error, Test: "not(../../../cbc:InvoiceTypeCode = 'IHRACKAYITLI' and cbc:TaxExemptionReasonCode = '702') or (count(../../../cac:InvoiceLine/cac:Delivery/cac:Shipment[cac:GoodsItem/cbc:RequiredCustomsID[string-length(normalize-space(string(text()))) = 12] and cac:TransportHandlingUnit/cac:CustomsDeclaration/cac:IssuerParty/cac:PartyIdentification/cbc:ID[@schemeID='ALICIDIBSATIRKOD' and string-length(normalize-space(string(text()))) = 11]]) = count(../../../cac:InvoiceLine))", Msg: "IHRACKAYITLI fatura tipinde 702 Muafiyet sebebi için GTİP ve Alıcı Satır Kodu bilgisi girilmelidir"}},
-	},
-	"BillingReferenceCheck": {
+	}},
+	{ID: "BillingReferenceCheck", Body: []part{
 		{Assert: &assertion{ID: "BillingReferenceCheck", Flag: rules.Error, Test: "not(cbc:DocumentTypeCode = 'OKCBF') or cbc:DocumentType = 'OKCBilgiFisi'", Msg: "cac:BillingReference/cac:AdditionalDocumentReference/cbc:DocumentTypeCode elemanının değeri 'OKCBF' iken cac:BillingReference/cac:AdditionalDocumentReference/cbc:DocumentTypeCode elemanının değeri 'OKCBilgiFisi' olmaldır."}},
 		{Assert: &assertion{ID: "BillingReferenceCheck", Flag: rules.Error, Test: "not(cbc:DocumentType = 'OKCBilgiFisi') or cbc:DocumentTypeCode = 'OKCBF'", Msg: "cac:BillingReference/cac:AdditionalDocumentReference/cbc:DocumentTypeCode elemanının değeri 'OKCBilgiFisi' iken cac:BillingReference/cac:AdditionalDocumentReference/cbc:DocumentTypeCode elemanının değeri 'OKCBF olmaldır."}},
 		{Assert: &assertion{ID: "BillingReferenceCheck", Flag: rules.Error, Test: "not(cbc:DocumentTypeCode = 'OKCBF') or (string-length(normalize-space(string(cbc:IssueDate)))) != 0", Msg: "cac:BillingReference/cac:AdditionalDocumentReference/cbc:DocumentTypeCode elemanının değeri 'OKCBF' iken cac:BillingReference/cac:AdditionalDocumentReference elamanı geçerli ve boş değer içermeyen bir cbc: elemanı içermelidir"}},
@@ -216,160 +216,160 @@ var abstractRules = map[string][]part{
 		{Assert: &assertion{ID: "BillingReferenceCheck", Flag: rules.Error, Test: "not(cbc:DocumentTypeCode = 'OKCBF') or (string-length(normalize-space(string(cac:ValidityPeriod/cbc:StartDate)))) != 0", Msg: "cac:BillingReference/cac:AdditionalDocumentReference/cbc:DocumentTypeCode elemanının değeri 'OKCBF' iken cac:BillingReference/cac:AdditionalDocumentReference elamanı geçerli ve boş değer içermeyen bir cac:ValidityPeriod/cbc:StartDate elemanı içermelidir"}},
 		{Assert: &assertion{ID: "BillingReferenceCheck", Flag: rules.Error, Test: "not(cbc:DocumentTypeCode = 'OKCBF') or cac:ValidityPeriod/cbc:StartDate = cbc:IssueDate", Msg: "cac:BillingReference/cac:AdditionalDocumentReference/cac:ValidityPeriod/cbc:StartDate elemanının değeri ile cac:BillingReference/cac:AdditionalDocumentReference/cbc:IssueDate elemanının değeri aynı olmalıdır."}},
 		{Assert: &assertion{ID: "BillingReferenceCheck", Flag: rules.Error, Test: "not(cbc:DocumentTypeCode = 'OKCBF') or (string-length(normalize-space(string(cac:IssuerParty/cbc:EndpointID)))) != 0", Msg: "cac:BillingReference/cac:AdditionalDocumentReference/cbc:DocumentTypeCode elemanının değeri 'OKCBF' iken cac:BillingReference/cac:AdditionalDocumentReference elamanı geçerli ve boş değer içermeyen bir cac:IssuerParty/cbc:EndpointID elemanı içermelidir"}},
-	},
-	"IhracatYolcuBeraberCheck": {
+	}},
+	{ID: "IhracatYolcuBeraberCheck", Body: []part{
 		{Assert: &assertion{ID: "IhracatYolcuBeraberCheck", Flag: rules.Error, Test: "not($receiverAlias = 'urn:mail:yolcuberaberpk@gtb.gov.tr') or (.='YOLCUBERABERFATURA')", Msg: "sh:StandardBusinessDocument/sh:StandardBusinessDocumentHeader/sh:Receiver/sh:Identifier elemanının değeri 'urn:mail:yolcuberaberpk@gtb.gov.tr' iken inv:Invoice/cbc:ProfileID elemanının değeri 'YOLCUBERABERFATURA' olmalıdır."}},
 		{Assert: &assertion{ID: "IhracatYolcuBeraberCheck", Flag: rules.Error, Test: "not($receiverAlias = 'urn:mail:ihracatpk@gtb.gov.tr') or (.='IHRACAT') or (.='OZELFATURA')", Msg: "sh:StandardBusinessDocument/sh:StandardBusinessDocumentHeader/sh:Receiver/sh:Identifier elemanının değeri 'urn:mail:ihracatpk@gtb.gov.tr' iken inv:Invoice/cbc:ProfileID elemanının değeri 'IHRACAT' olmalıdır."}},
 		{Assert: &assertion{ID: "IhracatYolcuBeraberCheck", Flag: rules.Error, Test: "not(.='YOLCUBERABERFATURA') or (../cac:BuyerCustomerParty/cac:Party/cac:PartyIdentification/cbc:ID='TAXFREE' and ../cac:BuyerCustomerParty/cac:Party/cac:PartyIdentification/cbc:ID/@schemeID='PARTYTYPE')", Msg: "inv:Invoice/cbc:ProfileID elemanının değeri 'YOLCUBERABERFATURA' iken cbc:ID elemanının değeri TAXFREE ve schemeID özelliği PARTYTYPE olan bir cac:BuyerCustomerParty içermelidir."}},
 		{Assert: &assertion{ID: "IhracatYolcuBeraberCheck", Flag: rules.Error, Test: "not(.='IHRACAT') or (../cac:BuyerCustomerParty/cac:Party/cac:PartyIdentification/cbc:ID='EXPORT' and ../cac:BuyerCustomerParty/cac:Party/cac:PartyIdentification/cbc:ID/@schemeID='PARTYTYPE')", Msg: "inv:Invoice elemanı inv:Invoice/cbc:ProfileID elemanının değeri 'IHRACAT' iken, schemeID özelliği PARTYTYPE olan ve değeri EXPORT olan cbc:ID elemanı içeren bir cac:BuyerCustomerParty elemanı içermelidir."}},
-	},
-	"TaxRepresentativePartyCheck": {
+	}},
+	{ID: "TaxRepresentativePartyCheck", Body: []part{
 		{Assert: &assertion{ID: "TaxRepresentativePartyCheck", Flag: rules.Error, Test: "not(cbc:ProfileID='YOLCUBERABERFATURA') or count(cac:TaxRepresentativeParty/cac:PartyIdentification/cbc:ID[@schemeID='ARACIKURUMVKN' and (string-length(normalize-space(string(text()))) = 10 or string-length(normalize-space(string(text()))) = 11) ]) = 1", Msg: "cbc:ProfileID elemanının değeri YOLCUBERABERFATURA iken, cac:TaxRepresentativeParty/cac:PartyIdentification elemanı schemeID niteliği değeri 'ARACIKURUMVKN' olan ve değeri geçerli bir vkn/tckn olan bir tane cbc:ID elemanı içermelidir."}},
 		{Assert: &assertion{ID: "TaxRepresentativePartyCheck", Flag: rules.Error, Test: "not(cbc:ProfileID='YOLCUBERABERFATURA') or count(cac:TaxRepresentativeParty/cac:PartyIdentification/cbc:ID[@schemeID='ARACIKURUMETIKET' and string-length(normalize-space(string(text()))) > 0 ])=1", Msg: "cbc:ProfileID elemanının değeri YOLCUBERABERFATURA iken, cac:TaxRepresentativeParty/cac:PartyIdentification elemanı schemeID niteliği değeri 'ARACIKURUMETIKET' olan ve değeri boş olmayan bir tane cbc:ID elemanı içermelidir."}},
-	},
-	"HKSInvioceCheck": {
+	}},
+	{ID: "HKSInvioceCheck", Body: []part{
 		{Assert: &assertion{ID: "HKSInvioceCheck", Flag: rules.Error, Test: "not(cbc:ProfileID='HKS') or (count(cac:InvoiceLine/cac:Item/cac:AdditionalItemIdentification/cbc:ID[@schemeID='KUNYENO' and string-length(normalize-space(string(text()))) = 19 ]) = count(cac:InvoiceLine))", Msg: "ProfileID='HKS' iken, her cac:InvoiceLine elemanı 19 karakterli 'KUNYENO' içermelidir."}},
-	},
-	"IADEInvioceCheck": {
+	}},
+	{ID: "IADEInvioceCheck", Body: []part{
 		{Assert: &assertion{ID: "IADEInvioceCheck", Flag: rules.Error, Test: "not(cbc:InvoiceTypeCode = 'TEVKIFATIADE' or cbc:InvoiceTypeCode = 'IADE' or cbc:InvoiceTypeCode = 'YTBIADE' or cbc:InvoiceTypeCode = 'YTBTEVKIFATIADE') or (count(cac:BillingReference/cac:InvoiceDocumentReference) > 0 and count(cac:BillingReference/cac:InvoiceDocumentReference[(cbc:DocumentTypeCode='İADE' or cbc:DocumentTypeCode='IADE') and string-length(normalize-space(cbc:ID)) = 16 ]) = count(cac:BillingReference/cac:InvoiceDocumentReference))", Msg: "IADE, TEVKIFATIADE ve YTBIADE fatura tiplerinde iade bilgilerini içeren cbc:DocumentTypeCode değeri IADE ve 16 haneli ID değeri olan iade fatura sayısı kadar cac:BillingReference/cac:InvoiceDocumentReference elemanı içermelidir."}},
-	},
-	"IlacTibbiCihazInvoiceTypeCodeCheck": {
+	}},
+	{ID: "IlacTibbiCihazInvoiceTypeCodeCheck", Body: []part{
 		{Assert: &assertion{ID: "IlacTibbiCihazInvoiceTypeCodeCheck", Flag: rules.Error, Test: "not(cbc:ProfileID='ILAC_TIBBICIHAZ') or (cbc:InvoiceTypeCode = 'SATIS' or cbc:InvoiceTypeCode = 'ISTISNA' or cbc:InvoiceTypeCode = 'TEVKIFAT' or cbc:InvoiceTypeCode = 'TEVKIFATIADE' or cbc:InvoiceTypeCode = 'IADE' or cbc:InvoiceTypeCode = 'IHRACKAYITLI')", Msg: "ILAC_TIBBICIHAZ Fatura senaryosunda fatura tipi “SATIS”, “ISTISNA” “TEVKIFAT”, “TEVKIFATIADE”, “IADE” ve “IHRACKAYITLI” tiplerinden biri olmalıdır."}},
-	},
-	"YatirimTesvikInvoiceTypeCodeCheck": {
+	}},
+	{ID: "YatirimTesvikInvoiceTypeCodeCheck", Body: []part{
 		{Assert: &assertion{ID: "YatirimTesvikInvoiceTypeCodeCheck", Flag: rules.Error, Test: "not(cbc:ProfileID='YATIRIMTESVIK') or (cbc:InvoiceTypeCode = 'SATIS' or cbc:InvoiceTypeCode = 'ISTISNA' or cbc:InvoiceTypeCode = 'IADE' or cbc:InvoiceTypeCode = 'TEVKIFAT' or cbc:InvoiceTypeCode = 'TEVKIFATIADE')", Msg: "Yatırım Teşvik Faturasında fatura tipi “SATIS”, “ISTISNA” , “IADE” , \"TEVKIFAT\" ve \"TEVKIFATIADE\" tiplerinden biri olmalıdır."}},
-	},
-	"IdisInvoiceTypeCodeCheck": {
+	}},
+	{ID: "IdisInvoiceTypeCodeCheck", Body: []part{
 		{Assert: &assertion{ID: "IdisInvoiceTypeCodeCheck", Flag: rules.Error, Test: "not(cbc:ProfileID='IDIS') or (cbc:InvoiceTypeCode = 'SATIS' or cbc:InvoiceTypeCode = 'ISTISNA' or cbc:InvoiceTypeCode = 'IADE' or cbc:InvoiceTypeCode = 'TEVKIFAT' or cbc:InvoiceTypeCode = 'TEVKIFATIADE' or cbc:InvoiceTypeCode = 'IHRACKAYITLI')", Msg: "IDIS fatura senaryosunda fatura tipi SATIS, ISTISNA, IADE, TEVKIFAT, TEVKIFATIADE ve IHRACKAYITLI tiplerinden biri olmalıdır."}},
-	},
-	"YatirimTesvikContractDocumentReferenceIDCheck": {
+	}},
+	{ID: "YatirimTesvikContractDocumentReferenceIDCheck", Body: []part{
 		{Assert: &assertion{ID: "YatirimTesvikContractDocumentReferenceIDCheck", Flag: rules.Error, Test: "not(cbc:ProfileID='YATIRIMTESVIK' or (cbc:ProfileID='EARSIVFATURA' and contains($YatirimTesvikEArsivInvoiceTypeCodeList, concat(',',cbc:InvoiceTypeCode,',')))) or (count(cac:ContractDocumentReference) = 1 and count(cac:ContractDocumentReference/cbc:ID[@schemeID = 'YTBNO']) > 0 and string-length(cac:ContractDocumentReference/cbc:ID[@schemeID = 'YTBNO']) = 6 and translate(cac:ContractDocumentReference/cbc:ID[@schemeID = 'YTBNO'], '0123456789', '') = '')", Msg: "Yatırım Teşvik Faturasında 6 Haneli Yatırım Teşvik Numarası olmalıdır."}},
-	},
-	"EnerjiInvoicePeriodCheck": {
+	}},
+	{ID: "EnerjiInvoicePeriodCheck", Body: []part{
 		{Assert: &assertion{ID: "EnerjiInvoicePeriodCheck", Flag: rules.Error, Test: "not(cbc:InvoiceTypeCode = 'SARJ' or cbc:InvoiceTypeCode = 'SARJANLIK') or (count(cac:InvoicePeriod) > 0 and count(cac:InvoicePeriod[normalize-space(cbc:StartDate) = '' or normalize-space(cbc:StartTime) = '' or normalize-space(cbc:EndDate) = '' or normalize-space(cbc:EndTime) = '' or not(normalize-space(cbc:StartDate) castable as xs:date and xs:date('2005-01-01+04:00') le xs:date(normalize-space(cbc:StartDate))) or not(normalize-space(cbc:EndDate) castable as xs:date and xs:date('2005-01-01+04:00') le xs:date(normalize-space(cbc:EndDate))) or not(normalize-space(cbc:StartTime) castable as xs:time) or not(normalize-space(cbc:EndTime) castable as xs:time)]) = 0)", Msg: "Geçersiz cac:InvoicePeriod değeri: SARJ veya SARJANLIK faturalarında en az bir cac:InvoicePeriod elementi bulunmalı; altında cbc:StartDate, cbc:StartTime, cbc:EndDate ve cbc:EndTime alanları dolu olmalıdır. Tarih alanları yyyy-MM-dd,saat alanları HH:mm:ss formatında girilmelidir."}},
-	},
-	"EnerjiESURaporIDCheck": {
+	}},
+	{ID: "EnerjiESURaporIDCheck", Body: []part{
 		{Assert: &assertion{ID: "EnerjiESURaporIDCheck", Flag: rules.Error, Test: "not(cbc:InvoiceTypeCode = 'SARJ') or (count(cac:AdditionalDocumentReference[cbc:ID[@schemeID = 'ESURaporID'] and normalize-space(cbc:ID[@schemeID = 'ESURaporID']) != '' and matches(normalize-space(cbc:ID[@schemeID = 'ESURaporID']), '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$') and normalize-space(cbc:IssueDate) != '' and matches(normalize-space(cbc:IssueDate), '^20\\d{2}-\\d{2}-\\d{2}$') and normalize-space(cbc:IssueDate) castable as xs:date]) > 0)", Msg: "Geçersiz cac:AdditionalDocumentReference değeri: SARJ faturalarında en az bir cac:AdditionalDocumentReference elementi bulunmalı; bu element altında schemeID değeri ESURaporID olan geçerli GUID formatında bir cbc:ID ve geçerli yyyy-MM-dd formatında cbc:IssueDate bulunmalıdır."}},
-	},
-	"TaxFreeNationalityIDCheck": {
+	}},
+	{ID: "TaxFreeNationalityIDCheck", Body: []part{
 		{Assert: &assertion{ID: "TaxFreeNationalityIDCheck", Flag: rules.Error, Test: "not(cac:Party/cac:PartyIdentification/cbc:ID = 'TAXFREE') or not(cac:Party/cac:PartyIdentification/cbc:ID/@schemeID='PARTYTYPE') or contains($CountryCodeList, concat(',',cac:Party/cac:Person/cbc:NationalityID,','))", Msg: "Invoice/BuyerCustomerParty/Party/PartyIdentification/cbc:ID elemanının değeri TAXFREE ve schemeID özelliği PARTYTYPE iken cac:Party/cac:Person/cbc:NationalityID elamanı dolu ve geçerli bir değer olmalıdır. Geçerli değerler için kod listesine bakınız."}},
-	},
-	"PassportIDCheck": {
+	}},
+	{ID: "PassportIDCheck", Body: []part{
 		{Assert: &assertion{ID: "PassportIDCheck", Flag: rules.Error, Test: "not(cac:Party/cac:PartyIdentification/cbc:ID = 'TAXFREE') or not(cac:Party/cac:PartyIdentification/cbc:ID/@schemeID='PARTYTYPE') or (string-length(normalize-space(string(cac:Party/cac:Person/cac:IdentityDocumentReference/cbc:ID)))) !=0", Msg: "Invoice/BuyerCustomerParty/Party/PartyIdentification/cbc:ID elemanının değeri TAXFREE ve schemeID özelliği PARTYTYPE iken cac:Party/cac:Person/cac:IdentityDocumentReference elamanı geçerli ve boş değer içermeyen bir cbc:ID elemanı içermelidir."}},
-	},
-	"TaxTypeCheck": {
+	}},
+	{ID: "TaxTypeCheck", Body: []part{
 		{Assert: &assertion{ID: "TaxTypeCheck", Flag: rules.Error, Test: "contains($TaxType, concat(',',.,','))", Msg: "Geçersiz cbc:TaxTypeCode değeri : '%s'. Geçerli değerler için kod listesine bakınız.", Values: []string{"."}}},
-	},
-	"TaxExemptionReasonCheck": {
+	}},
+	{ID: "TaxExemptionReasonCheck", Body: []part{
 		{Assert: &assertion{ID: "TaxExemptionReasonCheck", Flag: rules.Error, Test: "../../cbc:InvoiceTypeCode = 'IADE' or ../../cbc:InvoiceTypeCode = 'YTBIADE' or ../../cbc:InvoiceTypeCode = 'IHRACKAYITLI' or ../../cbc:InvoiceTypeCode = 'OZELMATRAH' or ../../cbc:InvoiceTypeCode = 'SGK' or ../../cbc:InvoiceTypeCode = 'KONAKLAMAVERGISI' or not(cbc:TaxAmount = 0) or not(cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode = '0015') or string-length(normalize-space(cac:TaxCategory/cbc:TaxExemptionReason)) > 0", Msg: "Vergi miktarı 0 olan 0015 vergi kodlu KDV için cbc:TaxExemptionReason(vergi istisna muhafiyet sebebi) elemanı bulunmalıdır ve boş değer içermemelidir."}},
-	},
-	"PaymentMeansCodeCheck": {
+	}},
+	{ID: "PaymentMeansCodeCheck", Body: []part{
 		{Assert: &assertion{ID: "PaymentMeansCodeCheck", Flag: rules.Error, Test: "not(../../cbc:UBLVersionID = '2.1') or contains($PaymentMeansCodeTypeList, concat(',',.,','))", Msg: "Geçersiz cbc:PaymentMeansCode değeri : '%s'. Geçerli değerler için kod listesine bakınız.", Values: []string{"."}}},
-	},
-	"InvoicedQuantityCheck": {
+	}},
+	{ID: "InvoicedQuantityCheck", Body: []part{
 		{Assert: &assertion{ID: "InvoicedQuantityCheck", Flag: rules.Error, Test: "count(@unitCode)=1", Msg: "cbc:InvoicedQuantity elemanı geçerli ve boş değer içermeyen bir adet unitCode niteliğine sahip olmalıdır."}},
-	},
-	"PriceAmountCheck": {
+	}},
+	{ID: "PriceAmountCheck", Body: []part{
 		{Assert: &assertion{ID: "PriceAmountCheck", Flag: rules.Error, Test: "not(../cbc:ProfileID='IHRACAT') or string-length(normalize-space(string(cac:Price/cbc:PriceAmount))) != 0", Msg: "cbc:ProfileID elemanının değeri IHRACAT iken, cac:InvoiceLine elemanı geçerli ve boş değer içermeyen cac:Price/cbc:PriceAmount elemanı içermelidir."}},
 		{Assert: &assertion{ID: "PriceAmountCheck", Flag: rules.Error, Test: "not(../cbc:ProfileID='IHRACAT') or string-length(normalize-space(string(cbc:LineExtensionAmount))) != 0", Msg: "cbc:ProfileID elemanının değeri IHRACAT iken, cac:InvoiceLine elemanı geçerli ve boş değer içermeyen cbc:LineExtensionAmount elemanı içermelidir."}},
-	},
-	"DeliveryCodeCheck": {
+	}},
+	{ID: "DeliveryCodeCheck", Body: []part{
 		{Assert: &assertion{ID: "DeliveryCodeCheck", Flag: rules.Error, Test: "not(cac:Delivery/cac:DeliveryTerms/cbc:ID[@schemeID='INCOTERMS']) or contains($DeliveryTermCodeList, concat(',',cac:Delivery/cac:DeliveryTerms/cbc:ID,','))", Msg: "cbc:ProfileID elemanının değeri IHRACAT iken, schemeID niteliği INCOTERMS olan Geçersiz cac:Delivery/cac:DeliveryTerms/cbc:ID değeri : '%s' Geçerli değerler için kod listesine bakınız.", Values: []string{"cac:Delivery/cac:DeliveryTerms/cbc:ID"}}},
 		{Assert: &assertion{ID: "DeliveryCodeCheck", Flag: rules.Error, Test: "not(exists(cac:Delivery/cac:Shipment/cac:TransportHandlingUnit/cac:ActualPackage/cbc:PackagingTypeCode)) or contains($PackageTypeCodeList, concat(',',cac:Delivery/cac:Shipment/cac:TransportHandlingUnit/cac:ActualPackage/cbc:PackagingTypeCode,','))", Msg: "Geçersiz : cbc:PackagingTypeCode değeri : '%s' Geçerli değerler için kod listesine bakınız.", Values: []string{"cac:Delivery/cac:Shipment/cac:TransportHandlingUnit/cac:ActualPackage/cbc:PackagingTypeCode"}}},
 		{Assert: &assertion{ID: "DeliveryCodeCheck", Flag: rules.Error, Test: "not(exists(cac:Delivery/cac:Shipment/cac:ShipmentStage/cbc:TransportModeCode)) or contains($TransportModeCodeList, concat(',',cac:Delivery/cac:Shipment/cac:ShipmentStage/cbc:TransportModeCode,','))", Msg: "Geçersiz cbc:TransportModeCode : '%s' Geçerli değerler için kod listesine bakınız.", Values: []string{"cac:Delivery/cac:Shipment/cac:ShipmentStage/cbc:TransportModeCode"}}},
-	},
-	"LineDeliveryCheck": {
+	}},
+	{ID: "LineDeliveryCheck", Body: []part{
 		{Assert: &assertion{ID: "LineDeliveryCheck", Flag: rules.Error, Test: "not(../cbc:ProfileID='IHRACAT') or count(cac:Delivery/cac:DeliveryTerms/cbc:ID[@schemeID='INCOTERMS']) or count(../cac:Delivery/cac:DeliveryTerms/cbc:ID[@schemeID='INCOTERMS']) > 0", Msg: "cbc:ProfileID elemanının değeri IHRACAT iken, cac:InvoiceLine/cac:Delivery/cac:DeliveryTerms elamanı schemeID niteliği değeri 'INCOTERMS' olan en az bir cbc:ID elemanı içermiyorsa, Invoice/cac:Delivery/cac:DeliveryTerms elamanı schemeID niteliği değeri 'INCOTERMS' olan en az bir cbc:ID elemanı içermelidir."}},
 		{Assert: &assertion{ID: "LineDeliveryCheck", Flag: rules.Error, Test: "not(../cbc:ProfileID='IHRACAT') or cac:Delivery/cac:DeliveryAddress or ../cac:Delivery/cac:DeliveryAddress", Msg: "cbc:ProfileID elemanının değeri IHRACAT iken Invoice ve cac:InvoiceLine elemanlarından en az bir tanesi cac:Delivery/cac:DeliveryAddress elemanı içermelidir"}},
 		{Assert: &assertion{ID: "LineDeliveryCheck", Flag: rules.Error, Test: "not(../cbc:ProfileID='IHRACAT') or string-length(normalize-space(string(cac:Delivery/cac:Shipment/cac:ShipmentStage/cbc:TransportModeCode))) != 0 or string-length(normalize-space(string(../cac:Delivery/cac:Shipment/cac:ShipmentStage/cbc:TransportModeCode))) != 0", Msg: "cbc:ProfileID elemanının değeri IHRACAT iken, cac:InvoiceLine elemanı Delivery/cac:Shipment/cac:ShipmentStage/cbc:TransportModeCode elamanı içermiyorsa Invoice elemanı Delivery/cac:Shipment/cac:ShipmentStage/cbc:TransportModeCode elemanı içermelidir"}},
 		{Assert: &assertion{ID: "LineDeliveryCheck", Flag: rules.Error, Test: "not(../cbc:ProfileID='IHRACAT') or string-length(normalize-space(string(cac:Delivery/cac:Shipment/cac:GoodsItem/cbc:RequiredCustomsID))) != 0", Msg: "cbc:ProfileID elemanının değeri IHRACAT iken, cac:InvoiceLine elemanı geçerli ve boş değer içermeyen ccac:Delivery/cac:Shipment/cac:GoodsItem/cbc:RequiredCustomsID elemanı içermelidir."}},
-	},
-	"PartyVDCheck": {
+	}},
+	{ID: "PartyVDCheck", Body: []part{
 		{Assert: &assertion{ID: "PartyVDCheck", Flag: rules.Error, Test: "not(../../cbc:ProfileID='IHRACAT') or string-length(normalize-space(string(cac:PartyTaxScheme/cac:TaxScheme/cbc:Name))) != 0", Msg: "cbc:ProfileID elemanının değeri IHRACAT iken, cac:AccountingSupplierParty/cac:Party/cac:PartyTaxScheme/cac:TaxScheme/cbc:Name elamanı dolu olmalıdır."}},
-	},
-	"IdisSevkiyatNoCheck": {
+	}},
+	{ID: "IdisSevkiyatNoCheck", Body: []part{
 		{Assert: &assertion{ID: "IdisSevkiyatNoCheck", Flag: rules.Error, Test: "not(//inv:Invoice/cbc:ProfileID = 'IDIS') or count(cac:PartyIdentification/cbc:ID[@schemeID='SEVKIYATNO' and (starts-with(., 'SE-') or starts-with(., 'ES-')) and string-length(.) = 10 and translate(substring(., 4), '0123456789', '') = '']) > 0", Msg: "Sevkiyat Numarası değeri SE-0000000 veya ES-0000000 formatında girilmelidir."}},
-	},
-	"PackageCheck": {
+	}},
+	{ID: "PackageCheck", Body: []part{
 		{Assert: &assertion{ID: "PackageCheck", Flag: rules.Error, Test: "not(../cbc:ProfileID='IHRACAT') or string-length(normalize-space(string(cbc:InvoicedQuantity))) != 0", Msg: "cbc:ProfileID elemanının değeri IHRACAT iken, cac:InvoiceLine elemanı geçerli ve boş değer içermeyen cbc:InvoicedQuantity elemanı içermelidir."}},
-	},
-	"OfficelTitleCheck": {
+	}},
+	{ID: "OfficelTitleCheck", Body: []part{
 		{Assert: &assertion{ID: "OfficelTitleCheck", Flag: rules.Error, Test: "not(../cbc:ProfileID='IHRACAT') or string-length(normalize-space(string(cac:Party/cac:PartyLegalEntity/cbc:RegistrationName))) != 0", Msg: "cbc:ProfileID elemanının değeri IHRACAT iken, cac:BuyerCustomerParty/cac:Party/cac:PartyLegalEntity/cbc:RegistrationName elamanı dolu olmalıdır."}},
-	},
-	"IlacTibbiCihazAdditionalItemIdentificationCheck": {
+	}},
+	{ID: "IlacTibbiCihazAdditionalItemIdentificationCheck", Body: []part{
 		{Assert: &assertion{ID: "IlacTibbiCihazAdditionalItemIdentificationCheck", Flag: rules.Error, Test: "not(../cbc:ProfileID='ILAC_TIBBICIHAZ') or count(cac:Item/cac:AdditionalItemIdentification/cbc:ID[(@schemeID = 'ILAC' or @schemeID = 'TIBBICIHAZ' or @schemeID = 'DIGER') and (string-length(normalize-space())) != 0]) > 0", Msg: "cbc:ProfileID elemanının değeri ILAC_TIBBICIHAZ iken, satır bazında geçerli kod listesinde yer alan en az 1 tane AdditionalItemIdentification elementi içermelidir"}},
-	},
-	"TeknolojiDestekAdditionalItemIdentificationCheck": {
+	}},
+	{ID: "TeknolojiDestekAdditionalItemIdentificationCheck", Body: []part{
 		{Assert: &assertion{ID: "TeknolojiDestekAdditionalItemIdentificationCheck", Flag: rules.Error, Test: "not(../cbc:InvoiceTypeCode = 'TEKNOLOJIDESTEK') or cac:Item/cac:AdditionalItemIdentification/cbc:ID[@schemeID = 'TELEFON' or @schemeID = 'TABLET_PC']", Msg: "TEKNOLOJIDESTEK fatura tipinde yer alan tüm kalemler TELEFON, TABLET_PC schemeID li cac:AdditionalItemIdentification bulunmalıdır."}},
-	},
-	"IhracKayitliPartyIdentificationIDTypeCheck": {
+	}},
+	{ID: "IhracKayitliPartyIdentificationIDTypeCheck", Body: []part{
 		{Assert: &assertion{ID: "IhracKayitliPartyIdentificationIDTypeCheck", Flag: rules.Error, Test: "not(../cbc:InvoiceTypeCode = 'IHRACKAYITLI' and ../cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReasonCode = '702') or count(cac:Delivery/cac:Shipment/cac:TransportHandlingUnit/cac:CustomsDeclaration/cac:IssuerParty/cac:PartyIdentification/cbc:ID[@schemeID and not(contains(concat(',', $IhracKayitliPartyIdentificationIDType, ','), concat(',', @schemeID, ',')))]) = 0", Msg: "Geçersiz Ihraç Kayıtlı schemeID niteliği. Geçerli değerler için kod listesine bakınız.\""}},
-	},
-	"YatirimTesvikCommodityClassificationCheck": {
+	}},
+	{ID: "YatirimTesvikCommodityClassificationCheck", Body: []part{
 		{Assert: &assertion{ID: "YatirimTesvikCommodityClassificationCheck", Flag: rules.Error, Test: "not(../cbc:ProfileID = 'YATIRIMTESVIK' or (../cbc:ProfileID='EARSIVFATURA' and contains($YatirimTesvikEArsivInvoiceTypeCodeList, concat(',',../cbc:InvoiceTypeCode,',')))) or count(cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode) > 0", Msg: "Yatırım Teşvik Faturasında Harcama Tipi belirtilmelidir."}},
-	},
-	"YatirimTesvikItemClassificationCodeCheck": {
+	}},
+	{ID: "YatirimTesvikItemClassificationCodeCheck", Body: []part{
 		{Assert: &assertion{ID: "YatirimTesvikItemClassificationCodeCheck", Flag: rules.Error, Test: "not(../cbc:ProfileID = 'YATIRIMTESVIK' or (../cbc:ProfileID='EARSIVFATURA' and contains($YatirimTesvikEArsivInvoiceTypeCodeList, concat(',',../cbc:InvoiceTypeCode,',')))) or contains($YatirimTesvikItemClassificationCodeList, concat(',',cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode,','))", Msg: "Geçersiz cbc:ItemClassificationCode elemanı değeri. Geçerki değer için YatirimTesvikItemClassificationCodeList listesine bakınız."}},
-	},
-	"YatirimTesvikItemClassificationCodeIstisnaCheck": {
+	}},
+	{ID: "YatirimTesvikItemClassificationCodeIstisnaCheck", Body: []part{
 		{Assert: &assertion{ID: "YatirimTesvikItemClassificationCodeIstisnaCheck", Flag: rules.Error, Test: "not((../cbc:ProfileID = 'YATIRIMTESVIK' and ../cbc:InvoiceTypeCode = 'ISTISNA') or (../cbc:ProfileID = 'EARSIVFATURA' and ../cbc:InvoiceTypeCode = 'YTBISTISNA')) or contains(',01,02,', concat(',',cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode,','))", Msg: "Yatırım Teşvik Faturasında ISTISNA Fatura Tipinde Harcama Tipi 01 veya 02 kodunu alabilir."}},
-	},
-	"YatirimTesvikItemClassificationCodeIstisnaCalculationSequenceNumericCheck": {
+	}},
+	{ID: "YatirimTesvikItemClassificationCodeIstisnaCalculationSequenceNumericCheck", Body: []part{
 		{Assert: &assertion{ID: "YatirimTesvikItemClassificationCodeIstisnaCalculationSequenceNumericCheck", Flag: rules.Error, Test: "not((../cbc:ProfileID = 'YATIRIMTESVIK' and ../cbc:InvoiceTypeCode = 'ISTISNA') or (../cbc:ProfileID = 'EARSIVFATURA' and ../cbc:InvoiceTypeCode = 'YTBISTISNA')) or count(cac:TaxTotal/cac:TaxSubtotal[cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode = '0015' and cbc:CalculationSequenceNumeric = '-1']) > 0", Msg: "Yatırım Teşvik Faturasında ISTISNA Fatura Tipinde cbc:CalculationSequenceNumeric alanı -1 seçilmelidir."}},
-	},
-	"YatirimTesvikTaxExemptionReasonCode308Check": {
+	}},
+	{ID: "YatirimTesvikTaxExemptionReasonCode308Check", Body: []part{
 		{Assert: &assertion{ID: "YatirimTesvikTaxExemptionReasonCode308Check", Flag: rules.Error, Test: "not(((../cbc:ProfileID = 'YATIRIMTESVIK' and ../cbc:InvoiceTypeCode = 'ISTISNA') or (../cbc:ProfileID = 'EARSIVFATURA' and ../cbc:InvoiceTypeCode = 'YTBISTISNA')) and cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode = '01') or count(cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory[cac:TaxScheme/cbc:TaxTypeCode = '0015' and cbc:TaxExemptionReasonCode = '308']) > 0", Msg: "Yatırım Teşvik Faturasında ISTISNA Fatura Tipinde Harcama Tipi 01 ise 308 istisna kodu seçilebilir."}},
-	},
-	"YatirimTesvikTaxExemptionReasonCode339Check": {
+	}},
+	{ID: "YatirimTesvikTaxExemptionReasonCode339Check", Body: []part{
 		{Assert: &assertion{ID: "YatirimTesvikTaxExemptionReasonCode339Check", Flag: rules.Error, Test: "not(((../cbc:ProfileID = 'YATIRIMTESVIK' and ../cbc:InvoiceTypeCode = 'ISTISNA') or (../cbc:ProfileID = 'EARSIVFATURA' and ../cbc:InvoiceTypeCode = 'YTBISTISNA')) and cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode = '02') or count(cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory[cac:TaxScheme/cbc:TaxTypeCode = '0015' and cbc:TaxExemptionReasonCode = '339']) > 0", Msg: "Yatırım Teşvik Faturasında ISTISNA Fatura Tipinde Harcama Tipi 02 ise 339 istisna kodu seçilebilir."}},
-	},
-	"YatirimTesvikItemInstanceCheck": {
+	}},
+	{ID: "YatirimTesvikItemInstanceCheck", Body: []part{
 		{Assert: &assertion{ID: "YatirimTesvikItemInstanceCheck", Flag: rules.Error, Test: "not((../cbc:ProfileID = 'YATIRIMTESVIK' or (../cbc:ProfileID='EARSIVFATURA' and contains($YatirimTesvikEArsivInvoiceTypeCodeList, concat(',',../cbc:InvoiceTypeCode,',')))) and cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode = '01') or (string-length(normalize-space(string(cac:Item/cbc:ModelName))) != 0 and string-length(normalize-space(string(cac:Item/cac:ItemInstance/cbc:ProductTraceID))) != 0 and string-length(normalize-space(string(cac:Item/cac:ItemInstance/cbc:SerialID))) != 0)", Msg: "Yatırım Teşvik Faturasında Harcama Tipi 01 için Makine Adı, Makine Teçhizat Sıra No ve Makine ID alanları belirtilmelidir."}},
-	},
-	"YatirimTesvikKDVCheck": {
+	}},
+	{ID: "YatirimTesvikKDVCheck", Body: []part{
 		{Assert: &assertion{ID: "YatirimTesvikKDVCheck", Flag: rules.Error, Test: "not((../cbc:ProfileID = 'YATIRIMTESVIK' or (../cbc:ProfileID='EARSIVFATURA' and contains($YatirimTesvikEArsivInvoiceTypeCodeList, concat(',',../cbc:InvoiceTypeCode,',')))) and not(../cbc:InvoiceTypeCode = 'IADE' or ../cbc:InvoiceTypeCode = 'TEVKIFATIADE' or ../cbc:InvoiceTypeCode = 'YTBIADE' or ../cbc:InvoiceTypeCode = 'YTBTEVKIFATIADE')) or (count(cac:TaxSubtotal[cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode = '0015' and number(cbc:TaxAmount) > 0 and number(cbc:Percent) > 0]) = count(cac:TaxSubtotal[cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode = '0015']) and count(cac:TaxSubtotal[cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode = '0015' and number(cbc:TaxAmount) > 0 and number(cbc:Percent) > 0]) > 0)", Msg: "Yatırım Teşvik Faturasında KDV Oranı ve Değeri girilmelidir."}},
-	},
-	"YatirimTesvikLineKDVCheck": {
+	}},
+	{ID: "YatirimTesvikLineKDVCheck", Body: []part{
 		{Assert: &assertion{ID: "YatirimTesvikLineKDVCheck", Flag: rules.Error, Test: "not((../cbc:ProfileID = 'YATIRIMTESVIK' or (../cbc:ProfileID='EARSIVFATURA' and contains($YatirimTesvikEArsivInvoiceTypeCodeList, concat(',',../cbc:InvoiceTypeCode,',')))) and not(../cbc:InvoiceTypeCode = 'IADE' or ../cbc:InvoiceTypeCode = 'TEVKIFATIADE' or ../cbc:InvoiceTypeCode = 'YTBIADE' or ../cbc:InvoiceTypeCode = 'YTBTEVKIFATIADE')) or count(cac:TaxTotal/cac:TaxSubtotal[cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode = '0015' and number(cbc:TaxAmount) > 0 and number(cbc:Percent) > 0]) > 0", Msg: "Yatırım Teşvik Faturasında Kalem Bazında KDV Oranı ve Değeri girilmelidir."}},
 		{Assert: &assertion{ID: "YatirimTesvikLineKDVCheck", Flag: rules.Error, Test: "not((../cbc:ProfileID = 'YATIRIMTESVIK' or (../cbc:ProfileID='EARSIVFATURA' and contains($YatirimTesvikEArsivInvoiceTypeCodeList, concat(',',../cbc:InvoiceTypeCode,',')))) and (../cbc:InvoiceTypeCode = 'IADE' or ../cbc:InvoiceTypeCode = 'TEVKIFATIADE' or ../cbc:InvoiceTypeCode = 'YTBIADE' or ../cbc:InvoiceTypeCode = 'YTBTEVKIFATIADE')) or not(cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode = '03' or cac:Item/cac:CommodityClassification/cbc:ItemClassificationCode = '04') or count(cac:TaxTotal/cac:TaxSubtotal[cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode = '0015' and number(cbc:TaxAmount) > 0]) > 0", Msg: "Yatırım Teşvik Faturasında Harcama Tipi 03 ve 04 için KDV değeri girilmelidir."}},
-	},
-	"IdisEtiketNoCheck": {
+	}},
+	{ID: "IdisEtiketNoCheck", Body: []part{
 		{Assert: &assertion{ID: "IdisEtiketNoCheck", Flag: rules.Error, Test: "not(../cbc:ProfileID = 'IDIS') or count(cac:Item/cac:AdditionalItemIdentification/cbc:ID[@schemeID='ETIKETNO' and string-length(.) = 9 and translate(substring(., 1, 2), 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz', '') = '' and translate(substring(., 3), '0123456789', '') = '']) > 0", Msg: "İlk iki hanesi karakter ve sonraki 7 hanesi rakam olan 9 karakterli en az bir Etiket Numarası bulunmalıdır."}},
-	},
-	"EnerjiItemInstanceSerialIDCheck": {
+	}},
+	{ID: "EnerjiItemInstanceSerialIDCheck", Body: []part{
 		{Assert: &assertion{ID: "EnerjiItemInstanceSerialIDCheck", Flag: rules.Error, Test: "not(../cbc:InvoiceTypeCode = 'SARJANLIK') or count(cac:Item/cac:ItemInstance[normalize-space(cbc:SerialID) != '']) > 0", Msg: "Geçersiz kalem seri numarası bilgisi: SARJANLIK faturalarında kalem altında cac:Item/cac:ItemInstance/cbc:SerialID bulunmalı ve boş olmamalıdır."}},
-	},
-	"DemirbasKDVTaxExemptionCheck": {
+	}},
+	{ID: "DemirbasKDVTaxExemptionCheck", Body: []part{
 		{Assert: &assertion{ID: "DemirbasKDVTaxExemptionCheck", Flag: rules.Error, Test: "not((not(../cbc:ProfileID = 'TEMELFATURA' or ../cbc:ProfileID = 'TICARIFATURA' or ../cbc:ProfileID = 'EARSIVFATURA') or ((../cbc:InvoiceTypeCode = 'ISTISNA' or ../cbc:InvoiceTypeCode = 'IHRACKAYITLI') or (../cbc:ProfileID = 'EARSIVFATURA' and starts-with(../cbc:InvoiceTypeCode, 'YTB')))) and cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReasonCode = 555)", Msg: "%s senaryolu %s fatura tipinde '555' vergi muafiyet kodu kullanılamaz.", Values: []string{"../cbc:ProfileID", "../cbc:InvoiceTypeCode"}}},
 		{Assert: &assertion{ID: "DemirbasKDVTaxExemptionCheck", Flag: rules.Error, Test: "not(cac:TaxSubtotal/cac:TaxCategory/cbc:TaxExemptionReasonCode = '555') or (not(../cac:InvoiceLine/cac:TaxTotal/cac:TaxSubtotal[cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode = '0015' and (number(cbc:Percent) = 0 or number(cbc:TaxAmount) = 0)]) and not(cac:TaxSubtotal[cac:TaxCategory/cac:TaxScheme/cbc:TaxTypeCode = '0015' and (number(cbc:Percent) = 0 or number(cbc:TaxAmount) = 0)]))", Msg: "Vergi istisna muafiyet kodu 555 olduğu durumda KDV 0 geçilemez."}},
-	},
-	"KamuFaturaCheck": {
+	}},
+	{ID: "KamuFaturaCheck", Body: []part{
 		{Assert: &assertion{ID: "KamuFaturaCheck", Flag: rules.Error, Test: "not(.='KAMU') or matches(../cac:PaymentMeans/cac:PayeeFinancialAccount/cbc:ID,'^TR\\d{7}[A-Z0-9]{17}$')", Msg: "inv:Invoice/cbc:ProfileID elemanının değeri 'KAMU' iken cac:PaymentMeans/cac:PayeeFinancialAccount/cbc:ID alanına geçerli bir Türkiye IBAN numarası yazılmalıdır"}},
-	},
-	"SignatoryPartyPartyIdentificationCheck": {
+	}},
+	{ID: "SignatoryPartyPartyIdentificationCheck", Body: []part{
 		{Assert: &assertion{ID: "SignatoryPartyPartyIdentificationCheck", Flag: rules.Error, Test: "count(cac:PartyIdentification/cbc:ID[@schemeID='TCKN']) > 0 or count(cac:PartyIdentification/cbc:ID[@schemeID='VKN']) > 0", Msg: "cac:SignatoryParty alanı schemeID niteliği değeri 'VKN' veya 'TCKN' olan en az bir cac:PartyIdentification/cbc:ID elemanı içermelidir."}},
-	},
+	}},
 }
 
 // invoiceSchema is the part of UBL-TR_Main_Schematron.xml that applies to an invoice,
 // with its prefixes and variables: the rules outside any pattern, which the
 // stylesheet applies with the pattern codes, then the pattern invoice.
 var invoiceSchema = document{
-	namespaces: map[string]string{
-		"sh":    "http://www.unece.org/cefact/namespaces/StandardBusinessDocumentHeader",
-		"ef":    "http://www.efatura.gov.tr/package-namespace",
-		"inv":   "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2",
-		"apr":   "urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2",
-		"desp":  "urn:oasis:names:specification:ubl:schema:xsd:DespatchAdvice-2",
-		"recp":  "urn:oasis:names:specification:ubl:schema:xsd:ReceiptAdvice-2",
-		"cac":   "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2",
-		"cbc":   "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
-		"ext":   "urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2",
-		"ds":    "http://www.w3.org/2000/09/xmldsig#",
-		"xades": "http://uri.etsi.org/01903/v1.3.2#",
-		"hr":    "http://www.hr-xml.org/3",
-		"oa":    "http://www.openapplications.org/oagis/9",
-		"xsi":   "http://www.w3.org/2001/XMLSchema-instance",
+	namespaces: [][2]string{
+		{"sh", "http://www.unece.org/cefact/namespaces/StandardBusinessDocumentHeader"},
+		{"ef", "http://www.efatura.gov.tr/package-namespace"},
+		{"inv", "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"},
+		{"apr", "urn:oasis:names:specification:ubl:schema:xsd:ApplicationResponse-2"},
+		{"desp", "urn:oasis:names:specification:ubl:schema:xsd:DespatchAdvice-2"},
+		{"recp", "urn:oasis:names:specification:ubl:schema:xsd:ReceiptAdvice-2"},
+		{"cac", "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"},
+		{"cbc", "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"},
+		{"ext", "urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2"},
+		{"ds", "http://www.w3.org/2000/09/xmldsig#"},
+		{"xades", "http://uri.etsi.org/01903/v1.3.2#"},
+		{"hr", "http://www.hr-xml.org/3"},
+		{"oa", "http://www.openapplications.org/oagis/9"},
+		{"xsi", "http://www.w3.org/2001/XMLSchema-instance"},
 	},
 	lets: []let{
 		{Name: "type", Value: "efatura"},

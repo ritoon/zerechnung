@@ -91,10 +91,17 @@ type pattern struct {
 	Rules []rule
 }
 
-// document is the schematron: its prefixes, its variables and its
-// patterns, in order.
+// abstract is an abstract rule of the schematron, whose parts the rules
+// that extend it take.
+type abstract struct {
+	ID   string
+	Body []part
+}
+
+// document is the schematron: its prefixes and their namespaces, its
+// variables and its patterns, in order.
 type document struct {
-	namespaces map[string]string
+	namespaces [][2]string
 	lets       []let
 	patterns   []pattern
 }
@@ -121,7 +128,11 @@ func compile(d *document, typ string) (*schematron.Schema, error) {
 			}
 		}
 	}
-	s, err := schematron.CompileWithGlobals(d.namespaces, slices.Concat(codelists, lets), pats)
+	ns := make(map[string]string, len(d.namespaces))
+	for _, n := range d.namespaces {
+		ns[n[0]] = n[1]
+	}
+	s, err := schematron.CompileWithGlobals(ns, slices.Concat(codelists, lets), pats)
 	if err != nil {
 		return nil, err
 	}
@@ -143,11 +154,22 @@ func expand(r rule) schematron.Rule {
 				out.Asserts = append(out.Asserts, *p.Assert)
 				continue
 			}
-			walk(abstractRules[p.Extends])
+			walk(abstractBody(p.Extends))
 		}
 	}
 	walk(r.Body)
 	return out
+}
+
+// abstractBody returns the parts of the abstract rule id, nil when the
+// schematron has none of that identifier.
+func abstractBody(id string) []part {
+	for _, a := range abstractRules {
+		if a.ID == id {
+			return a.Body
+		}
+	}
+	return nil
 }
 
 var (
