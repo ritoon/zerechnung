@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- An Albanian electronic invoice in UBL 2.1 between two taxpayers, as the
+     base specification of the e-invoice of the General Directorate of Taxes
+     (EN 16931, UBL 2.1) and instruction no. 20 of 1.6.2020 of the Ministry
+     of Finance and Economy describe it: the Albanian specification
+     identifier in BT-24, the business process P1 in BT-23, the invoice
+     number of the fiscalisation of a non-cash invoice (ordinal number and
+     year), the NUIS of the parties in BT-29 and BT-46, their electronic
+     addresses (scheme 9923), the VAT identifiers AL followed by the NUIS,
+     the payment instructions, and the fiscalisation data in invoice notes:
+     time of issue, operator code, business unit code, NIVF (FIC) and NSLF
+     (IIC). It passes the rules of EN 16931 and the Albanian rules (package
+     internal/rules/al). Parties, identifiers and codes are fictitious. -->
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:cac="urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <cbc:CustomizationID>urn:cen.eu:en16931:2017#compliant#urn:akshi.al:2019:1.0</cbc:CustomizationID>
+  <cbc:ProfileID>P1</cbc:ProfileID>
+  <cbc:ID>27/2026</cbc:ID>
+  <cbc:IssueDate>2026-11-20</cbc:IssueDate>
+  <cbc:DueDate>2026-12-20</cbc:DueDate>
+  <cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>
+  <cbc:Note>IssueDateTime: 10:15:42</cbc:Note>
+  <cbc:Note>OperatorCode: ab123cd456</cbc:Note>
+  <cbc:Note>BusinUnitCode: bu123ab456</cbc:Note>
+  <cbc:Note>FIC: 6b2f4c1e-8d3a-4e5b-9c7d-0a1b2c3d4e5f</cbc:Note>
+  <cbc:Note>IIC: 3f9a1c2b4d5e6f708192a3b4c5d6e7f8</cbc:Note>
+  <cbc:DocumentCurrencyCode>ALL</cbc:DocumentCurrencyCode>
+  <cbc:BuyerReference>KP-2026-114</cbc:BuyerReference>
+  <cac:AccountingSupplierParty>
+    <cac:Party>
+      <cbc:EndpointID schemeID="9923">K12345678A</cbc:EndpointID>
+      <cac:PartyIdentification>
+        <cbc:ID>K12345678A</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PostalAddress>
+        <cbc:StreetName>Rruga e Durrësit 10</cbc:StreetName>
+        <cbc:CityName>Tiranë</cbc:CityName>
+        <cbc:PostalZone>1001</cbc:PostalZone>
+        <cac:Country>
+          <cbc:IdentificationCode>AL</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID>ALK12345678A</cbc:CompanyID>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:PartyTaxScheme>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>Shembull Softuer sh.p.k.</cbc:RegistrationName>
+      </cac:PartyLegalEntity>
+    </cac:Party>
+  </cac:AccountingSupplierParty>
+  <cac:AccountingCustomerParty>
+    <cac:Party>
+      <cbc:EndpointID schemeID="9923">J87654321B</cbc:EndpointID>
+      <cac:PartyIdentification>
+        <cbc:ID>J87654321B</cbc:ID>
+      </cac:PartyIdentification>
+      <cac:PostalAddress>
+        <cbc:StreetName>Bulevardi Republika 5</cbc:StreetName>
+        <cbc:CityName>Durrës</cbc:CityName>
+        <cbc:PostalZone>2001</cbc:PostalZone>
+        <cac:Country>
+          <cbc:IdentificationCode>AL</cbc:IdentificationCode>
+        </cac:Country>
+      </cac:PostalAddress>
+      <cac:PartyTaxScheme>
+        <cbc:CompanyID>ALJ87654321B</cbc:CompanyID>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:PartyTaxScheme>
+      <cac:PartyLegalEntity>
+        <cbc:RegistrationName>Blerësi Durrës sh.a.</cbc:RegistrationName>
+      </cac:PartyLegalEntity>
+    </cac:Party>
+  </cac:AccountingCustomerParty>
+  <cac:Delivery>
+    <cbc:ActualDeliveryDate>2026-11-20</cbc:ActualDeliveryDate>
+  </cac:Delivery>
+  <cac:PaymentMeans>
+    <cbc:PaymentMeansCode>30</cbc:PaymentMeansCode>
+    <cbc:PaymentID>27/2026</cbc:PaymentID>
+    <cac:PayeeFinancialAccount>
+      <cbc:ID>AL35202111090000000001234567</cbc:ID>
+    </cac:PayeeFinancialAccount>
+  </cac:PaymentMeans>
+  <cac:TaxTotal>
+    <cbc:TaxAmount currencyID="ALL">15000.00</cbc:TaxAmount>
+    <cac:TaxSubtotal>
+      <cbc:TaxableAmount currencyID="ALL">75000.00</cbc:TaxableAmount>
+      <cbc:TaxAmount currencyID="ALL">15000.00</cbc:TaxAmount>
+      <cac:TaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>20</cbc:Percent>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:TaxCategory>
+    </cac:TaxSubtotal>
+  </cac:TaxTotal>
+  <cac:LegalMonetaryTotal>
+    <cbc:LineExtensionAmount currencyID="ALL">75000.00</cbc:LineExtensionAmount>
+    <cbc:TaxExclusiveAmount currencyID="ALL">75000.00</cbc:TaxExclusiveAmount>
+    <cbc:TaxInclusiveAmount currencyID="ALL">90000.00</cbc:TaxInclusiveAmount>
+    <cbc:PayableAmount currencyID="ALL">90000.00</cbc:PayableAmount>
+  </cac:LegalMonetaryTotal>
+  <cac:InvoiceLine>
+    <cbc:ID>1</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="HUR">10</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="ALL">50000.00</cbc:LineExtensionAmount>
+    <cac:Item>
+      <cbc:Name>Konsulencë për sistemin e faturimit</cbc:Name>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>20</cbc:Percent>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+    <cac:Price>
+      <cbc:PriceAmount currencyID="ALL">5000.00</cbc:PriceAmount>
+    </cac:Price>
+  </cac:InvoiceLine>
+  <cac:InvoiceLine>
+    <cbc:ID>2</cbc:ID>
+    <cbc:InvoicedQuantity unitCode="C62">2</cbc:InvoicedQuantity>
+    <cbc:LineExtensionAmount currencyID="ALL">25000.00</cbc:LineExtensionAmount>
+    <cac:Item>
+      <cbc:Name>Licencë vjetore e programit</cbc:Name>
+      <cac:ClassifiedTaxCategory>
+        <cbc:ID>S</cbc:ID>
+        <cbc:Percent>20</cbc:Percent>
+        <cac:TaxScheme>
+          <cbc:ID>VAT</cbc:ID>
+        </cac:TaxScheme>
+      </cac:ClassifiedTaxCategory>
+    </cac:Item>
+    <cac:Price>
+      <cbc:PriceAmount currencyID="ALL">12500.00</cbc:PriceAmount>
+    </cac:Price>
+  </cac:InvoiceLine>
+</Invoice>
