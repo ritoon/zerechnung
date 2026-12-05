@@ -62,6 +62,7 @@
     "fmt_osz_xsd": "schéma XSD de la NAV ; EN 16931 via UBL ou CII",
     "fmt_ksef_xsd": "schéma XSD et règles de contenu de la brochure du ministère des Finances ; EN 16931 via UBL ou CII",
     "fmt_xsd_only": "schéma XSD ; EN 16931 via UBL ou CII",
+    "fmt_ubltr": "schéma XSD et schematron de la GİB, cachet XAdES ; EN 16931 via UBL ou CII",
     "fmt_as_facturx": "en Factur-X",
     "fmt_minimal": "contrôles minimaux",
     "fmt_ereporting_xsd": "schéma XSD ; pas les règles du PPF",
@@ -366,6 +367,12 @@
     "cp_al_notes": "Données de la fiscalisation dans les notes de la facture (heure d'émission, codes de l'opérateur et de l'unité commerciale, NIVF, NSLF) : leur présence est vérifiée, pas leur contenu",
     "cp_al_fiscal": "Fiscalisation de la facture par la DPT (NIVF, NSLF) et sa signature",
     "cp_al_cis": "Échange par la plateforme centrale des factures (CIS)",
+    "cp_tr_intro": "Les contribuables turcs inscrits au système de facture électronique de l'administration fiscale (GİB), obligatoire depuis 2014 au-delà de seuils de chiffre d'affaires abaissés depuis, s'envoient des e-factures (e-Fatura) et émettent des factures e-archive (e-Arşiv) aux autres acheteurs ; les administrations publiques reçoivent des e-factures depuis 2019. Les deux sont des documents UBL-TR, le profil national d'UBL 2.1, scellés du cachet électronique financier (mali mühür) de l'entreprise ou signés, et passent par la GİB ou un intégrateur privé. UBL-TR n'est pas une CIUS d'EN 16931.",
+    "cp_tr_ubltr": "Factures UBL-TR 1.2.1 de la GİB (e-Fatura, e-Arşiv) : schéma XML du paquet UBL-TR et valeurs illisibles",
+    "cp_tr_read": "Factures UBL-TR lues dans le modèle de facture, qui suit EN 16931, les données turques dans un bloc national (scénario, type, bureaux des impôts, retenues, exonérations), et écrites depuis une facture lue en UBL ou en CII",
+    "cp_tr_rules": "Règles métier du schematron de la GİB (codes, scénarios et types de facture, numéros fiscaux, totaux)",
+    "cp_tr_seal": "Cachet électronique financier (mali mühür) ou signature électronique de la facture, signature XAdES dans l'extension UBL",
+    "cp_tr_send": "Envoi à la GİB ou par un intégrateur privé, réponses applicatives, e-İrsaliye et e-Defter",
 
     "country_AT": "Autriche",
     "country_BE": "Belgique",
@@ -403,6 +410,7 @@
     "country_ME": "Monténégro",
     "country_CH": "Suisse",
     "country_MK": "Macédoine du Nord",
-    "country_GB": "Royaume-Uni"
+    "country_GB": "Royaume-Uni",
+    "country_TR": "Turquie"
   }
 }

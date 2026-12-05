@@ -317,6 +317,80 @@ func TestSignErrors(t *testing.T) {
 	}
 }
 
+// ubl is a UBL invoice whose signature goes in a UBL extension, as a
+// UBL-TR invoice carries it.
+var ubl = []byte(`<?xml version="1.0" encoding="UTF-8"?>
+<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2" xmlns:ext="urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2" xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2">
+  <ext:UBLExtensions>
+    <ext:UBLExtension>
+      <ext:ExtensionContent></ext:ExtensionContent>
+    </ext:UBLExtension>
+  </ext:UBLExtensions>
+  <cbc:ID>ABC2026000000001</cbc:ID>
+</Invoice>
+`)
+
+// extensionContent is the path of the element of ubl that receives the
+// signature.
+var extensionContent = []Name{
+	{"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2", "UBLExtensions"},
+	{"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2", "UBLExtension"},
+	{"urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2", "ExtensionContent"},
+}
+
+// TestSignParent signs a document in an element below its root, with the
+// Id given and without canonicalization transform, and checks it with
+// VerifyAt.
+func TestSignParent(t *testing.T) {
+	_, chain, key := newSigner(t, nil)
+	o := func(id string) *SignOptions {
+		return &SignOptions{Signer: key, Chain: chain, SigningTime: sigtest.Epoch, ID: id, Parent: extensionContent, ImplicitC14N: true, SigningCertificateV1: true}
+	}
+	signed := signDoc(t, ubl, o("Signature_ABC2026000000001"))
+	if !strings.Contains(signed, `<ext:ExtensionContent><ds:Signature xmlns:ds="`+NSDS+`" Id="Signature_ABC2026000000001">`) ||
+		!strings.Contains(signed, "</ds:Signature></ext:ExtensionContent>") {
+		t.Errorf("the signature is not in ext:ExtensionContent:\n%s", signed)
+	}
+	if n := strings.Count(signed, "<ds:Transform "); n != 1 {
+		t.Errorf("%d transforms, want the enveloped-signature transform only", n)
+	}
+	res, err := VerifyAt([]byte(signed), extensionContent...)
+	if err != nil {
+		t.Fatalf("VerifyAt: %v", err)
+	}
+	if !res.Certificate.Equal(chain[0]) || res.SigningCertificate != "SigningCertificate" || !res.SigningTime.Equal(sigtest.Epoch) {
+		t.Errorf("result %+v", res)
+	}
+	if _, err := Verify([]byte(signed)); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "not a child of the root element") {
+		t.Errorf("Verify of a signature below the root: %v", err)
+	}
+	if _, err := VerifyAt([]byte(signed), extensionContent[:2]...); !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "not a child of UBLExtension") {
+		t.Errorf("VerifyAt another element: %v", err)
+	}
+	changed := strings.Replace(signed, "ABC2026000000001</cbc:ID>", "ABC2026000000002</cbc:ID>", 1)
+	if _, err := VerifyAt([]byte(changed), extensionContent...); !errors.Is(err, ErrInvalid) {
+		t.Errorf("VerifyAt of a changed document: %v", err)
+	}
+	if res, err := VerifyAt(ubl, extensionContent...); !errors.Is(err, ErrNotSigned) {
+		t.Errorf("VerifyAt of an unsigned document: %v, %v", res, err)
+	}
+	for name, c := range map[string]struct {
+		doc string
+		o   *SignOptions
+	}{
+		"no element":     {string(fattura), o("")},
+		"empty element":  {strings.Replace(string(ubl), "<ext:ExtensionContent></ext:ExtensionContent>", "<ext:ExtensionContent/>", 1), o("")},
+		"already signed": {signed, o("")},
+		"Id taken":       {strings.Replace(string(ubl), "<cbc:ID>", `<cbc:ID Id="sig-signedprops">`, 1), o("sig")},
+		"invalid Id":     {string(ubl), o(`a"b`)},
+		"Id of a digit":  {string(ubl), o("1a")},
+	} {
+		if _, err := SignEnveloped([]byte(c.doc), c.o); err == nil {
+			t.Errorf("%s: signed", name)
+		}
+	}
+}
+
 // TestXAdESEPES signs a Facturae invoice with the signature policy of
 // Facturae 3.1, as the Spanish administration requires (XAdES-EPES).
 var facturae = []byte(`<?xml version="1.0" encoding="UTF-8"?>

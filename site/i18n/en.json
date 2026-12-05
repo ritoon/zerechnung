@@ -62,6 +62,7 @@
     "fmt_osz_xsd": "XSD schema of the NAV; EN 16931 through UBL or CII",
     "fmt_ksef_xsd": "XSD schema and content rules of the brochure of the Ministry of Finance; EN 16931 through UBL or CII",
     "fmt_xsd_only": "XSD schema; EN 16931 through UBL or CII",
+    "fmt_ubltr": "XSD schema and schematron of the GİB, XAdES seal; EN 16931 through UBL or CII",
     "fmt_as_facturx": "as Factur-X",
     "fmt_minimal": "minimal checks",
     "fmt_ereporting_xsd": "XSD schema; not the rules of the PPF",
@@ -366,6 +367,12 @@
     "cp_al_notes": "Fiscalisation data in the invoice notes (time of issue, operator and business unit codes, NIVF, NSLF): their presence is checked, not their content",
     "cp_al_fiscal": "Fiscalisation of the invoice by the DPT (NIVF, NSLF) and its signature",
     "cp_al_cis": "Exchange through the central invoice platform (CIS)",
+    "cp_tr_intro": "Turkish taxpayers registered with the e-invoice system of the Revenue Administration (GİB), mandatory since 2014 above thresholds of gross sales lowered since, send each other e-invoices (e-Fatura) and issue e-archive invoices (e-Arşiv) to the other buyers; public administrations receive e-invoices since 2019. Both are UBL-TR documents, the national profile of UBL 2.1, sealed with the financial seal (mali mühür) of the company or signed, and go through the GİB or a private integrator. UBL-TR is not a CIUS of EN 16931.",
+    "cp_tr_ubltr": "UBL-TR 1.2.1 invoices of the GİB (e-Fatura, e-Arşiv): the XML schema of the UBL-TR package and the values that cannot be read",
+    "cp_tr_read": "UBL-TR invoices read into the invoice model, which follows EN 16931, the Turkish data in a national block (scenario, type, tax offices, withholdings, exemptions), and written from an invoice read in UBL or CII",
+    "cp_tr_rules": "Business rules of the schematron of the GİB (codes, scenarios and types of invoice, tax numbers, totals)",
+    "cp_tr_seal": "Financial seal (mali mühür) or e-signature of the invoice, a XAdES signature in the UBL extension",
+    "cp_tr_send": "Sending to the GİB or through a private integrator, application responses, e-İrsaliye and e-Defter",
 
     "country_AT": "Austria",
     "country_BE": "Belgium",
@@ -403,6 +410,7 @@
     "country_ME": "Montenegro",
     "country_CH": "Switzerland",
     "country_MK": "North Macedonia",
-    "country_GB": "United Kingdom"
+    "country_GB": "United Kingdom",
+    "country_TR": "Turkey"
   }
 }

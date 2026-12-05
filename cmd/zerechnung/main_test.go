@@ -18,6 +18,7 @@ import (
 	"github.com/ritoon/zerechnung/fatturapa"
 	"github.com/ritoon/zerechnung/internal/sigtest"
 	"github.com/ritoon/zerechnung/invoice"
+	"github.com/ritoon/zerechnung/ubltr"
 )
 
 // mutated writes to a temporary file the invoice name with old replaced by
@@ -907,6 +908,123 @@ func TestESLOG(t *testing.T) {
 	bad = mutated(t, name, "<D_2380>2026-12-20</D_2380>", "<D_2380>20.12.2026</D_2380>")
 	if code, got := runValidate(t, bad); code != 1 || !got["ESLOG-01"] {
 		t.Errorf("validate of an unreadable date: code %d, findings %v", code, got)
+	}
+}
+
+// TestUBLTR reads a Turkish UBL-TR invoice with json, as UBL-TR and not as
+// UBL, and checks it with validate: the schema of the GİB reports the
+// extension left empty for the signature, UBLTR-02 says that the EN 16931
+// rules are not checked, and an unreadable value is reported, by the
+// schematron of the GİB too.
+func TestUBLTR(t *testing.T) {
+	const name = "../../ubltr/testdata/tevkifat.xml"
+	var out bytes.Buffer
+	if err := jsonCmd([]string{name}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var inv struct {
+		Number string
+		Turkey struct {
+			ProfileID, TypeCode string
+			Withholding         []struct{ TypeCode, TaxAmount string }
+		}
+		Totals struct{ DuePayable string }
+	}
+	if err := json.Unmarshal(out.Bytes(), &inv); err != nil || inv.Number != "DEF2026000000007" || inv.Turkey.ProfileID != "TICARIFATURA" ||
+		inv.Turkey.TypeCode != "TEVKIFAT" || len(inv.Turkey.Withholding) != 1 || inv.Turkey.Withholding[0].TaxAmount != "1800.00" ||
+		inv.Totals.DuePayable != "10200.00" {
+		t.Errorf("json %s: %+v, %v\n%s", name, inv, err, out.String())
+	}
+
+	signed := mutated(t, name, "<ext:ExtensionContent></ext:ExtensionContent>",
+		`<ext:ExtensionContent><x:Signature xmlns:x="urn:example"/></ext:ExtensionContent>`)
+	code, got := runValidate(t, signed)
+	if code != 0 || len(got) != 1 || !got["UBLTR-02"] {
+		t.Errorf("validate %s: code %d, findings %v", signed, code, got)
+	}
+	out.Reset()
+	if code, err := validateCmd([]string{signed}, &out); err != nil || code != 0 || !strings.HasPrefix(out.String(), "Format: UBL-TR TR1.2 (TICARIFATURA)\n") {
+		t.Errorf("validate %s: code %d, %v\n%s", signed, code, err, out.String())
+	}
+	if code, got := runValidate(t, name); code != 1 || len(got) != 2 || !got["XSD-MISSING"] || !got["UBLTR-02"] {
+		t.Errorf("validate of an unsigned invoice: code %d, findings %v", code, got)
+	}
+	bad := mutated(t, name, "<cbc:IssueDate>2026-11-30</cbc:IssueDate>\n  <cbc:IssueTime>", "<cbc:IssueDate>30.11.2026</cbc:IssueDate>\n  <cbc:IssueTime>")
+	if code, got := runValidate(t, bad); code != 1 || !got["UBLTR-01"] || !got["XSD-TYPE"] || !got["TimeCheck"] {
+		t.Errorf("validate of an unreadable date: code %d, findings %v", code, got)
+	}
+}
+
+// TestUBLTRSigned validates a sealed UBL-TR invoice: validate describes its
+// signature and checks it, against the roots of -roots.
+func TestUBLTRSigned(t *testing.T) {
+	doc, err := os.ReadFile("../../ubltr/testdata/tevkifat.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := sigtest.New(t)
+	now := time.Now()
+	cert, key := p.Leaf(t, sigtest.LeafOptions{CommonName: "Temizlik Hizmetleri A.Ş.", SerialNumber: "3880612445", NotBefore: now.AddDate(-1, 0, 0), NotAfter: now.AddDate(1, 0, 0)})
+	data, err := ubltr.Sign(doc, &ubltr.SignOptions{Signer: key, Chain: []*x509.Certificate{cert, p.Intermediate}, SigningTime: now.Add(-time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	signed := filepath.Join(dir, "signed.xml")
+	tampered := filepath.Join(dir, "tampered.xml")
+	if err := os.WriteFile(signed, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(tampered, bytes.Replace(data, []byte("DEF2026000000007"), []byte("DEF2026000000008"), 1), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	roots := filepath.Join(dir, "roots.pem")
+	otherRoots := filepath.Join(dir, "other.pem")
+	if err := os.WriteFile(roots, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: p.Root.Raw}), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(otherRoots, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: sigtest.New(t).Root.Raw}), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var out bytes.Buffer
+	if code, err := validateCmd([]string{signed}, &out); err != nil || code != 0 ||
+		!strings.Contains(out.String(), "\nSignature: XAdES by SERIALNUMBER=3880612445,CN=Temizlik Hizmetleri A.Ş.,C=IT, signed ") ||
+		!strings.Contains(out.String(), ", VKN or TCKN 3880612445 (checked by the TR-SIG rules; -roots checks the chain of the certificate)\n") {
+		t.Errorf("validate %s: code %d, %v\n%s", signed, code, err, out.String())
+	}
+	out.Reset()
+	if _, err := validateCmd([]string{"-json", signed}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var report struct {
+		Signature map[string]any
+	}
+	if err := json.Unmarshal(out.Bytes(), &report); err != nil || report.Signature["serialNumber"] != "3880612445" || report.Signature["qualified"] != nil {
+		t.Errorf("validate -json %s: %+v, %v\n%s", signed, report, err, out.String())
+	}
+	for _, c := range []struct {
+		args []string
+		code int
+		want []string
+	}{
+		{[]string{signed}, 0, []string{"UBLTR-02"}},
+		{[]string{tampered}, 1, []string{"TR-SIG-02", "UBLTR-02"}},
+		{[]string{"-roots", roots, signed}, 0, []string{"UBLTR-02"}},
+		{[]string{"-roots", otherRoots, signed}, 1, []string{"TR-SIG-07", "UBLTR-02"}},
+	} {
+		code, got := runValidate(t, c.args...)
+		ok := code == c.code && len(got) == len(c.want)
+		for _, r := range c.want {
+			ok = ok && got[r]
+		}
+		if !ok {
+			t.Errorf("validate %v: code %d, findings %v", c.args, code, got)
+		}
+	}
+	out.Reset()
+	if _, err := validateCmd([]string{tampered}, &out); err != nil || !strings.Contains(out.String(), "\nSignature: not valid: xmldsig: the signature is not valid: the document does not match the signed digest\n") {
+		t.Errorf("validate %s: %v\n%s", tampered, err, out.String())
 	}
 }
 

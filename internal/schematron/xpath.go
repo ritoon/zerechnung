@@ -345,17 +345,18 @@ func (p *parser) union() expr {
 }
 
 // castable parses CastableExpr: UnaryExpr ("castable" "as" SingleType)?,
-// for the single type xs:date.
+// for the single types xs:date and xs:time.
 func (p *parser) castable() expr {
 	e := p.unary()
 	if t := p.peekAt(1); !p.isOp("castable") || t.kind != tName || t.val != "as" {
 		return e
 	}
 	p.pos += 2
-	if t := p.next(); t.kind != tName || t.val != "xs:date" {
+	t := p.next()
+	if t.kind != tName || t.val != "xs:date" && t.val != "xs:time" {
 		p.fail("castable as %s is not supported", t.val)
 	}
-	return &castableExpr{e}
+	return &castableExpr{e, t.val == "xs:time"}
 }
 
 func (p *parser) unary() expr {
@@ -483,9 +484,6 @@ func (p *parser) nodeTest(attr bool) nodeTest {
 	if !ok {
 		return nodeTest{kind: testName, local: prefix}
 	}
-	if attr {
-		p.fail("prefixed attribute %s is not supported", t.val)
-	}
 	uri, known := p.ns[prefix]
 	if !known {
 		p.fail("unknown prefix %s", prefix)
@@ -554,7 +552,7 @@ func (p *parser) primary() expr {
 		if len(c.args) < f.min || f.max >= 0 && len(c.args) > f.max {
 			p.fail("%s: %d arguments", c.name, len(c.args))
 		}
-		c.fn = f.fn
+		c.fn, c.compat = f.fn, compatParams[c.name]
 		if c.name == "matches" || c.name == "tokenize" {
 			pat, ok1 := c.args[1].(*literal)
 			flags, ok2 := &literal{item{k: kString}}, true

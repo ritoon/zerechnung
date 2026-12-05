@@ -62,6 +62,7 @@
     "fmt_osz_xsd": "XSD-Schema der NAV; EN 16931 über UBL oder CII",
     "fmt_ksef_xsd": "XSD-Schema und Inhaltsregeln der Broschüre des Finanzministeriums; EN 16931 über UBL oder CII",
     "fmt_xsd_only": "XSD-Schema; EN 16931 über UBL oder CII",
+    "fmt_ubltr": "XSD-Schema und Schematron der GİB, XAdES-Siegel; EN 16931 über UBL oder CII",
     "fmt_as_facturx": "als Factur-X",
     "fmt_minimal": "Grundprüfungen",
     "fmt_ereporting_xsd": "XSD-Schema; nicht die Regeln des PPF",
@@ -366,6 +367,12 @@
     "cp_al_notes": "Daten der Fiskalisierung in den Rechnungsvermerken (Ausstellungszeit, Codes des Bedieners und der Geschäftseinheit, NIVF, NSLF): geprüft wird ihr Vorhandensein, nicht ihr Inhalt",
     "cp_al_fiscal": "Fiskalisierung der Rechnung durch die DPT (NIVF, NSLF) und ihre Signatur",
     "cp_al_cis": "Austausch über die zentrale Rechnungsplattform (CIS)",
+    "cp_tr_intro": "Türkische Steuerpflichtige, die im E-Rechnungssystem der Steuerverwaltung (GİB) registriert sind, seit 2014 oberhalb von seither gesenkten Umsatzschwellen verpflichtend, senden einander E-Rechnungen (e-Fatura) und stellen den übrigen Käufern E-Archiv-Rechnungen (e-Arşiv) aus; öffentliche Verwaltungen empfangen seit 2019 E-Rechnungen. Beide sind UBL-TR-Dokumente, das nationale Profil von UBL 2.1, mit dem elektronischen Finanzsiegel (mali mühür) des Unternehmens versiegelt oder signiert, und laufen über die GİB oder einen privaten Integrator. UBL-TR ist keine CIUS der EN 16931.",
+    "cp_tr_ubltr": "UBL-TR-1.2.1-Rechnungen der GİB (e-Fatura, e-Arşiv): das XML-Schema des UBL-TR-Pakets und die nicht lesbaren Werte",
+    "cp_tr_read": "UBL-TR-Rechnungen im Rechnungsmodell gelesen, das EN 16931 folgt, die türkischen Daten in einem nationalen Block (Szenario, Typ, Finanzämter, Einbehalte, Befreiungen), und aus einer in UBL oder CII gelesenen Rechnung geschrieben",
+    "cp_tr_rules": "Geschäftsregeln des Schematrons der GİB (Codes, Szenarien und Rechnungsarten, Steuernummern, Summen)",
+    "cp_tr_seal": "Elektronisches Finanzsiegel (mali mühür) oder elektronische Signatur der Rechnung, eine XAdES-Signatur in der UBL-Erweiterung",
+    "cp_tr_send": "Übermittlung an die GİB oder über einen privaten Integrator, Anwendungsantworten, e-İrsaliye und e-Defter",
 
     "country_AT": "Österreich",
     "country_BE": "Belgien",
@@ -403,6 +410,7 @@
     "country_ME": "Montenegro",
     "country_CH": "Schweiz",
     "country_MK": "Nordmazedonien",
-    "country_GB": "Vereinigtes Königreich"
+    "country_GB": "Vereinigtes Königreich",
+    "country_TR": "Türkei"
   }
 }

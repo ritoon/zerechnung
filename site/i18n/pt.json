@@ -62,6 +62,7 @@
     "fmt_osz_xsd": "esquema XSD da NAV; EN 16931 através de UBL ou CII",
     "fmt_ksef_xsd": "esquema XSD e regras de conteúdo da brochura do Ministério das Finanças; EN 16931 através de UBL ou CII",
     "fmt_xsd_only": "esquema XSD; EN 16931 através de UBL ou CII",
+    "fmt_ubltr": "esquema XSD e schematron da GİB, selo XAdES; EN 16931 através de UBL ou CII",
     "fmt_as_facturx": "como Factur-X",
     "fmt_minimal": "verificações mínimas",
     "fmt_ereporting_xsd": "esquema XSD; não as regras do PPF",
@@ -366,6 +367,12 @@
     "cp_al_notes": "Dados do registo na DPT nas notas da fatura (hora de emissão, códigos do operador e da unidade comercial, NIVF, NSLF): verifica-se a sua presença, não o seu conteúdo",
     "cp_al_fiscal": "Registo da fatura na DPT (fiskalizimi: NIVF, NSLF) e a sua assinatura",
     "cp_al_cis": "Troca através da plataforma central de faturas (CIS)",
+    "cp_tr_intro": "Os contribuintes turcos inscritos no sistema de fatura eletrónica da administração fiscal (GİB), obrigatório desde 2014 acima de limiares de volume de negócios reduzidos desde então, enviam entre si faturas eletrónicas (e-Fatura) e emitem faturas de arquivo eletrónico (e-Arşiv) aos restantes compradores; as administrações públicas recebem faturas eletrónicas desde 2019. Ambas são documentos UBL-TR, o perfil nacional da UBL 2.1, seladas com o selo eletrónico financeiro (mali mühür) da empresa ou assinadas, e passam pela GİB ou por um integrador privado. A UBL-TR não é uma CIUS da EN 16931.",
+    "cp_tr_ubltr": "Faturas UBL-TR 1.2.1 da GİB (e-Fatura, e-Arşiv): o esquema XML do pacote UBL-TR e os valores ilegíveis",
+    "cp_tr_read": "Faturas UBL-TR lidas no modelo de fatura, que segue a EN 16931, com os dados turcos num bloco nacional (cenário, tipo, repartições de finanças, retenções, isenções), e escritas a partir de uma fatura lida em UBL ou CII",
+    "cp_tr_rules": "Regras de negócio do schematron da GİB (códigos, cenários e tipos de fatura, números fiscais, totais)",
+    "cp_tr_seal": "Selo eletrónico financeiro (mali mühür) ou assinatura eletrónica da fatura, uma assinatura XAdES na extensão UBL",
+    "cp_tr_send": "Envio à GİB ou por um integrador privado, respostas aplicacionais, e-İrsaliye e e-Defter",
 
     "country_AT": "Áustria",
     "country_BE": "Bélgica",
@@ -403,6 +410,7 @@
     "country_ME": "Montenegro",
     "country_CH": "Suíça",
     "country_MK": "Macedónia do Norte",
-    "country_GB": "Reino Unido"
+    "country_GB": "Reino Unido",
+    "country_TR": "Turquia"
   }
 }

@@ -198,6 +198,25 @@
 // KSeF. FA(3) and FA_RR(1) are not syntaxes of EN 16931: the other rule
 // sets do not apply, which the warning KSF-02 says whatever the rule sets.
 //
+// A Turkish UBL-TR invoice (e-Fatura, e-Arşiv: a UBL 2.1 Invoice whose
+// cbc:CustomizationID is TR1.2, see package ubltr) is checked against the
+// UBL-TR 1.2.1 schema of the GİB, part of the Schema rule set, for values
+// that can be read (UBLTR-01), and against the UBL-TR schematron of the
+// GİB (history ending on 1 July 2026) whatever the rule sets, as the
+// e-Fatura and e-Arşiv systems check it: rules listed in the Turkey rule
+// set, source SourceTR, named after the abstract rules of the schematron
+// (ProfileIDCheck, InvoiceTypeCodeCheck…), with its Turkish messages. The
+// schematron of an e-Arşiv invoice (scenario EARSIVFATURA) is that of the
+// e-Arşiv applications. XML also checks the XML signature of a signed
+// UBL-TR invoice, the financial electronic seal (mali mühür) or the
+// qualified electronic signature, as ubltr.VerifySignature does, at
+// Options.ReceivedAt and against Options.Trust (rules TR-SIG-* of the
+// Turkey rule set, source SourceTRSeal). UBL-TR is not a CIUS of EN 16931:
+// the other rule sets do not apply, which the warning UBLTR-02 says
+// whatever the rule sets. To apply the EN 16931 rules to the data of a UBL-TR invoice, read
+// it with package ubltr and validate the UBL or CII that ubl.Marshal or
+// cii.Marshal write. See package internal/rules/tr.
+//
 // A CII invoice of the BASIC or EXTENDED profile is checked against the
 // Factur-X 1.09.2 schematron of its profile, the reference of these
 // profiles, which only exist in Factur-X and ZUGFeRD: the CEN rules it
@@ -290,6 +309,7 @@ import (
 	"github.com/ritoon/zerechnung/internal/rules/pt"
 	"github.com/ritoon/zerechnung/internal/rules/ro"
 	"github.com/ritoon/zerechnung/internal/rules/sk"
+	"github.com/ritoon/zerechnung/internal/rules/tr"
 	"github.com/ritoon/zerechnung/internal/rules/ubl"
 	"github.com/ritoon/zerechnung/internal/schema"
 	"github.com/ritoon/zerechnung/internal/xmltree"
@@ -297,6 +317,7 @@ import (
 	"github.com/ritoon/zerechnung/ksef"
 	"github.com/ritoon/zerechnung/onlineszamla"
 	"github.com/ritoon/zerechnung/teappsxml"
+	"github.com/ritoon/zerechnung/ubltr"
 )
 
 // Finding is a rule violation.
@@ -338,12 +359,14 @@ const (
 	SourceSK        = rules.SourceSK
 	SourceHR        = rules.SourceHR
 	SourceDK        = rules.SourceDK
+	SourceTR        = rules.SourceTR
 	SourceIE        = rules.SourceIE
 	SourceAL        = rules.SourceAL
 	SourceSDI       = rules.SourceSDI
 	SourceKSeF      = rules.SourceKSeF
 	SourceSignature = rules.SourceSignature
 	SourceFacturae  = rules.SourceFacturae
+	SourceTRSeal    = rules.SourceTRSeal
 )
 
 // RuleSet selects groups of rules.
@@ -369,6 +392,7 @@ const (
 	Denmark                            // Danish rules of the OIOUBL 2.1 schematron of Erhvervsstyrelsen (F-INV, F-CRN, F-LIB and their warnings W-*), which apply to an OIOUBL invoice or credit note whatever the rule sets
 	LGMA                               // Irish B2G rules of the CIUS of the local government (LGMA) for purchase order based invoices, beyond Peppol BIS Billing 3.0 (BR-IE-*): purchase order number, postal addresses, credit note type, discouraged elements
 	Albania                            // Albanian requirements of the e-invoice beyond EN 16931 (AL-*): business process, invoice number of the fiscalisation, identifiers and electronic addresses of the parties, payment instructions, notes of the fiscalisation data, self-billing text, Albanian VAT identifiers
+	Turkey                             // Turkish rules of the UBL-TR schematron of the GİB (named after its abstract rules: ProfileIDCheck, InvoiceTypeCodeCheck…), which apply to a UBL-TR invoice whatever the rule sets
 
 	// Default is the set used when Options.Rules is zero: schema, EN 16931
 	// and profile rules. Whatever the rule sets, the German rules apply to
@@ -378,8 +402,9 @@ const (
 	// the Italian rules to CIUS-IT invoices, the Portuguese rules to
 	// CIUS-PT invoices, the Romanian rules to CIUS-RO invoices, the
 	// Croatian rules to CIUS-HR invoices and the Albanian rules to invoices
-	// that give the Albanian specification in BT-24 (see RulesFor), and the
-	// OIOUBL rules to OIOUBL invoices and credit notes.
+	// that give the Albanian specification in BT-24 (see RulesFor), the
+	// OIOUBL rules to OIOUBL invoices and credit notes, and the UBL-TR rules
+	// to UBL-TR invoices.
 	Default = Schema | EN16931 | FacturX
 )
 
@@ -472,14 +497,16 @@ type Options struct {
 	// ReceivedAt is the time the SdI receives a FatturaPA document: the date
 	// of the invoice must not be later (00403). Under the FACe rule set, it
 	// is the time FACe receives a Facturae document: the signing
-	// certificate must be valid then, and the signing time not later. The
+	// certificate must be valid then, and the signing time not later; so
+	// for the seal or the signature of a signed UBL-TR invoice. The
 	// current time when zero.
 	ReceivedAt time.Time
 
 	// Trust gives what zerechnung.Check verifies the certificates of the
-	// signatures of a PDF against, and, under the FACe rule set, what XML
-	// verifies the certificate of the signature of a Facturae document
-	// against. It has no effect on the validation of other XML documents.
+	// signatures of a PDF against, and what XML verifies the certificate of
+	// the signature of a Facturae document (under the FACe rule set) and
+	// of a signed UBL-TR invoice against. It has no effect on the
+	// validation of other XML documents.
 	Trust TrustOptions
 }
 
@@ -571,6 +598,9 @@ func xmlReport(data []byte, root *xmltree.Node, err error, opts *Options) *Repor
 	if facturae.IsFacturae(root) && opts.Rules&FACe != 0 && signedTree(root) {
 		checkFacturaeSignature(data, opts, r)
 	}
+	if ubltr.IsUBLTR(root) && ubltr.Signed(root) {
+		checkUBLTRSignature(data, opts, r)
+	}
 	return r
 }
 
@@ -579,8 +609,9 @@ func xmlReport(data []byte, root *xmltree.Node, err error, opts *Options) *Repor
 // invoice, a Finvoice invoice, a TEAPPSXML document, an e-arve file,
 // invoice data of Online Számla, an e-SLOG 2.0 invoice, a KSeF invoice
 // FA(3), a CDAR status or a report of the French e-reporting. A tree does
-// not keep what the signature of a Facturae document covers: under the FACe
-// rule set, Tree only reports a missing signature, XML checks it.
+// not keep what the signature of a Facturae document or of a UBL-TR invoice
+// covers: under the FACe rule set, Tree only reports a missing signature
+// of a Facturae document, XML checks both.
 func Tree(root *xmltree.Node, opts *Options) *Report {
 	if opts == nil {
 		opts = &Options{}
@@ -593,6 +624,9 @@ func Tree(root *xmltree.Node, opts *Options) *Report {
 		doc.Hybrid = opts.Hybrid
 	case dk.IsOIOUBL(root):
 		checkOIOUBL(root, opts, r)
+		return r
+	case ubltr.IsUBLTR(root):
+		checkUBLTR(root, opts, r)
 		return r
 	case ubl.IsUBL(root):
 		doc = ubl.View(root, opts.Profile)
@@ -791,6 +825,7 @@ func Catalog(set RuleSet) []RuleInfo {
 	add(Schema, onlineSzamlaCatalog)
 	add(Schema, eslogCatalog)
 	add(Schema, ksefCatalog)
+	add(Schema, ubltrCatalog)
 	add(Schema, pl.Catalog)
 	add(Schema, ereportingCatalog)
 	add(EN16931, editionCatalog)
@@ -831,6 +866,8 @@ func Catalog(set RuleSet) []RuleInfo {
 	add(Denmark, dk.Catalog())
 	add(LGMA, ie.Catalog)
 	add(Albania, al.Catalog)
+	add(Turkey, tr.Catalog())
+	add(Turkey, sealCatalog())
 	return out
 }
 

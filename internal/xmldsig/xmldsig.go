@@ -1,22 +1,27 @@
 // Package xmldsig writes and reads enveloped XML signatures (XML Signature
 // 1.1) with the qualifying properties of XAdES Baseline B (ETSI
-// EN 319 132-1 §6.3), as the SdI admits them for FatturaPA files, and of
-// XAdES-EPES, as the signature policy of the Spanish Facturae requires them.
+// EN 319 132-1 §6.3), as the SdI admits them for FatturaPA files, of
+// XAdES-EPES, as the signature policy of the Spanish Facturae requires them,
+// and of XAdES-BES, as the Turkish UBL-TR invoices carry them in a UBL
+// extension.
 //
-// SignEnveloped appends a ds:Signature to the root element: a reference to
+// SignEnveloped appends a ds:Signature to the root element, or to the
+// element that SignOptions.Parent designates: a reference to
 // the whole document (URI="" with the enveloped-signature transform), a
 // reference to the xades:SignedProperties (signing time, digest of the
 // signing certificate, format of the signed document, optional signature
 // policy and signer role), optionally a reference to ds:KeyInfo, and the
 // certificate chain in ds:KeyInfo. Canonicalization is Canonical XML 1.0
-// without comments.
+// without comments, written as a transform of each reference unless
+// SignOptions.ImplicitC14N is set.
 //
 // Verify accepts what other signing tools write: Canonical XML 1.0 and 1.1
 // and Exclusive XML Canonicalization, with or without comments, the
 // enveloped-signature transform or its XPath equivalent
 // not(ancestor-or-self::ds:Signature). Against signature wrapping, it only
-// accepts a signature that is a child of the root element, that is the only
-// one of the document (counter-signatures inside it aside), and whose
+// accepts a signature that is a child of the root element (or, with
+// VerifyAt, of the element that a path designates), that is the only one of
+// the document (counter-signatures inside it aside), and whose
 // reference to the document covers all of it; the other references must
 // point inside the signature, by an identifier that only one element bears.
 // Trust in the certificate is left to the caller.
@@ -111,6 +116,9 @@ func algFromURI(uri string) (sigalg.Algorithm, bool) {
 	}
 	return sigalg.Algorithm{}, false
 }
+
+// Name is the namespace and the local name of an element.
+type Name struct{ Space, Local string }
 
 // Policy identifies a signature policy (xades:SignaturePolicyIdentifier),
 // which makes the signature an XAdES-EPES one.
