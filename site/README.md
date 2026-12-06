@@ -1,15 +1,15 @@
 # The ZeRechnung website
 
-The presentation site of ZeRechnung, published on GitHub Pages by the [Site workflow](../.github/workflows/site.yml) at every push to `main`. Each language has four pages: the home page, worked examples, benchmarks and compliance.
+The presentation site of ZeRechnung, published on GitHub Pages by the [Site workflow](../.github/workflows/site.yml) at every push to `main`. Each language has three pages: the home page, worked examples and compliance. The comparison with the other libraries, in Go and in eight other languages, lives in [invoice-bench](https://ritoon.github.io/invoice-bench/), whose site the navigation and the home page link to: the site does not copy its figures.
 
 It is a separate Go module, so the package itself stays untouched. Its only dependency is the package of this repository, as it is in the tree (`replace … => ../`): the examples are real programs that call it. `go run .` generates static HTML: no JavaScript framework, no external font or script, nothing that tracks visitors.
 
 | Path | Content |
 |---|---|
 | `i18n/` | One JSON file per language: its code, its name in that language, its flag, the texts and the translated page paths (`*_slug`) |
-| `templates/` | One template per page (`home`, `examples`, `benchmarks`, `compliance`), the shared parts, the language chooser at the root and the 404 page (`html/template`) |
+| `templates/` | One template per page (`home`, `examples`, `compliance`), the shared parts, the language chooser at the root and the 404 page (`html/template`) |
 | `examples/` | The worked examples: one Go program per directory, `<lang>-<n>-<name>` |
-| `data/` | `benchmarks.json` (the results of [invoice-bench](https://github.com/ritoon/invoice-bench): its Go campaign, published in the wiki, and its runs in the other languages, CPU and memory included) and `compliance.json` (the standards by country) |
+| `data/` | `compliance.json`: the standards by country, and the reliability of the verdicts of ZeRechnung |
 | `static/` | Style sheet, script, images, copied as is |
 | `flags.go` | The flags of the countries and languages, as inline SVG |
 | `main.go`, `examples.go`, `data.go` | The generator |
@@ -63,10 +63,15 @@ func main() {
 
 `go test` builds and runs every example and compares what it prints with its `// Output:` block.
 
-## Benchmarks and compliance
+## Compliance
 
-The two pages read their figures from `data/`. Update `benchmarks.json` when invoice-bench publishes new results: each chart lists its rows from the fastest, with the time in microseconds or the reason of a failure, and the scale is computed from them. When only ZeRechnung is measured again (same harness, same machine), update its rows and set `ours_date` and `ours_version`: the pages then date its rows apart from the others. `compliance.json` lists, per country, the B2G and B2B obligations and the formats ZeRechnung covers, and for the countries with a guide the checkpoints and the rules that verify them; its `reliability` holds the confidence scores of the invoice-bench conformance cases and the corpus survey (`run.sh cases` and `run.sh survey`). The texts they refer to are keys of the i18n files, and `go test` checks that they exist, and that each country has a flag in `flags.go`.
+The compliance page reads its facts from `data/compliance.json`.
+It lists, per country, the B2G and B2B obligations and the formats ZeRechnung covers, and for the countries with a guide the checkpoints and the rules that verify them.
+The texts it refers to are keys of the i18n files, and `go test` checks that they exist, and that each country has a flag in `flags.go`.
 The countries, the checkpoints and the scores of `compliance.json` are sorted by country code, and so are the texts of the countries in the i18n files (the `country_XX`, then the `cp_xx_*` of each country): a change that adds a country inserts it at its place, where another change is unlikely to insert one, and `go test` checks the order.
+
+Its `reliability` measures ZeRechnung alone against the reference validators, not against the other libraries: the confidence score of the invoice-bench conformance cases, per country, and the survey of the ZUGFeRD corpus.
+Update it from a run of `./run.sh cases` and `./run.sh survey` in [invoice-bench](https://github.com/ritoon/invoice-bench), with the date of the run and the commit of ZeRechnung it measured (`go/libs/ritoon-zerechnung/go.mod`, or the clone given by `ZERECHNUNG_DIR`).
 
 ## Translate
 
@@ -77,7 +82,7 @@ To add a language, copy `i18n/en.json` to `i18n/<code>.json`, where `<code>` is 
 - set `"lang"` to that code and `"name"` to the name of the language in that language: `"Italiano"`, `"Polski"`, `"Svenska"`;
 - set `"flag"` to the ISO 3166-1 code of the country whose flag the language menu shows before the name: `"IT"`, `"PL"`, `"SE"`. If `flags.go` does not have it yet, add it there;
 - translate every text, and keep the keys as they are;
-- translate the page paths (`examples_slug`, `benchmarks_slug`, `compliance_slug`): lower-case letters, digits and hyphens;
+- translate the page paths (`examples_slug`, `compliance_slug`): lower-case letters, digits and hyphens;
 - write at least three examples for the language (see above);
 - set `"reviewed"` to `true` only if a native speaker has proofread the texts. Until then, the page says that the translation has not been reviewed and links to its file.
 

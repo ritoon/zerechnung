@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"encoding/json"
-	"html/template"
 	"io"
 	"io/fs"
 	"regexp"
@@ -12,92 +11,6 @@ import (
 	"testing"
 	"testing/fstest"
 )
-
-func TestNumbers(t *testing.T) {
-	en := &page{Lang: &lang{Code: "en"}}
-	fr := &page{Lang: &lang{Code: "fr"}}
-	tests := []struct {
-		p    *page
-		us   float64
-		want string
-	}{
-		{en, 3, "3.0\u00a0µs"},
-		{fr, 30.2, "30,2\u00a0µs"},
-		{fr, 124, "124\u00a0µs"},
-		{fr, 1140, "1,14\u00a0ms"},
-		{en, 14650, "14.65\u00a0ms"},
-		{en, 0.496, "496\u00a0ns"},
-		{en, 2.67e6, "2.67\u00a0s"},
-	}
-	for _, tt := range tests {
-		if got := tt.p.Dur(tt.us); got != tt.want {
-			t.Errorf("%s: Dur(%v) = %q, want %q", tt.p.Lang.Code, tt.us, got, tt.want)
-		}
-	}
-	if got := fr.Tick(1000); got != "1\u00a0ms" {
-		t.Errorf("Tick(1000) = %q", got)
-	}
-	if got := fr.Times(2.49); got != "×2,5" {
-		t.Errorf("Times(2.49) = %q", got)
-	}
-	if got := en.Times(15.3); got != "×15" {
-		t.Errorf("Times(15.3) = %q", got)
-	}
-}
-
-func TestMemoryAndPercent(t *testing.T) {
-	fr := &page{Lang: &lang{Code: "fr"}, T: map[string]template.HTML{
-		"bm_unit_mib": "{1}\u00a0Mio", "bm_unit_gib": "{1}\u00a0Gio", "bm_unit_pct": "{1}\u202f%",
-	}}
-	for _, tt := range []struct {
-		mib  float64
-		want template.HTML
-	}{
-		{1.9, "1,9\u00a0Mio"},
-		{20.9, "20,9\u00a0Mio"},
-		{602, "602\u00a0Mio"},
-		{2129, "2,08\u00a0Gio"},
-	} {
-		if got, err := fr.MiB(tt.mib); err != nil || got != tt.want {
-			t.Errorf("MiB(%v) = %q, %v, want %q", tt.mib, got, err, tt.want)
-		}
-	}
-	if got, err := fr.Pct(163); err != nil || got != "163\u202f%" {
-		t.Errorf("Pct(163) = %q, %v", got, err)
-	}
-}
-
-func TestLoadBench(t *testing.T) {
-	langs, err := loadLangs(i18nFS)
-	if err != nil {
-		t.Fatal(err)
-	}
-	d, err := loadBench(dataFS, langs)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, c := range append(d.Go, d.Poly...) {
-		if len(c.Ticks) < 2 || c.Ticks[0].At != 0 || c.Ticks[len(c.Ticks)-1].At != 100 {
-			t.Errorf("%s %s: ticks %v do not run from 0 to 100", c.Op, c.Input, c.Ticks)
-		}
-		for _, r := range c.Rows {
-			if r.Fail == "" && (r.Width <= 0 || r.Width > 100) {
-				t.Errorf("%s %s: %s: width %v", c.Op, c.Input, r.Lib, r.Width)
-			}
-		}
-	}
-	if len(d.Go) == 0 || d.Go[0].Gain <= 1 {
-		t.Errorf("no gain on the first Go chart")
-	}
-	for _, c := range d.Poly {
-		if c.Floor > 0 && (c.FloorAt < 0 || c.FloorAt > 100) {
-			t.Errorf("%s %s: floor at %v%%, off the scale", c.Op, c.Input, c.FloorAt)
-		}
-	}
-	if len(d.Res) == 0 {
-		t.Errorf("no CPU and memory figures")
-	}
-}
 
 func TestCountriesSortByName(t *testing.T) {
 	p := &page{
@@ -141,30 +54,6 @@ func joinSpace(s []string) string {
 		out += v
 	}
 	return out
-}
-
-func TestLoadBenchOursDate(t *testing.T) {
-	langs, err := loadLangs(i18nFS)
-	if err != nil {
-		t.Fatal(err)
-	}
-	tests := []struct {
-		json string
-		ok   bool
-	}{
-		{`{"date": "2026-11-22", "poly_date": "2026-11-22"}`, true},
-		{`{"date": "2026-11-22", "poly_date": "2026-11-22", "ours_date": "2026-12-05", "ours_version": "829d049"}`, true},
-		{`{"date": "2026-11-22", "poly_date": "2026-11-22", "ours_date": "2026-12-05"}`, false},
-		{`{"date": "2026-11-22", "poly_date": "2026-11-22", "ours_version": "829d049"}`, false},
-		{`{"date": "2026-11-22", "poly_date": "2026-12-06", "ours_date": "2026-12-05", "ours_version": "829d049"}`, false},
-		{`{"date": "2026-11-22", "poly_date": "2026-11-22", "ours_date": "2026-11-22", "ours_version": "829d049"}`, false},
-	}
-	for _, tt := range tests {
-		fsys := fstest.MapFS{"data/benchmarks.json": {Data: []byte(tt.json)}}
-		if _, err := loadBench(fsys, langs); (err == nil) != tt.ok {
-			t.Errorf("%s: error %v, want ok = %v", tt.json, err, tt.ok)
-		}
-	}
 }
 
 func TestLoadComp(t *testing.T) {

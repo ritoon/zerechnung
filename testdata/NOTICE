@@ -11,6 +11,14 @@ modification.
   EN16931_Einfach.ubl.xml    XML-Rechnung/UBL/EN16931_Einfach.ubl.xml
   XRECHNUNG_Einfach.ubl.xml  XML-Rechnung/UBL/XRECHNUNG_Einfach.ubl.xml
 
+EN16931_Einfach_host.pdf et EN16931_Einfach_host_classic.pdf sont tirés de
+EN16931_Einfach.pdf, du même corpus et sous la même licence. La facture en a
+été retirée (pièce jointe, entrée /AF du catalogue, partie Factur-X du XMP)
+avec pdfcpu, par les tests TestMakeHost et TestMakeHostClassic de
+https://github.com/ritoon/invoice-bench (go/libs/pdfcpu-pdfcpu) ; le second
+est en outre réécrit avec une table de références croisées classique, sans
+flux d'objets. Ce sont les PDF hôtes des mesures d'invoice-bench.
+
 ZUGFeRD_1p0_COMFORT_SEPA_Prenotification.xml est la facture XML embarquée
 dans ZUGFeRDv1/correct/Intarsys/ZUGFeRD_1p0_COMFORT_SEPA_Prenotification.pdf
 du même corpus (commit 34d5a0d1137bfd89525f99b35fd16d520d67a7ac du
