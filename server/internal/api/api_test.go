@@ -18,6 +18,7 @@ import (
 	"github.com/ritoon/zerechnung"
 	"github.com/ritoon/zerechnung/facturae"
 	"github.com/ritoon/zerechnung/invoice"
+	"github.com/ritoon/zerechnung/ksef"
 	"github.com/ritoon/zerechnung/server/internal/auth"
 	"github.com/ritoon/zerechnung/server/internal/config"
 	"github.com/ritoon/zerechnung/server/internal/keys"
@@ -867,6 +868,53 @@ func TestWriteXML(t *testing.T) {
 		if resp.StatusCode != 200 || !bytes.HasPrefix(bytes.TrimSpace(body), []byte("<?xml")) {
 			t.Errorf("%s: status %d: %.300s", format, resp.StatusCode, body)
 		}
+	}
+}
+
+// TestWriteXMLKSeF checks that /v1/xml writes an invoice of the Polish KSeF:
+// a structured invoice FA(3), or a VAT RR invoice FA_RR(1) for an invoice of
+// kind VAT_RR, valid against the schema of its structure and read back with
+// its national block.
+func TestWriteXMLKSeF(t *testing.T) {
+	e := newEnv(t, nil)
+	for _, c := range []struct {
+		file, namespace, kind string
+	}{
+		{"ksef/testdata/sprzedaz.xml", "http://crd.gov.pl/wzor/2025/06/25/13775/", "VAT"},
+		{"ksef/testdata/rr.xml", "http://crd.gov.pl/wzor/2026/03/06/14189/", "VAT_RR"},
+	} {
+		doc, err := os.ReadFile("../../../" + c.file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		inv, err := ksef.Parse(doc)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp, body := e.postJSON("/v1/xml", map[string]any{"invoice": invoiceJSON(t, inv), "format": "ksef"}, "Accept", "application/json")
+		var out struct {
+			Format string  `json:"format"`
+			XML    string  `json:"xml"`
+			Report *Report `json:"report"`
+		}
+		if err := json.Unmarshal(body, &out); err != nil || resp.StatusCode != 200 || out.Format != "ksef" {
+			t.Errorf("%s: format %q: status %d: %.300s", c.file, out.Format, resp.StatusCode, body)
+			continue
+		}
+		if out.Report == nil || !out.Report.Valid {
+			t.Errorf("%s: report %+v", c.file, out.Report)
+		}
+		if !strings.Contains(out.XML, c.namespace) {
+			t.Errorf("%s: not written in %s: %.300s", c.file, c.namespace, out.XML)
+		}
+		back, err := ksef.Parse([]byte(out.XML))
+		if err != nil || back.Number != inv.Number || back.Poland == nil || back.Poland.Kind != c.kind {
+			t.Errorf("%s: read back: %v", c.file, err)
+		}
+	}
+	resp, body := e.postJSON("/v1/xml", map[string]any{"invoice": invoiceJSON(t, frenchInvoice()), "format": "jpk"})
+	if p := problemOf(t, body); resp.StatusCode != 422 || !strings.Contains(p.Detail, "ksef") {
+		t.Errorf("unknown format: status %d: %s", resp.StatusCode, body)
 	}
 }
 

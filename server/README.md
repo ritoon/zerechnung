@@ -97,7 +97,7 @@ The OpenAPI 3.1 description is served on `GET /openapi.json`, with the schema of
 | Endpoint | Body | Response |
 | --- | --- | --- |
 | `POST /v1/invoices` | JSON request, or multipart form | The Factur-X PDF (or JSON with `Accept: application/json`) |
-| `POST /v1/xml` | JSON: `invoice`, `format` | The XML invoice: CII, UBL, FatturaPA or Facturae |
+| `POST /v1/xml` | JSON: `invoice`, `format` | The XML invoice: CII, UBL, FatturaPA, Facturae, or KSeF (`ksef`: FA(3), or FA_RR(1) for an invoice of kind `VAT_RR` or `KOR_VAT_RR`) |
 | `POST /v1/validate` | PDF, or XML: CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla, KSeF, UBL-TR, CDAR | Validation report, with the format of the document |
 | `POST /v1/sign` | PDF, or XML: FatturaPA, Facturae, UBL-TR | The signed PDF (PAdES), the `.p7m` (CAdES) / XAdES file of FatturaPA, the Facturae document (XAdES-EPES), or the sealed UBL-TR invoice (XAdES-BES) |
 | `POST /v1/verify` | Signed PDF, `.p7m` or XAdES file, signed Facturae document or sealed UBL-TR invoice | The signatures and their integrity |
