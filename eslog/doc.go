@@ -14,7 +14,8 @@
 // businesses established in Slovenia exchange their domestic invoices in
 // one of them. The public administrations receive e-SLOG and EN 16931
 // invoices through the single entry point of the Public Payments
-// Administration (UJP) or Peppol.
+// Administration (UJP) or Peppol (regulation of the minister of finance,
+// Uradni list RS 2010/2026, in force from 8 December 2026).
 //
 // Parse turns an invoice into an invoice.Invoice, the model of packages cii
 // and ubl, so that an invoice read from e-SLOG can be written in the other
@@ -171,10 +172,10 @@
 // eSLOG20_INVOIC_v200.xsd and reports it, but not the code lists nor the
 // EN 16931 and national rules, which apply once the invoice is written in
 // UBL or CII. The other messages of e-SLOG (orders, despatch advices,
-// the delivery and content responses that the implementing regulation of
-// ZIERDED provides), the verification of the signature, and the
-// transmission of the invoices through UJP, the providers of e-routes
-// (ponudniki e-poti) or Peppol are outside the package.
+// the delivery and content responses that the draft implementing
+// regulation of ZIERDED provides), the verification of the signature,
+// and the transmission of the invoices through UJP, the providers of
+// e-routes (ponudniki e-poti) or Peppol are outside the package.
 //
 // The schema eSLOG20_INVOIC_v200.xsd is that of GZS, compiled into package
 // internal/schema by go generate from the archive of the documentation
