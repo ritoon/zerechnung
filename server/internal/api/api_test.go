@@ -23,6 +23,7 @@ import (
 	"github.com/ritoon/zerechnung/server/internal/keys"
 	"github.com/ritoon/zerechnung/server/internal/metrics"
 	"github.com/ritoon/zerechnung/server/internal/pades"
+	"github.com/ritoon/zerechnung/ubltr"
 	"github.com/ritoon/zerechnung/validate"
 )
 
@@ -160,6 +161,12 @@ type env struct {
 
 func newEnv(t *testing.T, signer *keys.Signer) *env {
 	t.Helper()
+	return newEnvAt(t, signer, now)
+}
+
+// newEnvAt is newEnv with a server whose clock gives at.
+func newEnvAt(t *testing.T, signer *keys.Signer, at time.Time) *env {
+	t.Helper()
 	var logBuf bytes.Buffer
 	logger := slog.New(slog.NewJSONHandler(&logBuf, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	a, err := auth.New(&config.Auth{Methods: []string{"basic"}, BasicUsers: "billing:s3cret-password", Realm: "zerechnung"}, http.DefaultClient, logger)
@@ -170,7 +177,7 @@ func newEnv(t *testing.T, signer *keys.Signer) *env {
 		Logger: logger, Auth: a, Metrics: metrics.New(map[string]string{"version": "test"}), Signer: signer,
 		Sign:         config.Sign{Hash: "sha256", Default: true, Reason: "Facture émise", Location: "Paris"},
 		MaxBodyBytes: 4 << 20, MetricsEnabled: true, Version: "test",
-		Now: func() time.Time { return now },
+		Now: func() time.Time { return at },
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -458,6 +465,7 @@ func TestValidateFormat(t *testing.T) {
 		{"onlineszamla/testdata/belfoldi-devizas-szamla.xml", "Online Számla 3.0"},
 		{"ksef/testdata/sprzedaz.xml", "KSeF FA(3)"},
 		{"ksef/testdata/rr.xml", "KSeF FA_RR(1)"},
+		{"ubltr/testdata/ticari.xml", "UBL-TR 1.2"},
 	} {
 		doc, err := os.ReadFile("../../../" + c.file)
 		if err != nil {
@@ -699,6 +707,79 @@ func TestSignAndVerifyFacturae(t *testing.T) {
 	}
 }
 
+// TestSignAndVerifyUBLTR seals a Turkish UBL-TR invoice in XAdES-BES and
+// verifies the seal, and validates the sealed invoice at the clock of the
+// server: the seal is checked at the reception of the invoice, which is
+// when the server receives it.
+func TestSignAndVerifyUBLTR(t *testing.T) {
+	e := newEnv(t, testSigner(t))
+	doc, err := os.ReadFile("../../../ubltr/testdata/ticari.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, signed := e.do("POST", "/v1/sign", "application/xml", doc)
+	if resp.StatusCode != 200 || resp.Header.Get("Content-Type") != "application/xml" {
+		t.Fatalf("status %d: %.300s", resp.StatusCode, signed)
+	}
+	if sig, err := ubltr.ReadSignature(signed); err != nil || !sig.SigningTime.Equal(now) || sig.ID != "Signature" {
+		t.Fatalf("seal: %+v, %v", sig, err)
+	}
+	resp, body := e.do("POST", "/v1/verify", "application/xml", signed)
+	var v VerifyResponse
+	if err := json.Unmarshal(body, &v); err != nil || resp.StatusCode != 200 {
+		t.Fatalf("status %d: %s", resp.StatusCode, body)
+	}
+	if !v.Valid || len(v.Signatures) != 1 || v.Signatures[0].Format != "XAdES" || v.Signatures[0].Time == nil || !v.Signatures[0].Time.Equal(now) ||
+		!strings.Contains(v.Signatures[0].Signer.Subject, "Exemple Informatique SAS") {
+		t.Errorf("%s", body)
+	}
+	tampered := bytes.Replace(signed, []byte("ABC2026000000042"), []byte("ABC2026000000043"), 1)
+	_, body = e.do("POST", "/v1/verify", "application/xml", tampered)
+	if err := json.Unmarshal(body, &v); err != nil || v.Valid || v.Error == "" || len(v.Signatures) != 0 {
+		t.Errorf("tampered: %s", body)
+	}
+	_, body = e.do("POST", "/v1/verify", "application/xml", doc)
+	if err := json.Unmarshal(body, &v); err != nil || v.Valid || len(v.Signatures) != 0 || !strings.Contains(v.Error, "not signed") {
+		t.Errorf("unsigned: %s", body)
+	}
+	if resp, body := e.do("POST", "/v1/sign?format=cades", "application/xml", doc); resp.StatusCode != http.StatusBadRequest {
+		t.Errorf("?format=cades: status %d: %s", resp.StatusCode, body)
+	}
+	if resp, body := e.do("POST", "/v1/sign?format=xades", "application/xml", doc); resp.StatusCode != 200 || !bytes.Equal(body, signed) {
+		t.Errorf("?format=xades: status %d: %.300s", resp.StatusCode, body)
+	}
+	if resp, body := e.do("POST", "/v1/sign", "application/xml", signed); resp.StatusCode != http.StatusUnprocessableEntity || problemOf(t, body).Code != "not_signable" {
+		t.Errorf("already signed: status %d: %s", resp.StatusCode, body)
+	}
+
+	// /v1/validate checks the seal whatever the rule sets, at the clock of
+	// the server: the invoice is not valid on a server that receives it
+	// before it was sealed, nor once tampered with.
+	rulesOf := func(e *env, doc []byte) (*report, map[string]bool) {
+		t.Helper()
+		resp, body := e.do("POST", "/v1/validate", "application/xml", doc)
+		var r report
+		if err := json.Unmarshal(body, &r); err != nil || resp.StatusCode != 200 {
+			t.Fatalf("validate: status %d: %s", resp.StatusCode, body)
+		}
+		got := map[string]bool{}
+		for _, f := range r.Findings {
+			got[f.Rule] = true
+		}
+		return &r, got
+	}
+	r, got := rulesOf(e, signed)
+	if !r.Valid || r.Format != "UBL-TR 1.2" || got[ubltr.RuleSignedProperties] || got[ubltr.RuleCertInvalid] || got[ubltr.RuleSignatureInvalid] || !got[ubltr.RuleSignerID] {
+		t.Errorf("sealed: %+v", r)
+	}
+	if r, got := rulesOf(newEnvAt(t, nil, now.Add(-time.Hour)), signed); r.Valid || !got[ubltr.RuleSignedProperties] {
+		t.Errorf("received before the seal: %+v", r)
+	}
+	if r, got := rulesOf(e, tampered); r.Valid || !got[ubltr.RuleSignatureInvalid] {
+		t.Errorf("tampered: %+v", r)
+	}
+}
+
 func TestSignWithoutKey(t *testing.T) {
 	e := newEnv(t, nil)
 	resp, body := e.do("POST", "/v1/sign", "application/pdf", testdata(t, "EN16931_Einfach.pdf"))
@@ -747,6 +828,7 @@ func TestExtractNational(t *testing.T) {
 		{"onlineszamla/testdata/belfoldi-devizas-szamla.xml", "2021/00345", func(inv *invoice.Invoice) bool { return inv.Hungary != nil }},
 		{"ksef/testdata/sprzedaz.xml", "FV/2026/02/0017", func(inv *invoice.Invoice) bool { return inv.Poland != nil && inv.Poland.Kind == "VAT" }},
 		{"ksef/testdata/rr.xml", "RR/2026/03/014", func(inv *invoice.Invoice) bool { return inv.Poland != nil && inv.Poland.Kind == "VAT_RR" }},
+		{"ubltr/testdata/ticari.xml", "ABC2026000000042", func(inv *invoice.Invoice) bool { return inv.Turkey != nil && inv.Turkey.ProfileID == "TICARIFATURA" }},
 	} {
 		doc, err := os.ReadFile("../../../" + c.file)
 		if err != nil {
