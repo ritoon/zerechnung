@@ -118,7 +118,7 @@ func openAPI(version string) ([]byte, error) {
 			}},
 			"/v1/xml": obj{"post": obj{
 				"operationId": "writeXML",
-				"summary":     "Write an invoice as CII, UBL, FatturaPA or Facturae XML",
+				"summary":     "Write an invoice as CII, UBL, FatturaPA, Facturae or KSeF XML (FA(3), or FA_RR(1) for a VAT RR invoice)",
 				"requestBody": obj{"required": true, "content": obj{"application/json": obj{"schema": ref("XMLRequest")}}},
 				"responses":   merge(obj{"200": obj{"description": "The XML", "content": obj{"application/xml": obj{"schema": str}}}}, errs("422")),
 			}},

@@ -339,7 +339,10 @@ func printableASCII(c rune) rune {
 // XMLRequest is the body of POST /v1/xml.
 type XMLRequest struct {
 	Invoice json.RawMessage `json:"invoice"`
-	// Format is cii (default), ubl, fatturapa or facturae.
+	// Format is cii (default), ubl, fatturapa, facturae or ksef. An invoice
+	// of the KSeF is written as a structured invoice FA(3), or as a VAT RR
+	// invoice FA_RR(1) when its kind (invoice.Poland.Kind) is VAT_RR or
+	// KOR_VAT_RR.
 	Format string `json:"format,omitempty"`
 	// Profile overrides the profile of the invoice (CII and UBL).
 	Profile    string      `json:"profile,omitempty"`
@@ -347,7 +350,8 @@ type XMLRequest struct {
 	Validation *Validation `json:"validation,omitempty"`
 }
 
-// writeXML is POST /v1/xml: invoice → CII, UBL, FatturaPA or Facturae.
+// writeXML is POST /v1/xml: invoice → CII, UBL, FatturaPA, Facturae or an
+// invoice of the Polish KSeF (FA(3) or FA_RR(1)).
 func (s *Server) writeXML(w http.ResponseWriter, r *http.Request) {
 	data, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -402,8 +406,10 @@ func (s *Server) writeXML(w http.ResponseWriter, r *http.Request) {
 		xml, err = fatturapa.Marshal(inv, nil)
 	case "facturae":
 		xml, err = facturae.Marshal(inv, nil)
+	case "ksef":
+		xml, err = ksef.Marshal(inv, nil)
 	default:
-		bad("bad_request", "invalid request", fmt.Sprintf("unknown format %q (cii, ubl, fatturapa, facturae)", req.Format))
+		bad("bad_request", "invalid request", fmt.Sprintf("unknown format %q (cii, ubl, fatturapa, facturae, ksef)", req.Format))
 		return
 	}
 	if err != nil {
@@ -975,7 +981,7 @@ func (s *Server) info(w http.ResponseWriter, r *http.Request) {
 		GoVersion:    runtime.Version(),
 		AuthMethods:  s.Auth.Methods(),
 		Languages:    render.Languages(),
-		Formats:      []string{"cii", "ubl", "fatturapa", "facturae"},
+		Formats:      []string{"cii", "ubl", "fatturapa", "facturae", "ksef"},
 		Profiles:     []string{"minimum", "basicwl", "basic", "en16931", "extended", "xrechnung", "extended-ctc-fr", "peppol", "peppol-self-billing", "nlcius", "cius-it", "cius-pt", "cius-ro", "cius-hr", "cius-rs"},
 		RuleSets:     []string{"fr", "de", "choruspro", "peppol", "nl", "it", "pt", "ro", "sk", "hr", "lgma", "al", "rs", "face"},
 		MaxBodyBytes: s.MaxBodyBytes,
