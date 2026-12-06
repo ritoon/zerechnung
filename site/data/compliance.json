@@ -211,6 +211,7 @@
       "checks": [
         {"text": "cp_ie_b2g", "status": "yes", "rules": ["Peppol", "EN16931"]},
         {"text": "cp_ie_lgma", "status": "yes", "rules": ["LGMA", "Peppol"]},
+        {"text": "cp_ie_utility", "status": "yes", "rules": ["LGMANonPO", "Peppol"]},
         {"text": "cp_ie_cius", "status": "no"},
         {"text": "cp_ie_b2b", "status": "partial", "rules": ["EN16931", "Peppol"]},
         {"text": "cp_ie_report", "status": "no"}

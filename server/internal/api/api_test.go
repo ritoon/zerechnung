@@ -539,6 +539,40 @@ func TestValidateLGMA(t *testing.T) {
 	}
 }
 
+// TestValidateLGMANonPO checks the rule set of the CIUS of the Irish local
+// government for invoices without purchase order on an electricity bill
+// that gives neither the purchase order number nor the MPRN: ?rules=lgma-nonpo
+// applies it, and neither ?auto=true, the Peppol rules nor ?rules=lgma,
+// whose BR-IE-2 comes from another source, do.
+func TestValidateLGMANonPO(t *testing.T) {
+	e := newEnv(t, nil)
+	doc, err := os.ReadFile("../../../internal/rules/ie/testdata/ie.nonpo.ubl.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const mprn = "<cac:AdditionalDocumentReference>\n    <cbc:ID>10012345678</cbc:ID>\n    <cbc:DocumentTypeCode>130</cbc:DocumentTypeCode>\n  </cac:AdditionalDocumentReference>\n"
+	if !bytes.Contains(doc, []byte(mprn)) {
+		t.Fatal("no BT-18")
+	}
+	doc = bytes.Replace(doc, []byte(mprn), nil, 1)
+	for q, want := range map[string]bool{"": false, "?rules=peppol": false, "?rules=lgma": false, "?rules=lgma-nonpo": true, "?auto=true": false} {
+		resp, body := e.do("POST", "/v1/validate"+q, "application/xml", doc)
+		var r struct {
+			Findings []struct{ Rule, Source string }
+		}
+		if err := json.Unmarshal(body, &r); err != nil || resp.StatusCode != 200 {
+			t.Fatalf("%s: status %d: %s", q, resp.StatusCode, body)
+		}
+		got := false
+		for _, f := range r.Findings {
+			got = got || f.Rule == "BR-IE-2" && f.Source == "BR-IE NON PO"
+		}
+		if got != want {
+			t.Errorf("validate%s: BR-IE-2 of the CIUS without purchase order reported %v, want %v: %s", q, got, want, body)
+		}
+	}
+}
+
 // TestValidateAlbania checks the Albanian rule set on an Albanian invoice
 // that declares EN 16931 only in BT-24 and has no invoice note: ?rules=al
 // and ?auto=true (a seller in Albania) apply it, the default rule sets not.

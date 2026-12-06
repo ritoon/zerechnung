@@ -67,7 +67,16 @@
 // purchase order number, the postal addresses of the seller and of an
 // Irish buyer, a credit note of type 381 only (BR-IE-2 to BR-IE-8,
 // errors), and the elements it discourages (BR-IE-19 to BR-IE-35,
-// warnings). See package internal/rules/ie.
+// warnings). The LGMANonPO rule set, which no option adds by itself either,
+// checks instead what its CIUS for invoices without purchase order
+// (version 1.3, for utility and telephone bills) adds: the purchase order
+// number or the MPRN of the meter (BT-18), the postal addresses of an
+// Irish seller, buyer and tax representative, the invoice and payment
+// means type codes, the UBL syntax of a credit note and the reference of a
+// corrected invoice (BR-IE-2 to BR-IE-12, errors), and the elements it
+// discourages (BR-IE-19 to BR-IE-35, warnings). The two CIUS share their
+// identifiers, not always their meaning: the findings of LGMANonPO come
+// from SourceIENonPO. See package internal/rules/ie.
 //
 // An Albanian electronic invoice (law 87/2019) is an EN 16931 invoice, in
 // UBL 2.1 or CII D16B, whose BT-24 is urn:cen.eu:en16931:2017#compliant#
@@ -379,6 +388,7 @@ const (
 	SourceDK        = rules.SourceDK
 	SourceTR        = rules.SourceTR
 	SourceIE        = rules.SourceIE
+	SourceIENonPO   = rules.SourceIENonPO
 	SourceAL        = rules.SourceAL
 	SourceRS        = rules.SourceRS
 	SourceSDI       = rules.SourceSDI
@@ -413,6 +423,7 @@ const (
 	Albania                            // Albanian requirements of the e-invoice beyond EN 16931 (AL-*): business process, invoice number of the fiscalisation, identifiers and electronic addresses of the parties, payment instructions, notes of the fiscalisation data, self-billing text, Albanian VAT identifiers
 	Serbia                             // Serbian rules of the CIUS-RS and its extension (RS-*): specification identifier, type codes, VAT point date code, dates of the VAT obligation, JBKJS, matični broj, PIB, electronic addresses of scheme 9948, Serbian VAT categories and exemption codes, VAT breakdown in RSD, advance payments of the extension
 	Turkey                             // Turkish rules of the UBL-TR schematron of the GİB (named after its abstract rules: ProfileIDCheck, InvoiceTypeCodeCheck…), which apply to a UBL-TR invoice whatever the rule sets
+	LGMANonPO                          // Irish B2G rules of the CIUS of the local government (LGMA) for invoices without purchase order (utility and telephone bills), beyond Peppol BIS Billing 3.0 (BR-IE-*): purchase order number or MPRN, postal addresses, invoice and payment means type codes, UBL syntax of a credit note, corrected invoice, discouraged elements
 
 	// Default is the set used when Options.Rules is zero: schema, EN 16931
 	// and profile rules. Whatever the rule sets, the German rules apply to
@@ -761,8 +772,9 @@ func Tree(root *xmltree.Node, opts *Options) *Report {
 	run(Slovakia, SourceSK, sk.Check)
 	// The CIUS-HR schematron is a UBL one too.
 	run(Croatia, SourceHR, hr.Check)
-	// The CIUS of the Irish local government runs on the CII view too.
+	// The two CIUS of the Irish local government run on the CII view too.
 	run(LGMA, SourceIE, ie.Check)
+	run(LGMANonPO, SourceIENonPO, ie.CheckNonPO)
 	// So do the Albanian requirements.
 	run(Albania, SourceAL, al.Check)
 	// The CIUS-RS has no schematron: its rules read the UBL document.
@@ -891,6 +903,7 @@ func Catalog(set RuleSet) []RuleInfo {
 	add(Croatia, hr.Catalog())
 	add(Denmark, dk.Catalog())
 	add(LGMA, ie.Catalog)
+	add(LGMANonPO, ie.NonPOCatalog)
 	add(Albania, al.Catalog)
 	add(Serbia, rs.Catalog)
 	add(Turkey, tr.Catalog())

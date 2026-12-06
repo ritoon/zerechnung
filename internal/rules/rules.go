@@ -68,32 +68,33 @@ func (s *Severity) UnmarshalText(b []byte) error {
 
 // Sources of findings.
 const (
-	SourceSyntax    = "syntax"      // XML well-formedness and CII structure
-	SourceEN16931   = "EN 16931"    // CEN business rules, code lists and CII syntax rules
-	SourceFacturX   = "Factur-X"    // profile rules of Factur-X / ZUGFeRD
-	SourceFR        = "BR-FR"       // French rules (FNFE-MPE schematrons)
-	SourceCDV       = "BR-FR-CDV"   // French rules on the statuses of the life cycle of an invoice (CDAR, FNFE-MPE schematron BR-FR-CDV)
-	SourceFlux10    = "Flux10"      // French rules of the PPF on an e-reporting report (flux 10, FNFE-MPE schematron Flux10)
-	SourceDE        = "BR-DE"       // German rules (XRechnung)
-	SourcePDF       = "PDF"         // PDF container (PDF/A-3, attachment, XMP)
-	SourceChorusPro = "Chorus Pro"  // French B2G checks for Chorus Pro
-	SourcePeppol    = "Peppol"      // Peppol BIS Billing 3.0 and Self-Billing 3.0 rules
-	SourceNL        = "BR-NL"       // Dutch rules (NLCIUS, SI-UBL 2.0)
-	SourceIT        = "BR-IT"       // Italian rules (CIUS-IT)
-	SourcePT        = "CIUS-PT"     // Portuguese rules (CIUS-PT of eSPap)
-	SourceRO        = "BR-RO"       // Romanian rules (CIUS-RO of ANAF)
-	SourceSK        = "SK"          // Slovak requirements of the eFaktúra beyond Peppol BIS (transposition of the Finančná správa)
-	SourceHR        = "HR-BR"       // Croatian rules (CIUS-HR and EXT-HR of the Porezna uprava)
-	SourceDK        = "OIOUBL"      // Danish rules of the OIOUBL 2.1 schematron of Erhvervsstyrelsen on an OIOUBL invoice or credit note
-	SourceTR        = "UBL-TR"      // Turkish rules of the UBL-TR schematron of the GİB on a UBL-TR invoice (e-Fatura, e-Arşiv)
-	SourceIE        = "BR-IE"       // Irish rules of the CIUS of the local government (LGMA) beyond Peppol BIS
-	SourceAL        = "AL"          // Albanian requirements of the e-invoice beyond EN 16931 (instruction no. 20 of 1.6.2020 and specifications of the DPT)
-	SourceRS        = "RS"          // Serbian rules of the CIUS-RS and its extension (specification of the Ministry of Finance, SEF)
-	SourceSDI       = "SDI"         // controls of the Italian SDI on a FatturaPA file: its signature, its name, its content
-	SourceKSeF      = "KSeF"        // content rules of the brochure of the Polish Ministry of Finance on a structured invoice FA(3) of the KSeF
-	SourceSignature = "signature"   // signatures of a PDF (PAdES): integrity, changes after signing, certificate, time-stamps
-	SourceFacturae  = "Facturae"    // signature policy of Facturae (XAdES-EPES) on a Facturae document
-	SourceTRSeal    = "UBL-TR seal" // XML signature of a UBL-TR invoice: financial electronic seal (mali mühür) or qualified electronic signature, in XAdES-BES
+	SourceSyntax    = "syntax"       // XML well-formedness and CII structure
+	SourceEN16931   = "EN 16931"     // CEN business rules, code lists and CII syntax rules
+	SourceFacturX   = "Factur-X"     // profile rules of Factur-X / ZUGFeRD
+	SourceFR        = "BR-FR"        // French rules (FNFE-MPE schematrons)
+	SourceCDV       = "BR-FR-CDV"    // French rules on the statuses of the life cycle of an invoice (CDAR, FNFE-MPE schematron BR-FR-CDV)
+	SourceFlux10    = "Flux10"       // French rules of the PPF on an e-reporting report (flux 10, FNFE-MPE schematron Flux10)
+	SourceDE        = "BR-DE"        // German rules (XRechnung)
+	SourcePDF       = "PDF"          // PDF container (PDF/A-3, attachment, XMP)
+	SourceChorusPro = "Chorus Pro"   // French B2G checks for Chorus Pro
+	SourcePeppol    = "Peppol"       // Peppol BIS Billing 3.0 and Self-Billing 3.0 rules
+	SourceNL        = "BR-NL"        // Dutch rules (NLCIUS, SI-UBL 2.0)
+	SourceIT        = "BR-IT"        // Italian rules (CIUS-IT)
+	SourcePT        = "CIUS-PT"      // Portuguese rules (CIUS-PT of eSPap)
+	SourceRO        = "BR-RO"        // Romanian rules (CIUS-RO of ANAF)
+	SourceSK        = "SK"           // Slovak requirements of the eFaktúra beyond Peppol BIS (transposition of the Finančná správa)
+	SourceHR        = "HR-BR"        // Croatian rules (CIUS-HR and EXT-HR of the Porezna uprava)
+	SourceDK        = "OIOUBL"       // Danish rules of the OIOUBL 2.1 schematron of Erhvervsstyrelsen on an OIOUBL invoice or credit note
+	SourceTR        = "UBL-TR"       // Turkish rules of the UBL-TR schematron of the GİB on a UBL-TR invoice (e-Fatura, e-Arşiv)
+	SourceIE        = "BR-IE"        // Irish rules of the CIUS of the local government (LGMA) for purchase order based invoices, beyond Peppol BIS
+	SourceIENonPO   = "BR-IE NON PO" // Irish rules of the CIUS of the local government (LGMA) for invoices without purchase order (utility bills), beyond Peppol BIS
+	SourceAL        = "AL"           // Albanian requirements of the e-invoice beyond EN 16931 (instruction no. 20 of 1.6.2020 and specifications of the DPT)
+	SourceRS        = "RS"           // Serbian rules of the CIUS-RS and its extension (specification of the Ministry of Finance, SEF)
+	SourceSDI       = "SDI"          // controls of the Italian SDI on a FatturaPA file: its signature, its name, its content
+	SourceKSeF      = "KSeF"         // content rules of the brochure of the Polish Ministry of Finance on a structured invoice FA(3) of the KSeF
+	SourceSignature = "signature"    // signatures of a PDF (PAdES): integrity, changes after signing, certificate, time-stamps
+	SourceFacturae  = "Facturae"     // signature policy of Facturae (XAdES-EPES) on a Facturae document
+	SourceTRSeal    = "UBL-TR seal"  // XML signature of a UBL-TR invoice: financial electronic seal (mali mühür) or qualified electronic signature, in XAdES-BES
 )
 
 // Finding is a rule violation.
