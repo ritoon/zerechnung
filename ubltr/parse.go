@@ -616,7 +616,7 @@ func (r *reader) invoice(n *xmltree.Node) {
 			lineCount = c
 			r.later(func() { r.sameText(lineCount, strconv.Itoa(len(inv.Lines))) })
 		case "cac:InvoicePeriod":
-			r.period(c, &inv.InvoicingPeriod)
+			r.period(c)
 		case "cac:OrderReference":
 			r.order(c)
 		case "cac:BillingReference":
@@ -738,14 +738,20 @@ func typeOf(code string) string {
 	return typeSale
 }
 
-// period reads a period (cac:InvoicePeriod).
-func (r *reader) period(n *xmltree.Node, p *invoice.Period) {
+// period reads the invoicing period (cac:InvoicePeriod, BG-14) and its
+// times.
+func (r *reader) period(n *xmltree.Node) {
+	p, tr := &r.inv.InvoicingPeriod, r.tr
 	r.fields(n, nil, func(k string, c *xmltree.Node) bool {
 		switch k {
 		case "cbc:StartDate":
 			p.Start = r.date(c)
+		case "cbc:StartTime":
+			tr.PeriodStartTime = r.text(c)
 		case "cbc:EndDate":
 			p.End = r.date(c)
+		case "cbc:EndTime":
+			tr.PeriodEndTime = r.text(c)
 		case "cbc:Description":
 			p.Description = r.text(c)
 		default:
@@ -1069,6 +1075,27 @@ func (r *reader) party(n *xmltree.Node, p *invoice.Party, shipTo bool) {
 					ps.NameSuffix = r.text(c)
 				case "cbc:NationalityID":
 					ps.NationalityID = r.text(c)
+				case "cac:FinancialAccount":
+					ps.Account = new(invoice.TurkeyAccount)
+					r.account(c, ps.Account)
+				case "cac:IdentityDocumentReference":
+					d := new(invoice.TurkeyIdentityDocument)
+					r.fields(c, nil, func(k string, c *xmltree.Node) bool {
+						switch k {
+						case "cbc:ID":
+							d.ID = r.text(c)
+						case "cbc:IssueDate":
+							d.IssueDate = r.date(c)
+						case "cbc:DocumentTypeCode":
+							d.TypeCode = r.text(c)
+						case "cbc:DocumentType":
+							d.Type = r.text(c)
+						default:
+							return false
+						}
+						return true
+					})
+					ps.IdentityDocument = d
 				default:
 					return false
 				}
@@ -1264,34 +1291,47 @@ func (r *reader) paymentMeans(n *xmltree.Node) invoice.PaymentMeans {
 				return true
 			})
 		case "cac:PayeeFinancialAccount":
+			var a invoice.TurkeyAccount
+			r.account(c, &a)
+			if iban(a.ID) {
+				m.PayeeIBAN = a.ID
+			} else {
+				m.PayeeProprietaryID = a.ID
+			}
+			tp.AccountCurrency, tp.AccountNote, tp.BranchName, tp.BankName = a.Currency, a.Note, a.BranchName, a.BankName
+		default:
+			return false
+		}
+		return true
+	})
+	r.release(h)
+	if tp != (invoice.TurkeyPayment{}) {
+		m.Turkey = &tp
+	}
+	return m
+}
+
+// account reads a bank account (FinancialAccountType).
+func (r *reader) account(n *xmltree.Node, a *invoice.TurkeyAccount) {
+	r.fields(n, nil, func(k string, c *xmltree.Node) bool {
+		switch k {
+		case "cbc:ID":
+			a.ID = r.text(c)
+		case "cbc:CurrencyCode":
+			a.Currency = r.text(c)
+		case "cbc:PaymentNote":
+			a.Note = r.text(c)
+		case "cac:FinancialInstitutionBranch":
 			r.fields(c, nil, func(k string, c *xmltree.Node) bool {
 				switch k {
-				case "cbc:ID":
-					if id := r.text(c); iban(id) {
-						m.PayeeIBAN = id
-					} else {
-						m.PayeeProprietaryID = id
-					}
-				case "cbc:CurrencyCode":
-					tp.AccountCurrency = r.text(c)
-				case "cbc:PaymentNote":
-					tp.AccountNote = r.text(c)
-				case "cac:FinancialInstitutionBranch":
+				case "cbc:Name":
+					a.BranchName = r.text(c)
+				case "cac:FinancialInstitution":
 					r.fields(c, nil, func(k string, c *xmltree.Node) bool {
-						switch k {
-						case "cbc:Name":
-							tp.BranchName = r.text(c)
-						case "cac:FinancialInstitution":
-							r.fields(c, nil, func(k string, c *xmltree.Node) bool {
-								if k != "cbc:Name" {
-									return false
-								}
-								tp.BankName = r.text(c)
-								return true
-							})
-						default:
+						if k != "cbc:Name" {
 							return false
 						}
+						a.BankName = r.text(c)
 						return true
 					})
 				default:
@@ -1304,11 +1344,6 @@ func (r *reader) paymentMeans(n *xmltree.Node) invoice.PaymentMeans {
 		}
 		return true
 	})
-	r.release(h)
-	if tp != (invoice.TurkeyPayment{}) {
-		m.Turkey = &tp
-	}
-	return m
 }
 
 // iban reports whether the account a looks like an IBAN: two letters, two
@@ -1499,7 +1534,10 @@ func (r *reader) taxTotal(n *xmltree.Node) {
 			r.release(h)
 			vb.TaxableAmount, vb.TaxAmount, vb.Rate, vb.ExemptionReason = t.TaxableAmount, t.TaxAmount, t.Percent, t.ExemptionReason
 			tv := invoice.TurkeyVAT{ExemptionReasonCode: t.ExemptionReasonCode, CalculationSequence: t.CalculationSequence, CategoryName: t.CategoryName}
-			if t.Name != nameVAT {
+			// Marshal writes the tax type 0015 and the name KDV, but for a
+			// subtotal without tax type, whose name it writes as read.
+			tv.NoTypeCode = t.TypeCode == ""
+			if t.Name != nameVAT || tv.NoTypeCode {
 				tv.Name = t.Name
 			}
 			if !reflect.ValueOf(tv).IsZero() {
@@ -1852,7 +1890,7 @@ func (r *reader) shipment(n *xmltree.Node, d *invoice.TurkeyDelivery) {
 func (r *reader) item(n *xmltree.Node, l *invoice.Line, tl *invoice.TurkeyLine) {
 	it := &l.Item
 	global := false
-	r.fields(n, names("cac:AdditionalItemIdentification", "cac:CommodityClassification"), func(k string, c *xmltree.Node) bool {
+	r.fields(n, names("cac:AdditionalItemIdentification", "cac:CommodityClassification", "cac:ItemInstance"), func(k string, c *xmltree.Node) bool {
 		id := func() string {
 			s := ""
 			r.fields(c, nil, func(k string, c *xmltree.Node) bool {
@@ -1922,11 +1960,50 @@ func (r *reader) item(n *xmltree.Node, l *invoice.Line, tl *invoice.TurkeyLine) 
 			})
 			r.release(h)
 			it.Classifications = append(it.Classifications, cl)
+		case "cac:ItemInstance":
+			tl.Instances = append(tl.Instances, r.itemInstance(c))
 		default:
 			return false
 		}
 		return true
 	})
+}
+
+// itemInstance reads an instance of an item (cac:ItemInstance).
+func (r *reader) itemInstance(n *xmltree.Node) invoice.TurkeyItemInstance {
+	var in invoice.TurkeyItemInstance
+	r.fields(n, nil, func(k string, c *xmltree.Node) bool {
+		switch k {
+		case "cbc:ProductTraceID":
+			in.ProductTraceID = r.text(c)
+		case "cbc:ManufactureDate":
+			in.ManufactureDate = r.date(c)
+		case "cbc:ManufactureTime":
+			in.ManufactureTime = r.text(c)
+		case "cbc:BestBeforeDate":
+			in.BestBeforeDate = r.date(c)
+		case "cbc:RegistrationID":
+			in.RegistrationID = r.text(c)
+		case "cbc:SerialID":
+			in.SerialID = r.text(c)
+		case "cac:LotIdentification":
+			r.fields(c, nil, func(k string, c *xmltree.Node) bool {
+				switch k {
+				case "cbc:LotNumberID":
+					in.LotNumberID = r.text(c)
+				case "cbc:ExpiryDate":
+					in.LotExpiryDate = r.date(c)
+				default:
+					return false
+				}
+				return true
+			})
+		default:
+			return false
+		}
+		return true
+	})
+	return in
 }
 
 // finish checks the values that Marshal derives against the invoice read,

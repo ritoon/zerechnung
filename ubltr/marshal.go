@@ -283,10 +283,12 @@ func (w *writer) invoice() {
 	w.leaf("cbc:PaymentAlternativeCurrencyCode", tr.PaymentAlternativeCurrency)
 	w.leaf("cbc:AccountingCost", inv.BuyerAccountingReference)
 	w.leafReq("cbc:LineCountNumeric", strconv.Itoa(len(inv.Lines)))
-	if p := inv.InvoicingPeriod; !p.IsZero() {
+	if p := inv.InvoicingPeriod; !p.IsZero() || tr.PeriodStartTime != "" || tr.PeriodEndTime != "" {
 		w.start("cac:InvoicePeriod")
 		w.date("cbc:StartDate", p.Start)
+		w.leaf("cbc:StartTime", tr.PeriodStartTime)
 		w.date("cbc:EndDate", p.End)
+		w.leaf("cbc:EndTime", tr.PeriodEndTime)
 		w.leaf("cbc:Description", p.Description)
 		w.end("cac:InvoicePeriod")
 	}
@@ -533,6 +535,17 @@ func (w *writer) party(name string, p *invoice.Party, role string, terms [3]stri
 		w.leaf("cbc:MiddleName", ps.MiddleName)
 		w.leaf("cbc:NameSuffix", ps.NameSuffix)
 		w.leaf("cbc:NationalityID", ps.NationalityID)
+		if a := ps.Account; a != nil {
+			w.account("cac:FinancialAccount", a)
+		}
+		if d := ps.IdentityDocument; d != nil {
+			w.start("cac:IdentityDocumentReference")
+			w.leafReq("cbc:ID", d.ID)
+			w.dateReq("cbc:IssueDate", d.IssueDate)
+			w.leaf("cbc:DocumentTypeCode", d.TypeCode)
+			w.leaf("cbc:DocumentType", d.Type)
+			w.end("cac:IdentityDocumentReference")
+		}
 		w.end("cac:Person")
 	}
 	w.end(name)
@@ -651,23 +664,12 @@ func (w *writer) paymentMeans() {
 			w.leafReq("cbc:ID", m.PayerIBAN)
 			w.end("cac:PayerFinancialAccount")
 		}
-		account := or(m.PayeeIBAN, m.PayeeProprietaryID)
-		if account != "" || tp.AccountCurrency != "" || tp.AccountNote != "" || tp.BranchName != "" || tp.BankName != "" {
-			w.start("cac:PayeeFinancialAccount")
-			w.leafReq("cbc:ID", account)
-			w.leaf("cbc:CurrencyCode", tp.AccountCurrency)
-			w.leaf("cbc:PaymentNote", tp.AccountNote)
-			if tp.BranchName != "" || tp.BankName != "" {
-				w.start("cac:FinancialInstitutionBranch")
-				w.leaf("cbc:Name", tp.BranchName)
-				if tp.BankName != "" {
-					w.start("cac:FinancialInstitution")
-					w.leafReq("cbc:Name", tp.BankName)
-					w.end("cac:FinancialInstitution")
-				}
-				w.end("cac:FinancialInstitutionBranch")
-			}
-			w.end("cac:PayeeFinancialAccount")
+		a := invoice.TurkeyAccount{
+			ID: or(m.PayeeIBAN, m.PayeeProprietaryID), Currency: tp.AccountCurrency, Note: tp.AccountNote,
+			BranchName: tp.BranchName, BankName: tp.BankName,
+		}
+		if a != (invoice.TurkeyAccount{}) {
+			w.account("cac:PayeeFinancialAccount", &a)
 		}
 		w.end("cac:PaymentMeans")
 		w.loseIf(m.PayeeIBAN != "" && m.PayeeProprietaryID != "", "BT-84")
@@ -677,6 +679,26 @@ func (w *writer) paymentMeans() {
 		w.loseIf(m.PayerAccountName != "" || m.PayerBIC != "", "EXT PaymentMeans.PayerAccountName")
 		w.loseIf(m.ID != "", "EXT PaymentMeans.ID")
 	}
+}
+
+// account writes a bank account (FinancialAccountType) as the element name,
+// with its identifier, which the schema requires.
+func (w *writer) account(name string, a *invoice.TurkeyAccount) {
+	w.start(name)
+	w.leafReq("cbc:ID", a.ID)
+	w.leaf("cbc:CurrencyCode", a.Currency)
+	w.leaf("cbc:PaymentNote", a.Note)
+	if a.BranchName != "" || a.BankName != "" {
+		w.start("cac:FinancialInstitutionBranch")
+		w.leaf("cbc:Name", a.BranchName)
+		if a.BankName != "" {
+			w.start("cac:FinancialInstitution")
+			w.leafReq("cbc:Name", a.BankName)
+			w.end("cac:FinancialInstitution")
+		}
+		w.end("cac:FinancialInstitutionBranch")
+	}
+	w.end(name)
 }
 
 // allowanceCharge writes an allowance or a charge: its percentage as a
@@ -744,10 +766,14 @@ func (w *writer) taxTotal() {
 		if tv == nil {
 			tv = new(invoice.TurkeyVAT)
 		}
+		code, name := taxVAT, or(tv.Name, nameVAT)
+		if tv.NoTypeCode {
+			code, name = "", tv.Name
+		}
 		w.subtotal(&invoice.TurkeyTax{
 			TaxableAmount: vb.TaxableAmount, TaxAmount: vb.TaxAmount, CalculationSequence: tv.CalculationSequence,
 			Percent: vb.Rate, CategoryName: tv.CategoryName, ExemptionReasonCode: tv.ExemptionReasonCode,
-			ExemptionReason: vb.ExemptionReason, TypeCode: taxVAT, Name: or(tv.Name, nameVAT),
+			ExemptionReason: vb.ExemptionReason, TypeCode: code, Name: name,
 		})
 		w.loseIf(vb.ExemptionReasonCode != "", "BT-121")
 		w.loseIf(vb.CategoryCode != "" && vb.CategoryCode != categoryOf(vb.Rate, vb.TaxAmount), "BT-118")
@@ -949,6 +975,23 @@ func (w *writer) item(l *invoice.Line, tl *invoice.TurkeyLine) {
 		w.leafReq("cbc:ItemClassificationCode", c.Code, "listID", c.ListID, "listVersionID", c.ListVersionID)
 		w.end("cac:CommodityClassification")
 		w.loseIf(c.Name != "", "EXT Lines.Item.Classifications.Name")
+	}
+	for i := range tl.Instances {
+		in := &tl.Instances[i]
+		w.start("cac:ItemInstance")
+		w.leaf("cbc:ProductTraceID", in.ProductTraceID)
+		w.date("cbc:ManufactureDate", in.ManufactureDate)
+		w.leaf("cbc:ManufactureTime", in.ManufactureTime)
+		w.date("cbc:BestBeforeDate", in.BestBeforeDate)
+		w.leaf("cbc:RegistrationID", in.RegistrationID)
+		w.leaf("cbc:SerialID", in.SerialID)
+		if in.LotNumberID != "" || !in.LotExpiryDate.IsZero() {
+			w.start("cac:LotIdentification")
+			w.leaf("cbc:LotNumberID", in.LotNumberID)
+			w.date("cbc:ExpiryDate", in.LotExpiryDate)
+			w.end("cac:LotIdentification")
+		}
+		w.end("cac:ItemInstance")
 	}
 	w.end("cac:Item")
 }

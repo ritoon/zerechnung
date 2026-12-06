@@ -63,7 +63,9 @@
 // (BT-107, BT-108) and the total VAT (BT-110) are derived.
 //
 // The taxes of the invoice (cac:TaxTotal) hold a subtotal per tax and rate:
-// those of VAT (KDV, tax type 0015) are the VAT breakdown (BG-23), the
+// those of VAT (KDV, tax type 0015) are the VAT breakdown (BG-23), as are
+// those without tax type, as two examples of the GİB give them, which
+// Marshal writes back without it (see invoice.TurkeyVAT); the
 // others (the special consumption tax ÖTV, 0071, the special communication
 // tax ÖİV, 4080…) go to the national block, as do the withholdings
 // (cac:WithholdingTaxTotal: the VAT withheld by the buyer of a TEVKIFAT
@@ -104,7 +106,9 @@
 //     cac:AdditionalDocumentReference, its type (cbc:DocumentTypeCode), its
 //     first description, its attachment or its URI; the date of a document
 //     without date is the issue date of the invoice. BG-14 Invoicing period:
-//     cac:InvoicePeriod.
+//     cac:InvoicePeriod; its times (cbc:StartTime, cbc:EndTime), which
+//     UBL-TR requires for the charging of an electric vehicle, go to the
+//     national block.
 //   - BG-4 Seller and BG-7 Buyer: cac:AccountingSupplierParty and
 //     cac:AccountingCustomerParty. BG-11 Seller tax representative:
 //     cac:TaxRepresentativeParty. BT-27, BT-44 Names: cac:PartyName, or the
@@ -123,7 +127,10 @@
 //     number… go to the national block, and the name of the country,
 //     which UBL-TR requires, is Türkiye for the country code TR and the
 //     code itself for the other countries, unless the national block gives
-//     it.
+//     it. The other data of cac:Person, its nationality, its bank account
+//     and its identity document (the passport and the account to which the
+//     VAT is refunded of the traveller of a tax-free sale, the buyer
+//     cac:BuyerCustomerParty), goes to the national block.
 //   - BG-13 Delivery information: the first cac:Delivery, its date (BT-72),
 //     its address (cac:DeliveryAddress) and its party (cac:DeliveryParty);
 //     an Incoterms code (cac:DeliveryTerms/cbc:ID of scheme INCOTERMS) is
@@ -148,7 +155,9 @@
 //     seller and of the buyer, its standard identifier (BT-157, the first
 //     cac:AdditionalItemIdentification, with its scheme), its classification
 //     (BT-158) and its country of origin (BT-159); its brand, model and
-//     manufacturer's identifier, and the delivery of the goods of an export
+//     manufacturer's identifier, its instances (cac:ItemInstance: the
+//     serial numbers of a machine of the investment incentive or of a
+//     charging unit, a lot…), and the delivery of the goods of an export
 //     invoice (address, Incoterms, customs tariff number, mode of transport,
 //     packages), go to the national block.
 //
