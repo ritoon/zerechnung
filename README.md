@@ -1066,7 +1066,8 @@ The [wiki](https://github.com/ritoon/zerechnung/wiki) has the details this page 
 - [Coverage and accuracy](https://github.com/ritoon/zerechnung/wiki/Coverage-and-accuracy): profiles, rules, measured accuracy, limitations.
 - [Testing](https://github.com/ritoon/zerechnung/wiki/Testing): running the tests and the conformance suite.
 
-Background on why the project exists, a criterion-by-criterion comparison with the other Go libraries and an overview of e-invoicing rules across Europe are also on the wiki, in French.
+Background on why the project exists and an overview of e-invoicing rules across Europe are also on the wiki, in French.
+The criterion-by-criterion comparison with the other Go libraries is in [ritoon/invoice-bench](https://github.com/ritoon/invoice-bench), in [go/COVERAGE.md](https://github.com/ritoon/invoice-bench/blob/main/go/COVERAGE.md).
 
 ## Contributing
 
