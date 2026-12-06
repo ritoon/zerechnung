@@ -2,6 +2,7 @@ package ie
 
 import (
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -61,11 +62,18 @@ func edit(t *testing.T, doc string, pairs ...string) string {
 // type code.
 func ublCreditNote(t *testing.T, code string) string {
 	t.Helper()
-	doc := edit(t, read(t, ublInvoice),
+	return creditNoteOf(t, read(t, ublInvoice), code)
+}
+
+// creditNoteOf turns a UBL invoice of type 380 into a UBL credit note of
+// type code, without the payment due date that a credit note does not have.
+func creditNoteOf(t *testing.T, doc, code string) string {
+	t.Helper()
+	doc = edit(t, doc,
 		`<Invoice xmlns="urn:oasis:names:specification:ubl:schema:xsd:Invoice-2"`, `<CreditNote xmlns="urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2"`,
 		"</Invoice>", "</CreditNote>",
-		"<cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>", "<cbc:CreditNoteTypeCode>"+code+"</cbc:CreditNoteTypeCode>",
-		"  <cbc:DueDate>2026-12-20</cbc:DueDate>\n", "")
+		"<cbc:InvoiceTypeCode>380</cbc:InvoiceTypeCode>", "<cbc:CreditNoteTypeCode>"+code+"</cbc:CreditNoteTypeCode>")
+	doc = regexp.MustCompile(`  <cbc:DueDate>[^<]*</cbc:DueDate>\n`).ReplaceAllString(doc, "")
 	for _, p := range [][2]string{{"InvoiceLine>", "CreditNoteLine>"}, {"InvoicedQuantity", "CreditedQuantity"}} {
 		doc = strings.ReplaceAll(doc, p[0], p[1])
 	}

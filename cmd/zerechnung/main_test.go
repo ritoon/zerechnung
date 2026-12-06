@@ -342,6 +342,40 @@ func TestValidateLGMAOption(t *testing.T) {
 	}
 }
 
+// TestValidateLGMANonPOOption checks that -lgma-nonpo applies the rules of
+// the CIUS of the Irish local government for invoices without purchase
+// order, and neither -lgma nor -auto: the electricity bill to an Irish
+// local authority paid by debit transfer breaks BR-IE-12 under it only.
+func TestValidateLGMANonPOOption(t *testing.T) {
+	const means = "<cbc:PaymentMeansCode>58</cbc:PaymentMeansCode>"
+	data, err := os.ReadFile("../../internal/rules/ie/testdata/ie.nonpo.ubl.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(data, []byte(means)) {
+		t.Fatal("no BT-81")
+	}
+	file := filepath.Join(t.TempDir(), "ie.xml")
+	if err := os.WriteFile(file, bytes.Replace(data, []byte(means), []byte("<cbc:PaymentMeansCode>31</cbc:PaymentMeansCode>"), 1), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		flags []string
+		want  bool
+	}{
+		{nil, false},
+		{[]string{"-peppol"}, false},
+		{[]string{"-auto"}, false},
+		{[]string{"-lgma"}, false},
+		{[]string{"-lgma-nonpo"}, true},
+	} {
+		_, got := runValidate(t, append(c.flags, file)...)
+		if got["BR-IE-12"] != c.want {
+			t.Errorf("validate %v on an Irish electricity bill paid by debit transfer: BR-IE-12 reported %v, want %v", c.flags, got["BR-IE-12"], c.want)
+		}
+	}
+}
+
 // TestValidateALOption checks that -al applies the Albanian rules, and
 // -auto to a seller in Albania: the Albanian invoice that declares EN 16931
 // only in BT-24 and has no invoice note breaks AL-09 under them only.

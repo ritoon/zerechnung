@@ -251,6 +251,8 @@ func (v *Validation) options(now time.Time) (*validate.Options, error) {
 				o.Rules |= validate.Croatia
 			case "lgma":
 				o.Rules |= validate.LGMA
+			case "lgma-nonpo":
+				o.Rules |= validate.LGMANonPO
 			case "al", "albania":
 				o.Rules |= validate.Albania
 			case "rs", "serbia":
@@ -258,7 +260,7 @@ func (v *Validation) options(now time.Time) (*validate.Options, error) {
 			case "face":
 				o.Rules |= validate.FACe
 			default:
-				return nil, fmt.Errorf("unknown rule set %q (fr, de, choruspro, peppol, nl, it, pt, ro, sk, hr, lgma, al, rs, face)", r)
+				return nil, fmt.Errorf("unknown rule set %q (fr, de, choruspro, peppol, nl, it, pt, ro, sk, hr, lgma, lgma-nonpo, al, rs, face)", r)
 			}
 		}
 	}
