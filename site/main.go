@@ -3,7 +3,7 @@
 // by country, from the templates, the translations, the example programs and
 // the data file embedded below, plus a language chooser at the root, a 404
 // page and a sitemap. The comparison with the other libraries is not here:
-// it lives in github.com/ritoon/invoice-bench, which the pages link to.
+// it lives in github.com/ritoon/invoice-bench, whose site the pages link to.
 //
 //	go run . -out public
 //
@@ -60,7 +60,8 @@ var dataFS embed.FS
 const (
 	defaultBase = "https://ritoon.github.io/zerechnung/"
 	repoURL     = "https://github.com/ritoon/zerechnung"
-	benchURL    = "https://github.com/ritoon/invoice-bench" // the comparison with the other libraries
+	benchURL    = "https://ritoon.github.io/invoice-bench/" // the comparison with the other libraries
+	benchRepo   = "https://github.com/ritoon/invoice-bench" // its code, method and records
 	sourceLang  = "en"
 	// menuRows is the number of languages per column in the language menu.
 	menuRows = 12
@@ -172,9 +173,13 @@ func (p *page) EditURL(l *lang) string {
 // ExamplesURL returns the GitHub folder of the example programs.
 func (p *page) ExamplesURL() string { return p.Repo + "/tree/main/site/examples" }
 
-// BenchURL returns the repository that compares ZeRechnung with the other
+// BenchURL returns the site that compares ZeRechnung with the other
 // libraries and measures its verdicts against the reference validators.
 func (p *page) BenchURL() string { return benchURL }
+
+// BenchRepo returns the repository behind BenchURL, which holds the method
+// and the records of the comparison.
+func (p *page) BenchRepo() string { return benchRepo }
 
 // Codes returns the language codes, for the redirection of the root page.
 func (p *page) Codes() []string {

@@ -97,7 +97,7 @@
     "months": "enero,febrero,marzo,abril,mayo,junio,julio,agosto,septiembre,octubre,noviembre,diciembre",
     "explore_title": "Para ir más lejos",
     "explore_examples": "Programas completos, paso a paso, con facturas del país de cada idioma.",
-    "explore_compare": "Cómo se compara ZeRechnung con las demás bibliotecas de factura electrónica, en Go y en otros ocho lenguajes: velocidad, memoria, exactitud y reglas que aplica cada una. La comparativa tiene su propio repositorio, invoice-bench.",
+    "explore_compare": "Cómo se compara ZeRechnung con las demás bibliotecas de factura electrónica, en Go y en otros ocho lenguajes: velocidad, memoria, exactitud y reglas que aplica cada una. La comparativa tiene su propio sitio, invoice-bench.",
     "explore_compliance": "Las reglas de facturación electrónica de cada país europeo y los puntos de control que cubre ZeRechnung.",
 
     "examples_slug": "ejemplos",

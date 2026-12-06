@@ -1,6 +1,6 @@
 # The ZeRechnung website
 
-The presentation site of ZeRechnung, published on GitHub Pages by the [Site workflow](../.github/workflows/site.yml) at every push to `main`. Each language has three pages: the home page, worked examples and compliance. The comparison with the other libraries, in Go and in eight other languages, lives in [invoice-bench](https://github.com/ritoon/invoice-bench), which the navigation and the home page link to: the site does not copy its figures.
+The presentation site of ZeRechnung, published on GitHub Pages by the [Site workflow](../.github/workflows/site.yml) at every push to `main`. Each language has three pages: the home page, worked examples and compliance. The comparison with the other libraries, in Go and in eight other languages, lives in [invoice-bench](https://ritoon.github.io/invoice-bench/), whose site the navigation and the home page link to: the site does not copy its figures.
 
 It is a separate Go module, so the package itself stays untouched. Its only dependency is the package of this repository, as it is in the tree (`replace … => ../`): the examples are real programs that call it. `go run .` generates static HTML: no JavaScript framework, no external font or script, nothing that tracks visitors.
 

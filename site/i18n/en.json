@@ -97,7 +97,7 @@
     "months": "January,February,March,April,May,June,July,August,September,October,November,December",
     "explore_title": "Go further",
     "explore_examples": "Complete programs, step by step, with invoices from the country of each language.",
-    "explore_compare": "How ZeRechnung compares with the other e-invoicing libraries, in Go and in eight other languages: speed, memory, accuracy and the rules each one enforces. The comparison has its own repository, invoice-bench.",
+    "explore_compare": "How ZeRechnung compares with the other e-invoicing libraries, in Go and in eight other languages: speed, memory, accuracy and the rules each one enforces. The comparison has its own site, invoice-bench.",
     "explore_compliance": "The e-invoicing rules of each European country, and the checkpoints ZeRechnung covers.",
 
     "examples_slug": "examples",

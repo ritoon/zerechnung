@@ -702,7 +702,7 @@ Importing the package allocates about 180 KB at startup, standard library includ
 
 A large PDF need not be copied to the heap: the package never writes to its input, and the streams it reads point into it, so the input can be a file mapped in memory with `syscall.Mmap` on Unix systems ([`Example_mmap`](example_mmap_test.go)).
 
-The comparison with the other libraries, the 14 other Go packages and those of TypeScript, Python, Rust, Java, C#, C, C++ and PHP, has its own repository, [ritoon/invoice-bench](https://github.com/ritoon/invoice-bench): response time, CPU and memory, allocations, accuracy on the ZUGFeRD corpus, the standards each library enforces and a confidence score per country. Its method is in [PROTOCOL.md](https://github.com/ritoon/invoice-bench/blob/main/PROTOCOL.md), its results in [`results/`](https://github.com/ritoon/invoice-bench/tree/main/results) and, for the Go packages, [`go/results/`](https://github.com/ritoon/invoice-bench/tree/main/go/results).
+The comparison with the other libraries, the 14 other Go packages and those of TypeScript, Python, Rust, Java, C#, C, C++ and PHP, has its own repository, [ritoon/invoice-bench](https://github.com/ritoon/invoice-bench), and its own site, [ritoon.github.io/invoice-bench](https://ritoon.github.io/invoice-bench/): response time, CPU and memory, allocations, accuracy on the ZUGFeRD corpus, the standards each library enforces and a confidence score per country. Its method is in [PROTOCOL.md](https://github.com/ritoon/invoice-bench/blob/main/PROTOCOL.md), its results in [`results/`](https://github.com/ritoon/invoice-bench/tree/main/results) and, for the Go packages, [`go/results/`](https://github.com/ritoon/invoice-bench/tree/main/go/results).
 
 ## Limitations
 
