@@ -290,6 +290,19 @@ func loadComp(fsys fs.FS, langs []*lang) (*compData, error) {
 		}
 		return nil
 	}
+	// The lists are sorted by country code, so that two changes that add a
+	// country each insert it at a different place.
+	if err := sortedBy(name+": countries", d.Countries, func(c *compCountry) string { return c.Code }); err != nil {
+		return nil, err
+	}
+	if err := sortedBy(name+": details", d.Details, func(c *compDetail) string { return c.Code }); err != nil {
+		return nil, err
+	}
+	if r := d.Reliability; r != nil {
+		if err := sortedBy(name+": reliability scores", r.Scores, func(s relScore) string { return s.Country }); err != nil {
+			return nil, err
+		}
+	}
 	seen := make(map[string]bool)
 	for _, c := range d.Countries {
 		if seen[c.Code] {
@@ -350,6 +363,17 @@ func loadComp(fsys fs.FS, langs []*lang) (*compData, error) {
 	return d, nil
 }
 
+// sortedBy reports an error when the keys of list are not in increasing
+// order.
+func sortedBy[T any](what string, list []T, key func(T) string) error {
+	for i := 1; i < len(list); i++ {
+		if prev, k := key(list[i-1]), key(list[i]); k <= prev {
+			return fmt.Errorf("%s: %s after %s, want them sorted by country code", what, k, prev)
+		}
+	}
+	return nil
+}
+
 // fraction reports whether f is a count out of a positive total.
 func fraction(f [2]int) bool { return f[1] > 0 && f[0] >= 0 && f[0] <= f[1] }
 
@@ -368,6 +392,16 @@ func (p *page) Countries(eu bool) []*compCountry {
 		return strings.Compare(fold(p.P["country_"+a.Code]), fold(p.P["country_"+b.Code]))
 	})
 	return cs
+}
+
+// Details returns the checkpoints of the countries, sorted by their name in
+// the language of the page, as the overview.
+func (p *page) Details() []*compDetail {
+	ds := slices.Clone(p.Comp.Details)
+	slices.SortFunc(ds, func(a, b *compDetail) int {
+		return strings.Compare(fold(p.P["country_"+a.Code]), fold(p.P["country_"+b.Code]))
+	})
+	return ds
 }
 
 // Country returns the name of a country in the language of the page.
