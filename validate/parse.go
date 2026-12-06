@@ -28,14 +28,24 @@ var ErrNotInvoice = errors.New("validate: not a CII, UBL, UBL-TR, FatturaPA, Fac
 // Parse reads and validates an invoice, parsing the XML once instead of
 // twice for a Parse function followed by XML. The report is the one XML
 // returns. The invoice and the error are those of the Parse function of
-// the syntax of the document: cii.Parse for a CII invoice (ZUGFeRD 1.0
-// included), ubl.Parse, ubltr.Parse, fatturapa.Parse, facturae.Parse,
-// ebinterface.Parse, finvoice.Parse, teappsxml.Parse, earve.Parse,
-// onlineszamla.Parse, eslog.Parse or ksef.Parse; as with them, an invoice with values that
-// cannot be read comes with an *IssuesError of its package, which lists
-// them. An XML that cannot be parsed, or whose
-// root element is none of these, gives no invoice, an error (ErrNotInvoice
-// for the latter) and the report that says why.
+// the syntax of the document:
+//   - cii.Parse for a CII invoice (ZUGFeRD 1.0 included)
+//   - earve.Parse
+//   - ebinterface.Parse
+//   - eslog.Parse
+//   - facturae.Parse
+//   - fatturapa.Parse
+//   - finvoice.Parse
+//   - ksef.Parse
+//   - onlineszamla.Parse
+//   - teappsxml.Parse
+//   - ubl.Parse
+//   - ubltr.Parse
+//
+// As with them, an invoice with values that cannot be read comes with an
+// *IssuesError of its package, which lists them. An XML that cannot be
+// parsed, or whose root element is none of these, gives no invoice, an
+// error (ErrNotInvoice for the latter) and the report that says why.
 func Parse(data []byte, opts *Options) (*invoice.Invoice, *Report, error) {
 	root, err := xmltree.Parse(data)
 	r := xmlReport(data, root, err, opts)

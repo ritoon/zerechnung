@@ -1,24 +1,33 @@
 // Command zerechnung reads, validates and creates Factur-X / ZUGFeRD /
-// XRechnung invoices. validate and json also accept a CII or UBL 2.1 XML
-// invoice, a FatturaPA document (Italy), a Facturae document (Spain), an
-// ebInterface invoice (Austria), a Finvoice invoice (Finland, 3.0 and
-// 2.01), a TEAPPSXML 3.0 document (Finland), an e-arve file (Estonia), the
-// invoice data of Online Számla 3.0 (Hungary), an e-SLOG 2.0 invoice
-// (Slovenia), a structured invoice FA(3) or a VAT RR invoice FA_RR(1) of the
-// KSeF (Poland), a UBL-TR invoice (Turkey, e-Fatura and e-Arşiv), a status of
-// the life cycle of a French invoice (CDAR) and a report of the French
-// e-reporting (flux 10), whose syntax is detected from the root element;
-// validate checks a FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML,
-// e-arve, Online Számla, e-SLOG, KSeF FA(3) or FA_RR(1), UBL-TR or CDAR
-// document or an e-reporting report against its XML schema, a
-// FatturaPA document against
-// the checks of the SDI on its content too, an OIOUBL 2.1 invoice or credit
-// note (Denmark) against the OIOUBL schematron, a UBL-TR invoice against the
-// UBL-TR schematron of the GİB, a CDAR status against the
-// rules BR-FR-CDV, a report against the rules of the PPF (schematron Flux10),
-// describes the XAdES signature of a Facturae document, which
-// -face requires and checks as FACe does, and json also opens a FatturaPA
-// file signed in CAdES (.xml.p7m).
+// XRechnung invoices.
+//
+// validate and json also accept these XML documents, whose syntax is
+// detected from the root element:
+//   - CDAR status of the life cycle of a French invoice
+//   - CII or UBL 2.1 invoice
+//   - e-arve file (Estonia)
+//   - e-reporting report (France, flux 10)
+//   - e-SLOG 2.0 invoice (Slovenia)
+//   - ebInterface invoice (Austria)
+//   - Facturae document (Spain)
+//   - FatturaPA document (Italy)
+//   - Finvoice invoice (Finland, 3.0 and 2.01)
+//   - KSeF structured invoice FA(3) or VAT RR invoice FA_RR(1) (Poland)
+//   - Online Számla 3.0 invoice data (Hungary)
+//   - TEAPPSXML 3.0 document (Finland)
+//   - UBL-TR invoice (Turkey, e-Fatura and e-Arşiv)
+//
+// validate checks them against their XML schema, and:
+//   - CDAR status against the rules BR-FR-CDV
+//   - e-reporting report against the rules of the PPF (schematron Flux10)
+//   - Facturae document: describes its XAdES signature, which -face
+//     requires and checks as FACe does
+//   - FatturaPA document against the checks of the SDI on its content too
+//   - OIOUBL 2.1 invoice or credit note (Denmark) against the OIOUBL
+//     schematron
+//   - UBL-TR invoice against the UBL-TR schematron of the GİB
+//
+// json also opens a FatturaPA file signed in CAdES (.xml.p7m).
 //
 //	zerechnung extract [-o out.xml] invoice.pdf
 //	zerechnung info invoice.pdf
@@ -74,20 +83,30 @@ import (
 )
 
 const usage = `zerechnung reads, validates and creates Factur-X / ZUGFeRD / XRechnung invoices.
-validate and json also accept an XML invoice in CII or UBL 2.1 syntax, a
-FatturaPA document, a Facturae document, an ebInterface invoice (4.3 to
-6.1), a Finvoice invoice (3.0 and 2.01), a TEAPPSXML 3.0 document
-(Finland), an Estonian e-arve file (1.2.EN), the invoice data of Online Számla 3.0 (Hungary), a Slovenian e-SLOG 2.0
-invoice, a structured invoice FA(3) or a VAT RR invoice FA_RR(1) of the
-KSeF (Poland), a UBL-TR invoice (Turkey, e-Fatura and e-Arşiv), a status of the life cycle of a French invoice (CDAR) and a report of the French e-reporting
-(flux 10):
-validate checks them against their XML schema, FatturaPA against the checks
-of the SDI on its content too, an OIOUBL 2.1 invoice or credit note (Denmark)
-against the OIOUBL schematron, a UBL-TR invoice against the UBL-TR schematron
-of the GİB, a CDAR status against the rules BR-FR-CDV and
-a report against the rules of the PPF (schematron Flux10), and describe the XAdES signature of a Facturae document (-face requires it
-and checks it as FACe does), json gives an array when one holds several
-invoices and also opens a FatturaPA file signed in CAdES (.xml.p7m).
+validate and json also accept these XML documents:
+  CDAR status of the life cycle of a French invoice
+  CII or UBL 2.1 invoice
+  e-arve file (Estonia, 1.2.EN)
+  e-reporting report (France, flux 10)
+  e-SLOG 2.0 invoice (Slovenia)
+  ebInterface invoice (Austria, 4.3 to 6.1)
+  Facturae document (Spain)
+  FatturaPA document (Italy)
+  Finvoice invoice (Finland, 3.0 and 2.01)
+  KSeF structured invoice FA(3) or VAT RR invoice FA_RR(1) (Poland)
+  Online Számla 3.0 invoice data (Hungary)
+  TEAPPSXML 3.0 document (Finland)
+  UBL-TR invoice (Turkey, e-Fatura and e-Arşiv)
+validate checks them against their XML schema, and:
+  CDAR status against the rules BR-FR-CDV
+  e-reporting report against the rules of the PPF (schematron Flux10)
+  Facturae document: describes its XAdES signature (-face requires it
+    and checks it as FACe does)
+  FatturaPA document against the checks of the SDI on its content too
+  OIOUBL 2.1 invoice or credit note (Denmark) against the OIOUBL schematron
+  UBL-TR invoice against the UBL-TR schematron of the GİB
+json gives an array when one holds several invoices, and also opens a
+FatturaPA file signed in CAdES (.xml.p7m).
 
 Usage:
   zerechnung extract [-o out.xml] invoice.pdf
@@ -352,7 +371,22 @@ func report(data []byte, opts *validate.Options, asJSON bool, w io.Writer) (int,
 		r   *validate.Report
 		err error
 	)
-	var format string            // the format of a FatturaPA (FPA12 or FPR12), Facturae (3.2, 3.2.1 or 3.2.2), ebInterface (4.3 to 6.1), Finvoice (3.0 or 2.01), TEAPPSXML, e-arve, Online Számla, e-SLOG, KSeF FA(3) or FA_RR(1), UBL-TR, OIOUBL or CDAR document, or of an e-reporting report
+	// format names the format of a document other than a CII or EN 16931
+	// UBL invoice, with its version where it has several:
+	//   - CDAR status
+	//   - e-arve
+	//   - e-reporting report
+	//   - e-SLOG
+	//   - ebInterface (4.3 to 6.1)
+	//   - Facturae (3.2, 3.2.1 or 3.2.2)
+	//   - FatturaPA (FPA12 or FPR12)
+	//   - Finvoice (3.0 or 2.01)
+	//   - KSeF FA(3) or FA_RR(1)
+	//   - OIOUBL
+	//   - Online Számla
+	//   - TEAPPSXML
+	//   - UBL-TR
+	var format string
 	var signature *signatureInfo // the signature of a Facturae document or of a UBL-TR invoice
 	if isPDF(data) {
 		r, _, err = zerechnung.Check(data, opts)

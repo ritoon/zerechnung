@@ -1,17 +1,23 @@
 // Package validate checks CII and UBL invoices: CII invoices against the XML
-// schema of their profile, the EN 16931 business rules, the
-// Factur-X profile rules, and optionally the French (BR-FR) and German
-// (BR-DE) rules, the profiles that France and Germany admit, the checks of
-// Chorus Pro for French B2G invoices, the Peppol BIS Billing 3.0 rules
-// (and those of Peppol BIS Self-Billing 3.0 for a self-billed invoice), the
-// Dutch rules of NLCIUS (BR-NL), the Italian rules of the CIUS-IT (BR-IT),
-// the Portuguese rules of the CIUS-PT, the Romanian rules of the CIUS-RO
-// (BR-RO), the Slovak requirements of the eFaktúra beyond Peppol BIS
-// (SK-*), the Croatian rules of the CIUS-HR (HR-BR), the rules of the
-// CIUS of the Irish local government (BR-IE), the Albanian requirements
-// of the e-invoice beyond EN 16931 (AL-*) and the Serbian rules of the
-// CIUS-RS (RS-*). It also checks the Danish
-// OIOUBL 2.1 invoices and credit notes against the OIOUBL schematron.
+// schema of their profile, the EN 16931 business rules, the Factur-X profile
+// rules, and optionally:
+//   - the Albanian requirements of the e-invoice beyond EN 16931 (AL-*)
+//   - the checks of Chorus Pro for French B2G invoices
+//   - the Croatian rules of the CIUS-HR (HR-BR)
+//   - the Dutch rules of NLCIUS (BR-NL)
+//   - the French rules (BR-FR) and the profiles that France admits
+//   - the German rules (BR-DE) and the profiles that Germany admits
+//   - the Irish rules of the CIUS of the local government (BR-IE)
+//   - the Italian rules of the CIUS-IT (BR-IT)
+//   - the Peppol BIS Billing 3.0 rules, and those of Peppol BIS Self-Billing
+//     3.0 for a self-billed invoice
+//   - the Portuguese rules of the CIUS-PT
+//   - the Romanian rules of the CIUS-RO (BR-RO)
+//   - the Serbian rules of the CIUS-RS (RS-*)
+//   - the Slovak requirements of the eFaktúra beyond Peppol BIS (SK-*)
+//
+// It also checks the Danish OIOUBL 2.1 invoices and credit notes against the
+// OIOUBL schematron.
 //
 // The syntax is detected from the root element. A UBL 2.1 Invoice or
 // CreditNote is checked against the OASIS UBL 2.1 XML schema of its document
@@ -296,11 +302,22 @@
 // builds.
 //
 // Validation never stops at the first problem: every finding is collected in
-// a Report. A document that is not well-formed XML, or neither a CII, a
-// ZUGFeRD 1.0, a UBL, a FatturaPA, a Facturae, an ebInterface, a Finvoice,
-// an e-arve nor an e-SLOG invoice, a TEAPPSXML document, invoice data of
-// Online Számla, a KSeF invoice FA(3) or FA_RR(1), a CDAR status nor an
-// e-reporting report, gives a report with a single syntax error.
+// a Report. A document that is not well-formed XML, or none of these, gives a
+// report with a single syntax error:
+//   - CDAR status
+//   - CII invoice
+//   - e-arve invoice
+//   - e-reporting report
+//   - e-SLOG invoice
+//   - ebInterface invoice
+//   - Facturae invoice
+//   - FatturaPA invoice
+//   - Finvoice invoice
+//   - KSeF invoice FA(3) or FA_RR(1)
+//   - Online Számla invoice data
+//   - TEAPPSXML document
+//   - UBL invoice
+//   - ZUGFeRD 1.0 invoice
 package validate
 
 import (
@@ -366,35 +383,34 @@ const (
 	Info    = rules.Info
 )
 
-// Sources of findings.
+// Sources of findings, sorted by name.
 const (
-	SourceSyntax  = rules.SourceSyntax
-	SourceEN16931 = rules.SourceEN16931
-	SourceFacturX = rules.SourceFacturX
-	SourceFR      = rules.SourceFR
-	SourceCDV     = rules.SourceCDV
-	SourceFlux10  = rules.SourceFlux10
-	SourceDE      = rules.SourceDE
-	SourcePDF     = rules.SourcePDF
-
+	SourceAL        = rules.SourceAL
+	SourceCDV       = rules.SourceCDV
 	SourceChorusPro = rules.SourceChorusPro
-	SourcePeppol    = rules.SourcePeppol
-	SourceNL        = rules.SourceNL
-	SourceIT        = rules.SourceIT
-	SourcePT        = rules.SourcePT
-	SourceRO        = rules.SourceRO
-	SourceSK        = rules.SourceSK
-	SourceHR        = rules.SourceHR
+	SourceDE        = rules.SourceDE
 	SourceDK        = rules.SourceDK
-	SourceTR        = rules.SourceTR
+	SourceEN16931   = rules.SourceEN16931
+	SourceFR        = rules.SourceFR
+	SourceFacturX   = rules.SourceFacturX
+	SourceFacturae  = rules.SourceFacturae
+	SourceFlux10    = rules.SourceFlux10
+	SourceHR        = rules.SourceHR
 	SourceIE        = rules.SourceIE
 	SourceIENonPO   = rules.SourceIENonPO
-	SourceAL        = rules.SourceAL
+	SourceIT        = rules.SourceIT
+	SourceKSeF      = rules.SourceKSeF
+	SourceNL        = rules.SourceNL
+	SourcePDF       = rules.SourcePDF
+	SourcePT        = rules.SourcePT
+	SourcePeppol    = rules.SourcePeppol
+	SourceRO        = rules.SourceRO
 	SourceRS        = rules.SourceRS
 	SourceSDI       = rules.SourceSDI
-	SourceKSeF      = rules.SourceKSeF
+	SourceSK        = rules.SourceSK
 	SourceSignature = rules.SourceSignature
-	SourceFacturae  = rules.SourceFacturae
+	SourceSyntax    = rules.SourceSyntax
+	SourceTR        = rules.SourceTR
 	SourceTRSeal    = rules.SourceTRSeal
 )
 
@@ -403,27 +419,45 @@ type RuleSet uint
 
 // Rule sets.
 const (
-	Schema         RuleSet = 1 << iota // structure against the XML schema: of the profile (CII), UBL 2.1 (UBL), FatturaPA 1.2.4, Facturae of its version, ebInterface of its version, Finvoice of its version, TEAPPSXML 3.0, e-arve 1.2.EN, Online Számla 3.0, e-SLOG 2.0, KSeF FA(3) and FA_RR(1) (the rule set lists the content rules of the brochure FA(3), KSF-03 to KSF-20, which apply to an invoice FA(3) whatever the rule sets), CDAR D22B (status), flux 10 of France_RFE (e-reporting report); minimal structural check of ZUGFeRD 1.0
-	EN16931                            // CEN business rules and code lists, and the UBL syntax rules for UBL
-	FacturX                            // Factur-X / ZUGFeRD profile rules (CII only)
-	France                             // French rules BR-FR (2026 reform) and the profiles the reform admits (FR-PROFILE-*); lists the rules BR-FR-CDV of the statuses and those of the schematron Flux10 of the e-reporting, which apply to a CDAR status and to an e-reporting report whatever the rule sets
-	Germany                            // German rules BR-DE (XRechnung) and the format of the Leitweg-ID and of the GEBA (DE-LEITWEG-*, DE-GEBA-*)
-	GermanyProfile                     // profiles the BMF accepts as e-invoices (DE-PROFILE-01: not MINIMUM nor BASIC WL)
-	ChorusPro                          // French B2G checks for Chorus Pro (CPRO-*), see Options.PublicBuyer
-	Peppol                             // Peppol BIS Billing 3.0 rules (PEPPOL-*) and their national rules (NO, DK, IT, SE, NL; for UBL also GR, IS, DE, SK); for a PEPPOL-SELF-BILLING invoice, the rules of Peppol BIS Self-Billing 3.0, without national rules
-	Netherlands                        // Dutch rules of NLCIUS (BR-NL), and for UBL the SI-UBL 2.0 version check (SI-V20-INV-R000) and the rules of the G-account extension (BR-GA)
-	Italy                              // Italian rules of the CIUS-IT (BR-IT) and of its extensions (BR-IT-DE), the check of its specification identifier (IT-PROFILE-01) and of the Partita IVA and Codice Fiscale (IT-PIVA-*, IT-CF-*)
-	Portugal                           // Portuguese rules of the CIUS-PT schematron of eSPap (BR-CIUS-PT, DT-CIUS-PT), the check of the NIF (PT-NIF-*) and of the UBL syntax of a CIUS-PT invoice (PT-SYNTAX-01)
-	FACe                               // Spanish B2G checks for FACe on a Facturae document: its XAdES-EPES signature is required and checked against the signature policy of Facturae (ES-SIG-*, see facturae.VerifySignature)
-	Romania                            // Romanian rules of the CIUS-RO schematron of ANAF (BR-RO, BR-DEC-RO), transposed to CII for a CII invoice, and the check of the CIF (RO-CIF-*)
-	Slovakia                           // Slovak requirements of the eFaktúra beyond Peppol BIS Billing 3.0 (SK-*): addresses, electronic addresses of scheme 0245 (DIČ), IČ DPH, IČO, legal information, date of the taxable supply, corrective invoice
-	Croatia                            // Croatian rules of the CIUS-HR schematron of the tax administration (HR-BR), the check of the OIB of the electronic addresses (HR-OIB-01) and of the UBL syntax of a CIUS-HR invoice (HR-SYNTAX-01)
-	Denmark                            // Danish rules of the OIOUBL 2.1 schematron of Erhvervsstyrelsen (F-INV, F-CRN, F-LIB and their warnings W-*), which apply to an OIOUBL invoice or credit note whatever the rule sets
-	LGMA                               // Irish B2G rules of the CIUS of the local government (LGMA) for purchase order based invoices, beyond Peppol BIS Billing 3.0 (BR-IE-*): purchase order number, postal addresses, credit note type, discouraged elements
-	Albania                            // Albanian requirements of the e-invoice beyond EN 16931 (AL-*): business process, invoice number of the fiscalisation, identifiers and electronic addresses of the parties, payment instructions, notes of the fiscalisation data, self-billing text, Albanian VAT identifiers
-	Serbia                             // Serbian rules of the CIUS-RS and its extension (RS-*): specification identifier, type codes, VAT point date code, dates of the VAT obligation, JBKJS, matični broj, PIB, electronic addresses of scheme 9948, Serbian VAT categories and exemption codes, VAT breakdown in RSD, advance payments of the extension
-	Turkey                             // Turkish rules of the UBL-TR schematron of the GİB (named after its abstract rules: ProfileIDCheck, InvoiceTypeCodeCheck…), which apply to a UBL-TR invoice whatever the rule sets
-	LGMANonPO                          // Irish B2G rules of the CIUS of the local government (LGMA) for invoices without purchase order (utility and telephone bills), beyond Peppol BIS Billing 3.0 (BR-IE-*): purchase order number or MPRN, postal addresses, invoice and payment means type codes, UBL syntax of a credit note, corrected invoice, discouraged elements
+	// Schema checks the structure against the XML schema:
+	//   - CDAR D22B (status)
+	//   - CII: the schema of the profile
+	//   - e-arve 1.2.EN
+	//   - e-SLOG 2.0
+	//   - ebInterface of its version
+	//   - Facturae of its version
+	//   - FatturaPA 1.2.4
+	//   - Finvoice of its version
+	//   - flux 10 of France_RFE (e-reporting report)
+	//   - KSeF FA(3) and FA_RR(1); the rule set lists the content rules of the
+	//     brochure FA(3), KSF-03 to KSF-20, which apply to an invoice FA(3)
+	//     whatever the rule sets
+	//   - Online Számla 3.0
+	//   - TEAPPSXML 3.0
+	//   - UBL 2.1 (UBL)
+	//
+	// For ZUGFeRD 1.0, it is a minimal structural check.
+	Schema         RuleSet = 1 << iota
+	EN16931                // CEN business rules and code lists, and the UBL syntax rules for UBL
+	FacturX                // Factur-X / ZUGFeRD profile rules (CII only)
+	France                 // French rules BR-FR (2026 reform) and the profiles the reform admits (FR-PROFILE-*); lists the rules BR-FR-CDV of the statuses and those of the schematron Flux10 of the e-reporting, which apply to a CDAR status and to an e-reporting report whatever the rule sets
+	Germany                // German rules BR-DE (XRechnung) and the format of the Leitweg-ID and of the GEBA (DE-LEITWEG-*, DE-GEBA-*)
+	GermanyProfile         // profiles the BMF accepts as e-invoices (DE-PROFILE-01: not MINIMUM nor BASIC WL)
+	ChorusPro              // French B2G checks for Chorus Pro (CPRO-*), see Options.PublicBuyer
+	Peppol                 // Peppol BIS Billing 3.0 rules (PEPPOL-*) and their national rules (NO, DK, IT, SE, NL; for UBL also GR, IS, DE, SK); for a PEPPOL-SELF-BILLING invoice, the rules of Peppol BIS Self-Billing 3.0, without national rules
+	Netherlands            // Dutch rules of NLCIUS (BR-NL), and for UBL the SI-UBL 2.0 version check (SI-V20-INV-R000) and the rules of the G-account extension (BR-GA)
+	Italy                  // Italian rules of the CIUS-IT (BR-IT) and of its extensions (BR-IT-DE), the check of its specification identifier (IT-PROFILE-01) and of the Partita IVA and Codice Fiscale (IT-PIVA-*, IT-CF-*)
+	Portugal               // Portuguese rules of the CIUS-PT schematron of eSPap (BR-CIUS-PT, DT-CIUS-PT), the check of the NIF (PT-NIF-*) and of the UBL syntax of a CIUS-PT invoice (PT-SYNTAX-01)
+	FACe                   // Spanish B2G checks for FACe on a Facturae document: its XAdES-EPES signature is required and checked against the signature policy of Facturae (ES-SIG-*, see facturae.VerifySignature)
+	Romania                // Romanian rules of the CIUS-RO schematron of ANAF (BR-RO, BR-DEC-RO), transposed to CII for a CII invoice, and the check of the CIF (RO-CIF-*)
+	Slovakia               // Slovak requirements of the eFaktúra beyond Peppol BIS Billing 3.0 (SK-*): addresses, electronic addresses of scheme 0245 (DIČ), IČ DPH, IČO, legal information, date of the taxable supply, corrective invoice
+	Croatia                // Croatian rules of the CIUS-HR schematron of the tax administration (HR-BR), the check of the OIB of the electronic addresses (HR-OIB-01) and of the UBL syntax of a CIUS-HR invoice (HR-SYNTAX-01)
+	Denmark                // Danish rules of the OIOUBL 2.1 schematron of Erhvervsstyrelsen (F-INV, F-CRN, F-LIB and their warnings W-*), which apply to an OIOUBL invoice or credit note whatever the rule sets
+	LGMA                   // Irish B2G rules of the CIUS of the local government (LGMA) for purchase order based invoices, beyond Peppol BIS Billing 3.0 (BR-IE-*): purchase order number, postal addresses, credit note type, discouraged elements
+	Albania                // Albanian requirements of the e-invoice beyond EN 16931 (AL-*): business process, invoice number of the fiscalisation, identifiers and electronic addresses of the parties, payment instructions, notes of the fiscalisation data, self-billing text, Albanian VAT identifiers
+	Serbia                 // Serbian rules of the CIUS-RS and its extension (RS-*): specification identifier, type codes, VAT point date code, dates of the VAT obligation, JBKJS, matični broj, PIB, electronic addresses of scheme 9948, Serbian VAT categories and exemption codes, VAT breakdown in RSD, advance payments of the extension
+	Turkey                 // Turkish rules of the UBL-TR schematron of the GİB (named after its abstract rules: ProfileIDCheck, InvoiceTypeCodeCheck…), which apply to a UBL-TR invoice whatever the rule sets
+	LGMANonPO              // Irish B2G rules of the CIUS of the local government (LGMA) for invoices without purchase order (utility and telephone bills), beyond Peppol BIS Billing 3.0 (BR-IE-*): purchase order number or MPRN, postal addresses, invoice and payment means type codes, UBL syntax of a credit note, corrected invoice, discouraged elements
 
 	// Default is the set used when Options.Rules is zero: schema, EN 16931
 	// and profile rules. Whatever the rule sets, the German rules apply to
