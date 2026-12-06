@@ -679,33 +679,30 @@ A new difference fails the build. The method is described on [Coverage and accur
 
 ## Performance
 
-Measured on an Apple M4 Pro with Go 1.27.4 (commit `3a3b11a`, November 22, 2026), against the fastest other Go package that handles the same operation:
+Measured on an Apple M4 Pro with Go 1.27.4 (commit `ace0e38`, December 6, 2026), with `go test -bench -benchmem` on the files of `testdata`:
 
-| Operation | ZeRechnung | Best other Go package |
+| Operation | Time | Allocated per call |
 |---|---|---|
-| Extract the XML from a 149 KB PDF | 30 µs | 73 µs |
-| Read and fully validate a 13 KB invoice | 25 µs | 128 µs |
-| Embed the XML in a PDF | 99 µs | 529 µs |
-| Check a 149 KB hybrid PDF | 832 µs | 1.11 ms |
+| Extract the XML from a 149 KB PDF (`Extract`) | 23 µs | 36 KB in 187 allocations |
+| Read a 13 KB invoice (`cii.Parse`) | 15 µs | 29 KB in 104 allocations |
+| Fully validate a 13 KB invoice (`validate.XML`) | 24 µs | 23 KB in 75 allocations |
+| Write a 13 KB invoice (`cii.Marshal`) | 2.9 µs | 8 KB in 1 allocation |
+| Embed the XML in a 136 KB PDF (`Embed`) | 90 µs | 219 KB in 328 allocations |
+| Check a 149 KB hybrid PDF (`Check`) | 564 µs | 154 KB in 818 allocations |
 
-`Check` applies the PDF/A requirements in depth: it reads every object of the PDF, its content streams and its font programs included, to catch what veraPDF would reject; v0.1.0 checked the same PDF in 74 µs without them. Most of the time goes to decompressing its three font programs. Since the measurements below, the buffers of the font programs and content streams are reused from one call to the next, the font programs decompress about 1.6 times faster, the XMP packet is parsed once and the operands of the content streams are read without boxing them: the full check of the same PDF takes about 560 µs and allocates about 160 KB in 850 allocations, instead of 832 µs and 701 KB in 2,376, and `Extract` takes 23 µs and allocates 37 KB in 187 allocations. From the second PDF with the same fonts, a [`Checker`](#check-many-invoices-on-a-server) brings the full check down to about 330 µs. When the PDF/A conformance is checked elsewhere, or only the invoice and its attachment matter, `validate.Options{PDFA: validate.PDFABasic}` (`-pdfa basic` on the command line) skips the checks that read the pages, the fonts and the file structure (PDF-41 to PDF-69, PDF-71, PDF-72): the same check then takes about 80 µs and allocates 87 KB.
+`Check` applies the PDF/A requirements in depth: it reads every object of the PDF, its content streams and its font programs included, to catch what veraPDF would reject; v0.1.0 checked the same PDF in 74 µs without them. Most of the time goes to decompressing its three font programs. From the second PDF with the same fonts, a [`Checker`](#check-many-invoices-on-a-server) brings the full check down to about 310 µs. When the PDF/A conformance is checked elsewhere, or only the invoice and its attachment matter, `validate.Options{PDFA: validate.PDFABasic}` (`-pdfa basic` on the command line) skips the checks that read the pages, the fonts and the file structure (PDF-41 to PDF-69, PDF-71, PDF-72): the same check then takes about 80 µs and allocates 87 KB.
 
-What one call allocates, as `go test -benchmem` counts it, against the other Go package that allocates the least:
+The figures come from the benchmarks of the package, which need nothing but the repository: `BenchmarkExtract`, `BenchmarkEmbed` and `BenchmarkCheck` at the root, `BenchmarkParse` and `BenchmarkMarshal` in `cii`, `BenchmarkXMLCII` in `validate`. Run them with:
 
-| Operation | ZeRechnung | Lightest other Go package |
-|---|---|---|
-| Extract the XML from a 149 KB PDF | 39 KB in 228 allocations | 184 KB in 4,926 |
-| Read a 13 KB invoice | 28 KB in 104 allocations | 53 KB in 1,165 |
-| Read and fully validate a 13 KB invoice | 23 KB in 75 allocations | 67 KB in 1,462 |
-| Write a 13 KB invoice | 8 KB in 1 allocation | 32 KB in 175 |
-| Embed the XML in a PDF | 245 KB in 456 allocations | 1.3 MB in 9,593 |
-| Check a 149 KB hybrid PDF | 701 KB in 2,376 allocations | 896 KB in 24,617 |
+```bash
+go test -run '^$' -bench . -benchmem . ./cii ./validate
+```
 
 Importing the package allocates about 180 KB at startup, standard library included, instead of 2.9 MB before: the tables of the schemas, the rule sets and their regular expressions are built at their first use, which adds about 0.2 ms to the first invoice of each format. The tests fail when an import goes beyond its budget (`internal/initcost`), or when `Extract`, `Check`, `cii.Parse` or `validate.XML` goes beyond its budget of allocations (`TestAllocs`). The `zerechnung` command is built with a CPU profile ([PGO](CONTRIBUTING.md#profil-pgo-de-la-commande)), which makes it 1 to 3 % faster.
 
 A large PDF need not be copied to the heap: the package never writes to its input, and the streams it reads point into it, so the input can be a file mapped in memory with `syscall.Mmap` on Unix systems ([`Example_mmap`](example_mmap_test.go)).
 
-The benchmarks have their own repository, [ritoon/invoice-bench](https://github.com/ritoon/invoice-bench): the full tables are in [ecosystem/results](https://github.com/ritoon/invoice-bench/blob/main/ecosystem/results/2026-11-22/tables.md), and the comparison with the TypeScript, Python, Rust, Java, C#, C, C++ and PHP libraries is in [polyglot](https://github.com/ritoon/invoice-bench/tree/main/polyglot). The method is on the wiki (in French): [Benchmarks](https://github.com/ritoon/zerechnung/wiki/Benchmarks).
+The comparison with the other libraries, the 14 other Go packages and those of TypeScript, Python, Rust, Java, C#, C, C++ and PHP, has its own repository, [ritoon/invoice-bench](https://github.com/ritoon/invoice-bench): response time, CPU and memory, allocations, accuracy on the ZUGFeRD corpus, the standards each library enforces and a confidence score per country. Its method is in [PROTOCOL.md](https://github.com/ritoon/invoice-bench/blob/main/PROTOCOL.md), its results in [`results/`](https://github.com/ritoon/invoice-bench/tree/main/results) and, for the Go packages, [`go/results/`](https://github.com/ritoon/invoice-bench/tree/main/go/results).
 
 ## Limitations
 

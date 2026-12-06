@@ -1,8 +1,9 @@
 // Command site builds the presentation site of ZeRechnung: for each
-// language, a home page, a page of worked examples, a page of benchmarks and
-// a page of compliance by country, from the templates, the translations, the
-// example programs and the data files embedded below, plus a language chooser
-// at the root, a 404 page and a sitemap.
+// language, a home page, a page of worked examples and a page of compliance
+// by country, from the templates, the translations, the example programs and
+// the data file embedded below, plus a language chooser at the root, a 404
+// page and a sitemap. The comparison with the other libraries is not here:
+// it lives in github.com/ritoon/invoice-bench, which the pages link to.
 //
 //	go run . -out public
 //
@@ -14,8 +15,8 @@
 // examples page of one language (see parseExample). The tests run every
 // program and compare what it prints with the output shown on the page.
 //
-// The files of data/ hold the figures of the benchmarks and compliance pages;
-// their texts are in the translations.
+// data/compliance.json holds the facts of the compliance page; its texts are
+// in the translations.
 package main
 
 import (
@@ -59,7 +60,7 @@ var dataFS embed.FS
 const (
 	defaultBase = "https://ritoon.github.io/zerechnung/"
 	repoURL     = "https://github.com/ritoon/zerechnung"
-	benchURL    = "https://github.com/ritoon/invoice-bench" // the benchmarks
+	benchURL    = "https://github.com/ritoon/invoice-bench" // the comparison with the other libraries
 	sourceLang  = "en"
 	// menuRows is the number of languages per column in the language menu.
 	menuRows = 12
@@ -89,7 +90,6 @@ type section struct {
 var sections = []section{
 	{name: "home"},
 	{name: "examples", slug: "examples_slug", meta: "examples_"},
-	{name: "benchmarks", slug: "benchmarks_slug", meta: "benchmarks_"},
 	{name: "compliance", slug: "compliance_slug", meta: "compliance_"},
 }
 
@@ -118,7 +118,6 @@ type page struct {
 	Repo        string
 	MenuRows    int
 	Examples    []*example // the examples of the language
-	Bench       *benchData
 	Comp        *compData
 
 	path   func(*lang) string // path of the same page in another language
@@ -173,7 +172,8 @@ func (p *page) EditURL(l *lang) string {
 // ExamplesURL returns the GitHub folder of the example programs.
 func (p *page) ExamplesURL() string { return p.Repo + "/tree/main/site/examples" }
 
-// BenchURL returns the repository of the benchmarks.
+// BenchURL returns the repository that compares ZeRechnung with the other
+// libraries and measures its verdicts against the reference validators.
 func (p *page) BenchURL() string { return benchURL }
 
 // Codes returns the language codes, for the redirection of the root page.
@@ -231,10 +231,6 @@ func build(out, base string) error {
 		return err
 	}
 
-	bench, err := loadBench(dataFS, langs)
-	if err != nil {
-		return err
-	}
 	comp, err := loadComp(dataFS, langs)
 	if err != nil {
 		return err
@@ -259,7 +255,6 @@ func build(out, base string) error {
 			Repo:     repoURL,
 			MenuRows: min(len(langs), menuRows),
 			Examples: examples[l.Code],
-			Bench:    bench,
 			Comp:     comp,
 			path:     s.path,
 			assets:   assets,

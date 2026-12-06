@@ -59,7 +59,7 @@
     <nav class="nav" aria-label="{{.P.nav_label}}">
       <a href="{{.Link "home"}}#features">{{.T.nav_features}}</a>
       <a href="{{.Link "examples"}}"{{if eq .Section "examples"}} aria-current="page"{{end}}>{{.T.nav_examples}}</a>
-      <a href="{{.Link "benchmarks"}}"{{if eq .Section "benchmarks"}} aria-current="page"{{end}}>{{.T.nav_benchmarks}}</a>
+      <a href="{{.BenchURL}}">{{.T.nav_compare}}</a>
       <a href="{{.Link "compliance"}}"{{if eq .Section "compliance"}} aria-current="page"{{end}}>{{.T.nav_compliance}}</a>
       <a href="{{.Link "home"}}#start">{{.T.nav_start}}</a>
     </nav>
@@ -81,7 +81,7 @@
     <p>ZeRechnung · {{.T.footer_license}}</p>
     <nav aria-label="ZeRechnung">
       <a href="{{.Link "examples"}}">{{.T.nav_examples}}</a>
-      <a href="{{.Link "benchmarks"}}">{{.T.nav_benchmarks}}</a>
+      <a href="{{.BenchURL}}">{{.T.nav_compare}}</a>
       <a href="{{.Link "compliance"}}">{{.T.nav_compliance}}</a>
       <a href="{{.Repo}}">GitHub</a>
       <a href="https://pkg.go.dev/github.com/ritoon/zerechnung">pkg.go.dev</a>
