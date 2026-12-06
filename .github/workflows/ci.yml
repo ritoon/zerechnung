@@ -42,17 +42,33 @@ jobs:
       - name: go vet
         run: go vet ./...
       - name: go test -race
-        # -coverpkg counts the code of every package reached by the tests,
-        # such as the rule sets exercised through package validate.
-        run: go test -race -coverpkg=./... -coverprofile=coverage.out ./...
+        # Without coverage, which the coverage job measures: see there.
+        run: go test -race ./...
       - name: Allocation budgets
         # The race detector allocates: the tests of testing.AllocsPerRun
         # skip under -race, and run here without it.
         run: go test -count=1 -run 'Allocs' ./...
       - name: Build the command
         run: go build ./cmd/zerechnung
+
+  coverage:
+    # The coverage sent to Codecov, measured without the race detector.
+    # Under -race the coverage counters are atomic, and with -coverpkg=./...
+    # every statement of every package reached by a test pays for them: run
+    # together, -race and -coverpkg took three and a half times the CPU time
+    # of the two runs apart, and up to ten minutes on the runners.
+    name: Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - name: go test -coverpkg
+        # -coverpkg counts the code of every package reached by the tests,
+        # such as the rule sets exercised through package validate.
+        run: go test -coverpkg=./... -coverprofile=coverage.out ./...
       - name: Upload the coverage to Codecov
-        if: matrix.go == 'stable'
         uses: codecov/codecov-action@v7
         with:
           files: coverage.out
