@@ -42,12 +42,23 @@ jobs:
       - name: go vet
         run: go vet ./...
       - name: go test -race
-        # Without coverage, which the coverage job measures: see there.
+        # On the latest release only: the race detector makes the tests
+        # several times slower (internal/rules/dk takes 2 s without it, 26 s
+        # with it), and the races it finds are in the code of the packages,
+        # which this job runs on any version. Without coverage, which the
+        # coverage job measures: see there.
+        if: matrix.go == 'stable'
         run: go test -race ./...
       - name: Allocation budgets
         # The race detector allocates: the tests of testing.AllocsPerRun
         # skip under -race, and run here without it.
+        if: matrix.go == 'stable'
         run: go test -count=1 -run 'Allocs' ./...
+      - name: go test
+        # On the oldest version, the tests without the race detector, the
+        # allocation budgets among them.
+        if: matrix.go != 'stable'
+        run: go test ./...
       - name: Build the command
         run: go build ./cmd/zerechnung
 
