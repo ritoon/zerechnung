@@ -50,7 +50,7 @@
       <h2>{{.T.cp_details_title}}</h2>
       <p class="section-lead">{{.T.cp_details_lead}}</p>
       <div class="cp-cards">
-        {{range .Comp.Details}}<article class="cp-card" id="cp-{{.Code}}">
+        {{range .Details}}<article class="cp-card" id="cp-{{.Code}}">
           <h3>{{$.Flag .Code}} {{$.Country .Code}}</h3>
           <p class="cp-intro">{{index $.T (printf "cp_%s_intro" (lower .Code))}}</p>
           <ul class="checks">

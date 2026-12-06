@@ -65,9 +65,13 @@ func main() {
 
 ## Compliance
 
-The compliance page reads its facts from `data/compliance.json`. It lists, per country, the B2G and B2B obligations and the formats ZeRechnung covers, and for the countries with a guide the checkpoints and the rules that verify them. The texts it refers to are keys of the i18n files, and `go test` checks that they exist, and that each country has a flag in `flags.go`.
+The compliance page reads its facts from `data/compliance.json`.
+It lists, per country, the B2G and B2B obligations and the formats ZeRechnung covers, and for the countries with a guide the checkpoints and the rules that verify them.
+The texts it refers to are keys of the i18n files, and `go test` checks that they exist, and that each country has a flag in `flags.go`.
+The countries, the checkpoints and the scores of `compliance.json` are sorted by country code, and so are the texts of the countries in the i18n files (the `country_XX`, then the `cp_xx_*` of each country): a change that adds a country inserts it at its place, where another change is unlikely to insert one, and `go test` checks the order.
 
-Its `reliability` measures ZeRechnung alone against the reference validators, not against the other libraries: the confidence score of the invoice-bench conformance cases, per country, and the survey of the ZUGFeRD corpus. Update it from a run of `./run.sh cases` and `./run.sh survey` in [invoice-bench](https://github.com/ritoon/invoice-bench), with the date of the run and the commit of ZeRechnung it measured (`go/libs/ritoon-zerechnung/go.mod`, or the clone given by `ZERECHNUNG_DIR`).
+Its `reliability` measures ZeRechnung alone against the reference validators, not against the other libraries: the confidence score of the invoice-bench conformance cases, per country, and the survey of the ZUGFeRD corpus.
+Update it from a run of `./run.sh cases` and `./run.sh survey` in [invoice-bench](https://github.com/ritoon/invoice-bench), with the date of the run and the commit of ZeRechnung it measured (`go/libs/ritoon-zerechnung/go.mod`, or the clone given by `ZERECHNUNG_DIR`).
 
 ## Translate
 

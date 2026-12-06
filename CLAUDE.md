@@ -52,6 +52,15 @@ spécifiques du dépôt et choisir l’outil selon le besoin :
 
 - Jamais de push sur `main` : le ruleset du dépôt n'y accepte que des pull requests dont les checks requis passent. Travaillez sur une branche et ouvrez une pull request.
 - Une pull request ne se fusionne que quand tous ses checks sont verts. Un check qui échoue se corrige ; il ne se contourne pas en modifiant le ruleset ou le workflow.
+- Une pull request empilée sur une autre se rebase quand sa base est fusionnée : `git rebase --onto origin/main <ancien-tip-de-la-base>`, et non une fusion de `main`. La base arrive sur `main` en un seul commit (squash) : fusionner `main` met ses commits d'origine en conflit avec lui, à chaque fusion.
+
+## Éviter les conflits entre pull requests
+
+Plusieurs pull requests sont souvent ouvertes en même temps ; chacune doit toucher le moins de lignes partagées possible.
+
+- Les listes que la plupart des pull requests allongent sont triées : une nouvelle entrée va à sa place dans l'ordre, jamais en fin de liste. Ce sont les pays, les fiches et les scores de `site/data/compliance.json` et les textes des pays des `site/i18n/*.json` (par code pays), les blocs et les variables de `conformance/fetch.sh` et le tableau des artefacts de `conformance/README.md` (par variable `FX_*`), les tableaux « What's supported » et « Packages » et la liste « Limitations » du README, et les constantes `Source*`. Des tests vérifient ces ordres.
+- En Markdown, une phrase par ligne : deux pull requests qui modifient deux phrases d'un même paragraphe ne se touchent plus.
+- Une énumération de formats, de paquets ou de pays dans un commentaire ou un texte d'aide s'écrit en liste, un élément par ligne, triée, et non en prose qu'un ajout oblige à reformater.
 
 ## Régressions
 

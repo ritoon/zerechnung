@@ -1,60 +1,72 @@
 {
   "asof": "2026-12-05",
   "countries": [
+    {"code": "AL", "eu": false, "b2g": "since 2021", "b2b": "since 2021", "cover": [["EN 16931", "yes"], ["Fiskalizimi", "no"]]},
     {"code": "AT", "eu": true, "b2g": "since 2014", "b2b": "none", "cover": [["Peppol BIS 3.0", "yes"], ["ebInterface", "yes"]]},
     {"code": "BE", "eu": true, "b2g": "since 2022", "b2b": "since 2026", "cover": [["Peppol BIS 3.0", "yes"]]},
     {"code": "BG", "eu": true, "b2g": "reception 2019", "b2b": "planned 2028", "cover": [["EN 16931", "yes"]]},
-    {"code": "HR", "eu": true, "b2g": "since 2019", "b2b": "since 2026", "cover": [["CIUS-HR", "yes"]]},
+    {"code": "CH", "eu": false, "b2g": "since 2016", "b2b": "none", "cover": [["QR-bill", "yes"], ["eBill", "no"]]},
     {"code": "CY", "eu": true, "b2g": "reception 2019", "b2b": "none", "cover": [["EN 16931", "yes"], ["Peppol BIS 3.0", "yes"]]},
     {"code": "CZ", "eu": true, "b2g": "reception 2019", "b2b": "none", "cover": [["EN 16931", "yes"], ["ISDOC", "no"]]},
+    {"code": "DE", "eu": true, "b2g": "since 2020", "b2b": "from 2027", "cover": [["XRechnung 3.0.2", "yes"], ["ZUGFeRD", "yes"], ["XRechnung 4.0", "no"]]},
     {"code": "DK", "eu": true, "b2g": "since 2005", "b2b": "voluntary", "cover": [["Peppol BIS 3.0", "yes"], ["OIOUBL 2.1", "partial"]]},
     {"code": "EE", "eu": true, "b2g": "since 2019", "b2b": "request 2025", "cover": [["EN 16931", "yes"], ["e-arve", "yes"]]},
+    {"code": "ES", "eu": true, "b2g": "since 2015", "b2b": "from 2027", "cover": [["UBL", "yes"], ["CII", "yes"], ["Facturae", "yes"], ["VERI*FACTU", "yes"], ["TicketBAI", "yes"], ["UBL AEAT", "partial"]]},
     {"code": "FI", "eu": true, "b2g": "since 2019", "b2b": "request 2020", "cover": [["Peppol BIS 3.0", "yes"], ["Finvoice", "yes"], ["TEAPPSXML", "yes"]]},
     {"code": "FR", "eu": true, "b2g": "since 2017", "b2b": "since 2026", "cover": [["Factur-X", "yes"], ["UBL", "yes"], ["CII", "yes"], ["E-reporting", "partial"]]},
-    {"code": "DE", "eu": true, "b2g": "since 2020", "b2b": "from 2027", "cover": [["XRechnung 3.0.2", "yes"], ["ZUGFeRD", "yes"], ["XRechnung 4.0", "no"]]},
+    {"code": "GB", "eu": false, "b2g": "reception 2019", "b2b": "from 2029", "cover": [["Peppol BIS 3.0", "yes"]]},
     {"code": "GR", "eu": true, "b2g": "since 2023", "b2b": "since 2026", "cover": [["Peppol BIS 3.0", "yes"], ["myDATA", "no"]]},
+    {"code": "HR", "eu": true, "b2g": "since 2019", "b2b": "since 2026", "cover": [["CIUS-HR", "yes"]]},
     {"code": "HU", "eu": true, "b2g": "reception 2019", "b2b": "none", "cover": [["EN 16931", "yes"], ["Online Számla", "yes"]]},
     {"code": "IE", "eu": true, "b2g": "reception 2019", "b2b": "from 2028", "cover": [["Peppol BIS 3.0", "yes"], ["EN 16931", "yes"], ["CIUS LGMA", "yes"]]},
+    {"code": "IS", "eu": false, "b2g": "since 2020", "b2b": "none", "cover": [["Peppol BIS 3.0", "yes"]]},
     {"code": "IT", "eu": true, "b2g": "since 2014", "b2b": "since 2019", "cover": [["FatturaPA", "yes"], ["CIUS-IT", "yes"]]},
-    {"code": "LV", "eu": true, "b2g": "since 2025", "b2b": "from 2028", "cover": [["Peppol BIS 3.0", "yes"]]},
+    {"code": "LI", "eu": false, "b2g": "reception 2019", "b2b": "none", "cover": [["EN 16931", "yes"]]},
     {"code": "LT", "eu": true, "b2g": "since 2017", "b2b": "none", "cover": [["Peppol BIS 3.0", "yes"]]},
     {"code": "LU", "eu": true, "b2g": "since 2022", "b2b": "planned 2028", "cover": [["Peppol BIS 3.0", "yes"], ["XRechnung", "yes"]]},
+    {"code": "LV", "eu": true, "b2g": "since 2025", "b2b": "from 2028", "cover": [["Peppol BIS 3.0", "yes"]]},
+    {"code": "MD", "eu": false, "b2g": "since 2021", "b2b": "voluntary", "cover": [["e-Factura", "no"]]},
+    {"code": "ME", "eu": false, "b2g": "none", "b2b": "none", "cover": [["e-fiskalizacija", "no"]]},
+    {"code": "MK", "eu": false, "b2g": "planned 2027", "b2b": "planned 2027", "cover": [["e-Faktura", "no"]]},
     {"code": "MT", "eu": true, "b2g": "reception 2019", "b2b": "none", "cover": [["EN 16931", "yes"]]},
     {"code": "NL", "eu": true, "b2g": "since 2017", "b2b": "planned 2030", "cover": [["NLCIUS", "yes"], ["Peppol BIS 3.0", "yes"]]},
+    {"code": "NO", "eu": false, "b2g": "since 2019", "b2b": "from 2027", "cover": [["EHF (Peppol BIS 3.0)", "yes"]]},
     {"code": "PL", "eu": true, "b2g": "since 2026", "b2b": "since 2026", "cover": [["Peppol BIS 3.0", "yes"], ["KSeF FA(3)", "yes"], ["KSeF QR", "yes"], ["KSeF FA_RR(1)", "yes"]]},
     {"code": "PT", "eu": true, "b2g": "since 2021", "b2b": "none", "cover": [["CIUS-PT", "yes"], ["ATCUD + QR", "yes"]]},
     {"code": "RO", "eu": true, "b2g": "since 2022", "b2b": "since 2024", "cover": [["CIUS-RO", "yes"]]},
-    {"code": "SK", "eu": true, "b2g": "from 2027", "b2b": "from 2027", "cover": [["Peppol BIS 3.0", "yes"]]},
-    {"code": "SI", "eu": true, "b2g": "since 2015", "b2b": "from 2028", "cover": [["Peppol BIS 3.0", "yes"], ["e-SLOG 2.0", "yes"]]},
-    {"code": "ES", "eu": true, "b2g": "since 2015", "b2b": "from 2027", "cover": [["UBL", "yes"], ["CII", "yes"], ["Facturae", "yes"], ["VERI*FACTU", "yes"], ["TicketBAI", "yes"], ["UBL AEAT", "partial"]]},
-    {"code": "SE", "eu": true, "b2g": "since 2019", "b2b": "none", "cover": [["Peppol BIS 3.0", "yes"]]},
-    {"code": "IS", "eu": false, "b2g": "since 2020", "b2b": "none", "cover": [["Peppol BIS 3.0", "yes"]]},
-    {"code": "LI", "eu": false, "b2g": "reception 2019", "b2b": "none", "cover": [["EN 16931", "yes"]]},
-    {"code": "MD", "eu": false, "b2g": "since 2021", "b2b": "voluntary", "cover": [["e-Factura", "no"]]},
-    {"code": "NO", "eu": false, "b2g": "since 2019", "b2b": "from 2027", "cover": [["EHF (Peppol BIS 3.0)", "yes"]]},
-    {"code": "ME", "eu": false, "b2g": "none", "b2b": "none", "cover": [["e-fiskalizacija", "no"]]},
-    {"code": "CH", "eu": false, "b2g": "since 2016", "b2b": "none", "cover": [["QR-bill", "yes"], ["eBill", "no"]]},
-    {"code": "MK", "eu": false, "b2g": "planned 2027", "b2b": "planned 2027", "cover": [["e-Faktura", "no"]]},
-    {"code": "GB", "eu": false, "b2g": "reception 2019", "b2b": "from 2029", "cover": [["Peppol BIS 3.0", "yes"]]},
-    {"code": "AL", "eu": false, "b2g": "since 2021", "b2b": "since 2021", "cover": [["EN 16931", "yes"], ["Fiskalizimi", "no"]]},
-    {"code": "TR", "eu": false, "b2g": "reception 2019", "b2b": "since 2014", "cover": [["UBL-TR 1.2.1", "yes"], ["Mali mühür", "yes"]]},
     {"code": "RS", "eu": false, "b2g": "since 2022", "b2b": "since 2023", "cover": [["CIUS-RS", "yes"]]},
+    {"code": "SE", "eu": true, "b2g": "since 2019", "b2b": "none", "cover": [["Peppol BIS 3.0", "yes"]]},
+    {"code": "SI", "eu": true, "b2g": "since 2015", "b2b": "from 2028", "cover": [["Peppol BIS 3.0", "yes"], ["e-SLOG 2.0", "yes"]]},
+    {"code": "SK", "eu": true, "b2g": "from 2027", "b2b": "from 2027", "cover": [["Peppol BIS 3.0", "yes"]]},
+    {"code": "TR", "eu": false, "b2g": "reception 2019", "b2b": "since 2014", "cover": [["UBL-TR 1.2.1", "yes"], ["Mali mühür", "yes"]]},
     {"code": "UA", "eu": false, "b2g": "none", "b2b": "none", "cover": [["Податкова накладна", "no"]]}
   ],
   "details": [
     {
-      "code": "FR",
-      "guide": "Facturer-en-France",
+      "code": "AL",
       "checks": [
-        {"text": "cp_fr_profiles", "status": "yes", "rules": ["FacturX"]},
-        {"text": "cp_fr_brfr", "status": "yes", "rules": ["France"]},
-        {"text": "cp_fr_syntax", "status": "yes", "rules": ["EN16931", "France"]},
-        {"text": "cp_fr_chorus", "status": "yes", "rules": ["ChorusPro"]},
-        {"text": "cp_fr_pdf", "status": "yes", "rules": ["Check"]},
-        {"text": "cp_fr_sign", "status": "yes", "rules": ["Sign", "VerifySignatures"]},
-        {"text": "cp_fr_cdv", "status": "yes", "rules": ["cdar", "France"]},
-        {"text": "cp_fr_ereporting", "status": "yes", "rules": ["ereporting", "Schema", "France"]},
-        {"text": "cp_fr_send", "status": "no"}
+        {"text": "cp_al_en16931", "status": "yes", "rules": ["Schema", "EN16931"]},
+        {"text": "cp_al_rules", "status": "yes", "rules": ["Albania"]},
+        {"text": "cp_al_notes", "status": "partial", "rules": ["Albania"]},
+        {"text": "cp_al_fiscal", "status": "no"},
+        {"text": "cp_al_cis", "status": "no"}
+      ]
+    },
+    {
+      "code": "BE",
+      "checks": [
+        {"text": "cp_be_peppol", "status": "yes", "rules": ["Peppol"]},
+        {"text": "cp_be_kbo", "status": "yes", "rules": ["Peppol"]},
+        {"text": "cp_be_en16931", "status": "yes", "rules": ["EN16931"]},
+        {"text": "cp_be_report", "status": "no"}
+      ]
+    },
+    {
+      "code": "CH",
+      "checks": [
+        {"text": "cp_ch_qrcode", "status": "yes", "rules": ["qrbill.Build", "qrbill.Parse", "qrcode"]},
+        {"text": "cp_ch_layout", "status": "no"},
+        {"text": "cp_ch_ebill", "status": "no"}
       ]
     },
     {
@@ -71,35 +83,13 @@
       ]
     },
     {
-      "code": "IT",
-      "guide": "Fatturazione-elettronica-in-Italia",
+      "code": "DK",
       "checks": [
-        {"text": "cp_it_fatturapa", "status": "yes", "rules": ["fatturapa", "Schema"]},
-        {"text": "cp_it_cius", "status": "yes", "rules": ["Italy"]},
-        {"text": "cp_it_ext", "status": "yes", "rules": ["Italy"]},
-        {"text": "cp_it_split", "status": "yes", "rules": ["Calculate"]},
-        {"text": "cp_it_sign", "status": "yes", "rules": ["SignCAdES", "SignXAdES", "VerifySignature"]},
-        {"text": "cp_it_sdi", "status": "no"},
-        {"text": "cp_it_send", "status": "no"}
-      ]
-    },
-    {
-      "code": "NL",
-      "guide": "E-facturen-in-Nederland",
-      "checks": [
-        {"text": "cp_nl_nlcius", "status": "yes", "rules": ["Netherlands"]},
-        {"text": "cp_nl_grek", "status": "yes", "rules": ["Netherlands"]},
-        {"text": "cp_nl_peppol", "status": "yes", "rules": ["Peppol"]},
-        {"text": "cp_nl_send", "status": "no"}
-      ]
-    },
-    {
-      "code": "BE",
-      "checks": [
-        {"text": "cp_be_peppol", "status": "yes", "rules": ["Peppol"]},
-        {"text": "cp_be_kbo", "status": "yes", "rules": ["Peppol"]},
-        {"text": "cp_be_en16931", "status": "yes", "rules": ["EN16931"]},
-        {"text": "cp_be_report", "status": "no"}
+        {"text": "cp_dk_peppol", "status": "yes", "rules": ["Peppol"]},
+        {"text": "cp_dk_oioubl", "status": "yes", "rules": ["Denmark", "Schema"]},
+        {"text": "cp_dk_read", "status": "partial"},
+        {"text": "cp_dk_faktura", "status": "no"},
+        {"text": "cp_dk_send", "status": "no"}
       ]
     },
     {
@@ -113,6 +103,115 @@
         {"text": "cp_es_ticketbai", "status": "yes", "rules": ["ticketbai.Sign", "ticketbai.ReadSignature", "ticketbai.VerifyChain", "ticketbai.ParseQR", "qrcode"]},
         {"text": "cp_es_spfe", "status": "partial", "rules": ["ubl.Parse", "ubl.Marshal"]},
         {"text": "cp_es_aeat", "status": "no"}
+      ]
+    },
+    {
+      "code": "FR",
+      "guide": "Facturer-en-France",
+      "checks": [
+        {"text": "cp_fr_profiles", "status": "yes", "rules": ["FacturX"]},
+        {"text": "cp_fr_brfr", "status": "yes", "rules": ["France"]},
+        {"text": "cp_fr_syntax", "status": "yes", "rules": ["EN16931", "France"]},
+        {"text": "cp_fr_chorus", "status": "yes", "rules": ["ChorusPro"]},
+        {"text": "cp_fr_pdf", "status": "yes", "rules": ["Check"]},
+        {"text": "cp_fr_sign", "status": "yes", "rules": ["Sign", "VerifySignatures"]},
+        {"text": "cp_fr_cdv", "status": "yes", "rules": ["cdar", "France"]},
+        {"text": "cp_fr_ereporting", "status": "yes", "rules": ["ereporting", "Schema", "France"]},
+        {"text": "cp_fr_send", "status": "no"}
+      ]
+    },
+    {
+      "code": "GR",
+      "checks": [
+        {"text": "cp_gr_b2b", "status": "yes", "rules": ["Peppol", "EN16931"]},
+        {"text": "cp_gr_mark", "status": "yes", "rules": ["ubl", "Peppol"]},
+        {"text": "cp_gr_a1017", "status": "no"},
+        {"text": "cp_gr_provider", "status": "no"},
+        {"text": "cp_gr_mydata", "status": "no"},
+        {"text": "cp_gr_send", "status": "no"}
+      ]
+    },
+    {
+      "code": "HR",
+      "checks": [
+        {"text": "cp_hr_cius", "status": "yes", "rules": ["Croatia"]},
+        {"text": "cp_hr_ext", "status": "yes", "rules": ["ubl"]},
+        {"text": "cp_hr_oib", "status": "yes", "rules": ["Croatia"]},
+        {"text": "cp_hr_fisk", "status": "no"},
+        {"text": "cp_hr_send", "status": "no"}
+      ]
+    },
+    {
+      "code": "HU",
+      "checks": [
+        {"text": "cp_hu_en16931", "status": "yes", "rules": ["EN16931"]},
+        {"text": "cp_hu_osz", "status": "yes", "rules": ["onlineszamla", "Schema"]},
+        {"text": "cp_hu_read", "status": "yes", "rules": ["onlineszamla.Parse", "onlineszamla.Marshal"]},
+        {"text": "cp_hu_nav", "status": "no"},
+        {"text": "cp_hu_send", "status": "no"}
+      ]
+    },
+    {
+      "code": "IE",
+      "checks": [
+        {"text": "cp_ie_b2g", "status": "yes", "rules": ["Peppol", "EN16931"]},
+        {"text": "cp_ie_lgma", "status": "yes", "rules": ["LGMA", "Peppol"]},
+        {"text": "cp_ie_utility", "status": "yes", "rules": ["LGMANonPO", "Peppol"]},
+        {"text": "cp_ie_cius", "status": "no"},
+        {"text": "cp_ie_b2b", "status": "partial", "rules": ["EN16931", "Peppol"]},
+        {"text": "cp_ie_report", "status": "no"}
+      ]
+    },
+    {
+      "code": "IT",
+      "guide": "Fatturazione-elettronica-in-Italia",
+      "checks": [
+        {"text": "cp_it_fatturapa", "status": "yes", "rules": ["fatturapa", "Schema"]},
+        {"text": "cp_it_cius", "status": "yes", "rules": ["Italy"]},
+        {"text": "cp_it_ext", "status": "yes", "rules": ["Italy"]},
+        {"text": "cp_it_split", "status": "yes", "rules": ["Calculate"]},
+        {"text": "cp_it_sign", "status": "yes", "rules": ["SignCAdES", "SignXAdES", "VerifySignature"]},
+        {"text": "cp_it_sdi", "status": "no"},
+        {"text": "cp_it_send", "status": "no"}
+      ]
+    },
+    {
+      "code": "MD",
+      "checks": [
+        {"text": "cp_md_format", "status": "no"},
+        {"text": "cp_md_sign", "status": "no"},
+        {"text": "cp_md_en16931", "status": "yes", "rules": ["EN16931"]},
+        {"text": "cp_md_send", "status": "no"}
+      ]
+    },
+    {
+      "code": "MK",
+      "checks": [
+        {"text": "cp_mk_format", "status": "no"},
+        {"text": "cp_mk_sign", "status": "no"},
+        {"text": "cp_mk_send", "status": "no"}
+      ]
+    },
+    {
+      "code": "NL",
+      "guide": "E-facturen-in-Nederland",
+      "checks": [
+        {"text": "cp_nl_nlcius", "status": "yes", "rules": ["Netherlands"]},
+        {"text": "cp_nl_grek", "status": "yes", "rules": ["Netherlands"]},
+        {"text": "cp_nl_peppol", "status": "yes", "rules": ["Peppol"]},
+        {"text": "cp_nl_send", "status": "no"}
+      ]
+    },
+    {
+      "code": "PL",
+      "checks": [
+        {"text": "cp_pl_peppol", "status": "yes", "rules": ["Peppol", "EN16931"]},
+        {"text": "cp_pl_fa3", "status": "yes", "rules": ["ksef", "Schema"]},
+        {"text": "cp_pl_read", "status": "yes", "rules": ["ksef.Parse", "ksef.Marshal"]},
+        {"text": "cp_pl_rules", "status": "partial", "rules": ["Schema"]},
+        {"text": "cp_pl_farr", "status": "yes", "rules": ["ksef", "Schema", "ksef.Parse", "ksef.Marshal"]},
+        {"text": "cp_pl_qr", "status": "yes", "rules": ["ksef.NewInvoiceQR", "CertificateQR.Sign", "CertificateQR.Verify"]},
+        {"text": "cp_pl_send", "status": "no"}
       ]
     },
     {
@@ -135,53 +234,12 @@
       ]
     },
     {
-      "code": "SK",
-      "checks": [
-        {"text": "cp_sk_peppol", "status": "yes", "rules": ["Peppol"]},
-        {"text": "cp_sk_rules", "status": "yes", "rules": ["Slovakia"]},
-        {"text": "cp_sk_ids", "status": "yes", "rules": ["Slovakia"]},
-        {"text": "cp_sk_selfbilling", "status": "yes", "rules": ["Peppol", "Slovakia"]},
-        {"text": "cp_sk_tdd", "status": "no"},
-        {"text": "cp_sk_send", "status": "no"}
-      ]
-    },
-    {
-      "code": "HR",
-      "checks": [
-        {"text": "cp_hr_cius", "status": "yes", "rules": ["Croatia"]},
-        {"text": "cp_hr_ext", "status": "yes", "rules": ["ubl"]},
-        {"text": "cp_hr_oib", "status": "yes", "rules": ["Croatia"]},
-        {"text": "cp_hr_fisk", "status": "no"},
-        {"text": "cp_hr_send", "status": "no"}
-      ]
-    },
-    {
       "code": "RS",
       "checks": [
         {"text": "cp_rs_cius", "status": "yes", "rules": ["Serbia"]},
         {"text": "cp_rs_ids", "status": "partial", "rules": ["Serbia"]},
         {"text": "cp_rs_ext", "status": "partial", "rules": ["ubl"]},
         {"text": "cp_rs_send", "status": "no"}
-      ]
-    },
-    {
-      "code": "DK",
-      "checks": [
-        {"text": "cp_dk_peppol", "status": "yes", "rules": ["Peppol"]},
-        {"text": "cp_dk_oioubl", "status": "yes", "rules": ["Denmark", "Schema"]},
-        {"text": "cp_dk_read", "status": "partial"},
-        {"text": "cp_dk_faktura", "status": "no"},
-        {"text": "cp_dk_send", "status": "no"}
-      ]
-    },
-    {
-      "code": "HU",
-      "checks": [
-        {"text": "cp_hu_en16931", "status": "yes", "rules": ["EN16931"]},
-        {"text": "cp_hu_osz", "status": "yes", "rules": ["onlineszamla", "Schema"]},
-        {"text": "cp_hu_read", "status": "yes", "rules": ["onlineszamla.Parse", "onlineszamla.Marshal"]},
-        {"text": "cp_hu_nav", "status": "no"},
-        {"text": "cp_hu_send", "status": "no"}
       ]
     },
     {
@@ -195,72 +253,14 @@
       ]
     },
     {
-      "code": "PL",
+      "code": "SK",
       "checks": [
-        {"text": "cp_pl_peppol", "status": "yes", "rules": ["Peppol", "EN16931"]},
-        {"text": "cp_pl_fa3", "status": "yes", "rules": ["ksef", "Schema"]},
-        {"text": "cp_pl_read", "status": "yes", "rules": ["ksef.Parse", "ksef.Marshal"]},
-        {"text": "cp_pl_rules", "status": "partial", "rules": ["Schema"]},
-        {"text": "cp_pl_farr", "status": "yes", "rules": ["ksef", "Schema", "ksef.Parse", "ksef.Marshal"]},
-        {"text": "cp_pl_qr", "status": "yes", "rules": ["ksef.NewInvoiceQR", "CertificateQR.Sign", "CertificateQR.Verify"]},
-        {"text": "cp_pl_send", "status": "no"}
-      ]
-    },
-    {
-      "code": "IE",
-      "checks": [
-        {"text": "cp_ie_b2g", "status": "yes", "rules": ["Peppol", "EN16931"]},
-        {"text": "cp_ie_lgma", "status": "yes", "rules": ["LGMA", "Peppol"]},
-        {"text": "cp_ie_utility", "status": "yes", "rules": ["LGMANonPO", "Peppol"]},
-        {"text": "cp_ie_cius", "status": "no"},
-        {"text": "cp_ie_b2b", "status": "partial", "rules": ["EN16931", "Peppol"]},
-        {"text": "cp_ie_report", "status": "no"}
-      ]
-    },
-    {
-      "code": "GR",
-      "checks": [
-        {"text": "cp_gr_b2b", "status": "yes", "rules": ["Peppol", "EN16931"]},
-        {"text": "cp_gr_mark", "status": "yes", "rules": ["ubl", "Peppol"]},
-        {"text": "cp_gr_a1017", "status": "no"},
-        {"text": "cp_gr_provider", "status": "no"},
-        {"text": "cp_gr_mydata", "status": "no"},
-        {"text": "cp_gr_send", "status": "no"}
-      ]
-    },
-    {
-      "code": "MK",
-      "checks": [
-        {"text": "cp_mk_format", "status": "no"},
-        {"text": "cp_mk_sign", "status": "no"},
-        {"text": "cp_mk_send", "status": "no"}
-      ]
-    },
-    {
-      "code": "CH",
-      "checks": [
-        {"text": "cp_ch_qrcode", "status": "yes", "rules": ["qrbill.Build", "qrbill.Parse", "qrcode"]},
-        {"text": "cp_ch_layout", "status": "no"},
-        {"text": "cp_ch_ebill", "status": "no"}
-      ]
-    },
-    {
-      "code": "MD",
-      "checks": [
-        {"text": "cp_md_format", "status": "no"},
-        {"text": "cp_md_sign", "status": "no"},
-        {"text": "cp_md_en16931", "status": "yes", "rules": ["EN16931"]},
-        {"text": "cp_md_send", "status": "no"}
-      ]
-    },
-    {
-      "code": "AL",
-      "checks": [
-        {"text": "cp_al_en16931", "status": "yes", "rules": ["Schema", "EN16931"]},
-        {"text": "cp_al_rules", "status": "yes", "rules": ["Albania"]},
-        {"text": "cp_al_notes", "status": "partial", "rules": ["Albania"]},
-        {"text": "cp_al_fiscal", "status": "no"},
-        {"text": "cp_al_cis", "status": "no"}
+        {"text": "cp_sk_peppol", "status": "yes", "rules": ["Peppol"]},
+        {"text": "cp_sk_rules", "status": "yes", "rules": ["Slovakia"]},
+        {"text": "cp_sk_ids", "status": "yes", "rules": ["Slovakia"]},
+        {"text": "cp_sk_selfbilling", "status": "yes", "rules": ["Peppol", "Slovakia"]},
+        {"text": "cp_sk_tdd", "status": "no"},
+        {"text": "cp_sk_send", "status": "no"}
       ]
     },
     {
