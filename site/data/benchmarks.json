@@ -1,12 +1,14 @@
 {
   "date": "2026-11-22",
   "version": "3a3b11a",
+  "ours_date": "2026-12-05",
+  "ours_version": "829d049",
   "go": [
     {
       "op": "bm_op_extract",
       "input": "bm_in_pdf149",
       "rows": [
-        {"lib": "ZeRechnung", "us": 30.0},
+        {"lib": "ZeRechnung", "us": 23.5},
         {"lib": "speedata", "us": 72.6},
         {"lib": "litho", "us": 107},
         {"lib": "papierleicht", "us": 110},
@@ -26,7 +28,7 @@
       "input": "bm_in_xml13",
       "floor": 96.3,
       "rows": [
-        {"lib": "ZeRechnung", "us": 18.2},
+        {"lib": "ZeRechnung", "us": 17.1},
         {"lib": "angelo", "us": 116},
         {"lib": "fX", "us": 119, "note": "bm_note_vat"},
         {"lib": "dotwave", "us": 138},
@@ -42,7 +44,7 @@
       "op": "bm_op_validate",
       "input": "bm_in_xml13",
       "rows": [
-        {"lib": "ZeRechnung", "us": 24.6, "flagged": 6},
+        {"lib": "ZeRechnung", "us": 24.1, "flagged": 6},
         {"lib": "fX", "us": 121, "flagged": 26},
         {"lib": "pdf0", "us": 128, "flagged": 6},
         {"lib": "angelo", "us": 141, "flagged": 4},
@@ -73,7 +75,7 @@
       "op": "bm_op_inject",
       "input": "bm_in_host_stream",
       "rows": [
-        {"lib": "ZeRechnung", "us": 92.0},
+        {"lib": "ZeRechnung", "us": 91.8},
         {"lib": "pdfcpu", "us": 426, "note": "bm_note_recipe"},
         {"lib": "pdf0", "us": 486},
         {"lib": "gopdfattach", "us": 1090},
@@ -88,7 +90,7 @@
       "op": "bm_op_check",
       "input": "bm_in_pdf149",
       "rows": [
-        {"lib": "ZeRechnung", "us": 832},
+        {"lib": "ZeRechnung", "us": 555},
         {"lib": "DCNWS", "us": 1110},
         {"lib": "pdf0", "us": 2220},
         {"lib": "papierleicht", "us": 14030},
@@ -105,8 +107,8 @@
       "floor": 27.9,
       "floor_lib": "qpdf (C)",
       "rows": [
+        {"lib": "ZeRechnung", "lang": "Go", "us": 23.5},
         {"lib": "Kura", "lang": "C++", "us": 28.9},
-        {"lib": "ZeRechnung", "lang": "Go", "us": 31.5},
         {"lib": "einvoice-validator", "lang": "Rust", "us": 32.8},
         {"lib": "speedata", "lang": "Go", "us": 72.6},
         {"lib": "quittio/core", "lang": "PHP", "us": 72.8},
@@ -122,7 +124,7 @@
       "floor": 5.6,
       "floor_lib": "pugixml (C++)",
       "rows": [
-        {"lib": "ZeRechnung", "lang": "Go", "us": 18.1},
+        {"lib": "ZeRechnung", "lang": "Go", "us": 17.1},
         {"lib": "zugferd-rs", "lang": "Rust", "us": 24.5},
         {"lib": "antiphon", "lang": "C#", "us": 28.7},
         {"lib": "imixs-e-invoice", "lang": "Java", "us": 68.3},
@@ -152,7 +154,7 @@
       "op": "bm_op_validate_full",
       "input": "bm_in_xml13",
       "rows": [
-        {"lib": "ZeRechnung", "lang": "Go", "us": 24.8},
+        {"lib": "ZeRechnung", "lang": "Go", "us": 24.1},
         {"lib": "pdf0", "lang": "Go", "us": 128},
         {"lib": "Saxon-HE", "lang": "Java", "us": 419, "note": "bm_note_xslt"},
         {"lib": "einvoice-validator", "lang": "Rust", "us": 483},
@@ -185,7 +187,7 @@
       "floor": 115,
       "floor_lib": "MuPDF (C)",
       "rows": [
-        {"lib": "ZeRechnung", "lang": "Go", "us": 93.1},
+        {"lib": "ZeRechnung", "lang": "Go", "us": 91.8},
         {"lib": "pdf-invoice", "lang": "Rust", "us": 174},
         {"lib": "balsoft", "lang": "C#", "us": 372},
         {"lib": "pdfcpu", "lang": "Go", "us": 426, "note": "bm_note_recipe"},
@@ -204,7 +206,7 @@
         {"lib": "officeimo", "lang": "C#", "us": 261, "note": "bm_note_container"},
         {"lib": "@attestwire/en16931", "lang": "TypeScript", "us": 368},
         {"lib": "en16931", "lang": "Rust", "us": 489},
-        {"lib": "ZeRechnung", "lang": "Go", "us": 811, "note": "bm_note_pdfa_pages"},
+        {"lib": "ZeRechnung", "lang": "Go", "us": 555, "note": "bm_note_pdfa_pages"},
         {"lib": "DCNWS", "lang": "Go", "us": 1110},
         {"lib": "Kura", "lang": "C++", "us": 2840, "note": "bm_note_container"},
         {"lib": "paniolo", "lang": "Java", "us": 11890, "note": "bm_note_verapdf"}
@@ -217,7 +219,7 @@
         "op": "bm_op_extract",
         "input": "bm_in_pdf149",
         "rows": [
-          {"lib": "ZeRechnung", "kb": 38.5, "allocs": 228},
+          {"lib": "ZeRechnung", "kb": 35.9, "allocs": 187},
           {"lib": "DCNWS", "kb": 184, "allocs": 4926},
           {"lib": "speedata", "kb": 401, "allocs": 318},
           {"lib": "papierleicht", "kb": 417, "allocs": 490},
@@ -238,7 +240,7 @@
         "floor": 30.6,
         "floor_text": "bm_mem_floor",
         "rows": [
-          {"lib": "ZeRechnung", "kb": 28.0, "allocs": 104},
+          {"lib": "ZeRechnung", "kb": 28.8, "allocs": 104},
           {"lib": "fX", "kb": 53.0, "allocs": 1165, "note": "bm_note_vat"},
           {"lib": "angelo", "kb": 56.1, "allocs": 1268},
           {"lib": "dotwave", "kb": 64.1, "allocs": 1253},
@@ -254,7 +256,7 @@
         "op": "bm_op_validate",
         "input": "bm_in_xml13",
         "rows": [
-          {"lib": "ZeRechnung", "kb": 22.6, "allocs": 75, "flagged": 6},
+          {"lib": "ZeRechnung", "kb": 22.8, "allocs": 75, "flagged": 6},
           {"lib": "fX", "kb": 57.9, "allocs": 1224, "flagged": 26},
           {"lib": "pdf0", "kb": 67.2, "allocs": 1462, "flagged": 6},
           {"lib": "angelo", "kb": 90.6, "allocs": 1912, "flagged": 4},
@@ -285,7 +287,7 @@
         "op": "bm_op_inject",
         "input": "bm_in_host_stream",
         "rows": [
-          {"lib": "ZeRechnung", "kb": 226, "allocs": 376},
+          {"lib": "ZeRechnung", "kb": 219, "allocs": 328},
           {"lib": "pdf0", "kb": 1202, "allocs": 8552},
           {"lib": "pdfcpu", "kb": 1493, "allocs": 3762, "note": "bm_note_recipe"},
           {"lib": "DCNWS", "kb": 3768, "allocs": 44129},
@@ -300,7 +302,7 @@
         "op": "bm_op_check",
         "input": "bm_in_pdf149",
         "rows": [
-          {"lib": "ZeRechnung", "kb": 701, "allocs": 2376},
+          {"lib": "ZeRechnung", "kb": 154, "allocs": 818},
           {"lib": "DCNWS", "kb": 896, "allocs": 24617},
           {"lib": "pdf0", "kb": 1811, "allocs": 7536},
           {"lib": "litho", "kb": 17139, "allocs": 298499},
@@ -313,8 +315,8 @@
         "op": "bm_op_extract",
         "input": "bm_in_pdf149",
         "rows": [
+          {"lib": "ZeRechnung", "lang": "Go", "kb": 35.9, "allocs": 187},
           {"lib": "pdfa", "lang": "Rust", "kb": 36.5, "allocs": 18, "note": "bm_note_bytesearch"},
-          {"lib": "ZeRechnung", "lang": "Go", "kb": 38.6, "allocs": 228},
           {"lib": "DCNWS", "lang": "Go", "kb": 184, "allocs": 4926},
           {"lib": "mcp-einvoicing-de", "lang": "Python", "kb": 186, "allocs": 1553},
           {"lib": "@sweberdev/summand", "lang": "TypeScript", "kb": 235}
@@ -324,7 +326,7 @@
         "op": "bm_op_parse",
         "input": "bm_in_xml13",
         "rows": [
-          {"lib": "ZeRechnung", "lang": "Go", "kb": 28.1, "allocs": 111},
+          {"lib": "ZeRechnung", "lang": "Go", "kb": 28.8, "allocs": 104},
           {"lib": "fX", "lang": "Go", "kb": 53.0, "allocs": 1165},
           {"lib": "zugferd-rs", "lang": "Rust", "kb": 81.4, "allocs": 77},
           {"lib": "@ekwo-ai/factur-x", "lang": "TypeScript", "kb": 164},
@@ -335,7 +337,7 @@
         "op": "bm_op_validate_full",
         "input": "bm_in_xml13",
         "rows": [
-          {"lib": "ZeRechnung", "lang": "Go", "kb": 22.7, "allocs": 82},
+          {"lib": "ZeRechnung", "lang": "Go", "kb": 22.8, "allocs": 75},
           {"lib": "pdf0", "lang": "Go", "kb": 67.2, "allocs": 1462},
           {"lib": "saxonche", "lang": "Python", "kb": 321, "allocs": 749, "note": "bm_note_graal"},
           {"lib": "einvoice-validator", "lang": "Rust", "kb": 397, "allocs": 7188},
@@ -357,7 +359,7 @@
         "op": "bm_op_inject",
         "input": "bm_in_host_stream",
         "rows": [
-          {"lib": "ZeRechnung", "lang": "Go", "kb": 226, "allocs": 376},
+          {"lib": "ZeRechnung", "lang": "Go", "kb": 219, "allocs": 328},
           {"lib": "pdf-invoice", "lang": "Rust", "kb": 930, "allocs": 569},
           {"lib": "@ekwo-ai/factur-x", "lang": "TypeScript", "kb": 969},
           {"lib": "pdf0", "lang": "Go", "kb": 1202, "allocs": 8552},
@@ -368,8 +370,8 @@
         "op": "bm_op_check",
         "input": "bm_in_pdf149",
         "rows": [
+          {"lib": "ZeRechnung", "lang": "Go", "kb": 154, "allocs": 818},
           {"lib": "zugferd-pdf", "lang": "Python", "kb": 466, "allocs": 4008, "note": "bm_note_container"},
-          {"lib": "ZeRechnung", "lang": "Go", "kb": 700, "allocs": 2383},
           {"lib": "@attestwire/en16931", "lang": "TypeScript", "kb": 755},
           {"lib": "DCNWS", "lang": "Go", "kb": 896, "allocs": 24617},
           {"lib": "en16931", "lang": "Rust", "kb": 1498, "allocs": 3834}

@@ -65,7 +65,7 @@ func main() {
 
 ## Benchmarks and compliance
 
-The two pages read their figures from `data/`. Update `benchmarks.json` when invoice-bench publishes new results: each chart lists its rows from the fastest, with the time in microseconds or the reason of a failure, and the scale is computed from them. `compliance.json` lists, per country, the B2G and B2B obligations and the formats ZeRechnung covers, and for the countries with a guide the checkpoints and the rules that verify them. The texts they refer to are keys of the i18n files, and `go test` checks that they exist, and that each country has a flag in `flags.go`.
+The two pages read their figures from `data/`. Update `benchmarks.json` when invoice-bench publishes new results: each chart lists its rows from the fastest, with the time in microseconds or the reason of a failure, and the scale is computed from them. When only ZeRechnung is measured again (same harness, same machine), update its rows and set `ours_date` and `ours_version`: the pages then date its rows apart from the others. `compliance.json` lists, per country, the B2G and B2B obligations and the formats ZeRechnung covers, and for the countries with a guide the checkpoints and the rules that verify them; its `reliability` holds the confidence scores of the invoice-bench conformance cases and the corpus survey (`run.sh cases` and `run.sh survey`). The texts they refer to are keys of the i18n files, and `go test` checks that they exist, and that each country has a flag in `flags.go`.
 
 ## Translate
 
