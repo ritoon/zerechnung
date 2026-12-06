@@ -26,6 +26,11 @@ type benchData struct {
 	Poly       []*benchChart `json:"poly"`        // the fastest library of each language
 	Memory     *memData      `json:"memory"`      // what one call allocates
 	Res        []*benchRes   `json:"resources"`   // CPU and memory, by language
+	// OursDate and OursVersion, when set, date the rows of ZeRechnung, measured
+	// again after both campaigns at that commit, with the same harness and
+	// machine; the other rows keep the dates of their campaign.
+	OursDate    string `json:"ours_date"`
+	OursVersion string `json:"ours_version"`
 }
 
 // memData is the memory one call of each operation allocates: bytes, and the
@@ -95,6 +100,12 @@ func loadBench(fsys fs.FS, langs []*lang) (*benchData, error) {
 	d := new(benchData)
 	if err := decode(fsys, name, d); err != nil {
 		return nil, err
+	}
+	if (d.OursDate == "") != (d.OursVersion == "") {
+		return nil, fmt.Errorf("%s: ours_date and ours_version go together", name)
+	}
+	if d.OursDate != "" && (d.OursDate <= d.Date || d.OursDate <= d.PolyDate) {
+		return nil, fmt.Errorf("%s: ours_date %s is not after both campaigns", name, d.OursDate)
 	}
 	src := sourceText(langs)
 	charts := slices.Concat(d.Go, d.Poly)
@@ -207,9 +218,33 @@ func layoutChart(name string, c *benchChart, src map[string]string) error {
 // facts come from the wiki pages Normes-européennes-par-pays and
 // Ce-que-valide-ZeRechnung; the texts are in the translations.
 type compData struct {
-	AsOf      string         `json:"asof"` // date of the facts, YYYY-MM-DD
-	Countries []*compCountry `json:"countries"`
-	Details   []*compDetail  `json:"details"`
+	AsOf        string         `json:"asof"` // date of the facts, YYYY-MM-DD
+	Countries   []*compCountry `json:"countries"`
+	Details     []*compDetail  `json:"details"`
+	Reliability *compRel       `json:"reliability"` // the verdicts measured against the reference validators
+}
+
+// compRel is the reliability of the verdicts of ZeRechnung, measured by the
+// conformance cases and the corpus survey of github.com/ritoon/invoice-bench.
+type compRel struct {
+	Date    string `json:"date"`    // of the measurement, YYYY-MM-DD
+	Version string `json:"version"` // commit of ZeRechnung measured
+	// Scores are the confidence scores, one per country with conformance
+	// cases: 100 × √(S × D), S the share of valid cases accepted, D the mean
+	// detection of the expected rules.
+	Scores  []relScore `json:"scores"`
+	PDFs    [2]int     `json:"pdfs"`    // PDFs of the corpus whose XML is extracted, out of how many
+	Flagged [2]int     `json:"flagged"` // valid XML of the corpus flagged, out of how many; the official schematrons flag as many
+}
+
+// relScore is the confidence score of ZeRechnung on the conformance cases of
+// one country.
+type relScore struct {
+	Country string `json:"country"`
+	Score   int    `json:"score"`
+	Cases   int    `json:"cases"`   // cases the reference judged
+	Valid   [2]int `json:"valid"`   // valid cases accepted, out of how many
+	Invalid [2]int `json:"invalid"` // invalid cases rejected with an expected rule, out of how many
 }
 
 // compCountry is one row of the overview. The name of the country is the
@@ -296,8 +331,27 @@ func loadComp(fsys fs.FS, langs []*lang) (*compData, error) {
 			}
 		}
 	}
+	if r := d.Reliability; r != nil {
+		if r.Date == "" || r.Version == "" || len(r.Scores) == 0 {
+			return nil, fmt.Errorf("%s: reliability: want a date, a version and scores", name)
+		}
+		for _, sc := range r.Scores {
+			if !seen[sc.Country] {
+				return nil, fmt.Errorf("%s: reliability: %s, which the overview does not list", name, sc.Country)
+			}
+			if sc.Score < 0 || sc.Score > 100 || sc.Cases != sc.Valid[1]+sc.Invalid[1] || !fraction(sc.Valid) || !fraction(sc.Invalid) {
+				return nil, fmt.Errorf("%s: reliability: %s: want a score out of 100 and cases = valid + invalid", name, sc.Country)
+			}
+		}
+		if !fraction(r.PDFs) || !fraction(r.Flagged) {
+			return nil, fmt.Errorf("%s: reliability: want pdfs and flagged as [count, out of]", name)
+		}
+	}
 	return d, nil
 }
+
+// fraction reports whether f is a count out of a positive total.
+func fraction(f [2]int) bool { return f[1] > 0 && f[0] >= 0 && f[0] <= f[1] }
 
 func validStatus(s string) bool { return s == "yes" || s == "partial" || s == "no" }
 

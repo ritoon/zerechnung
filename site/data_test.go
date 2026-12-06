@@ -1,8 +1,11 @@
 package main
 
 import (
+	"encoding/json"
 	"html/template"
+	"io/fs"
 	"testing"
+	"testing/fstest"
 )
 
 func TestNumbers(t *testing.T) {
@@ -117,12 +120,84 @@ func joinSpace(s []string) string {
 	return out
 }
 
+func TestLoadBenchOursDate(t *testing.T) {
+	langs, err := loadLangs(i18nFS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		json string
+		ok   bool
+	}{
+		{`{"date": "2026-11-22", "poly_date": "2026-11-22"}`, true},
+		{`{"date": "2026-11-22", "poly_date": "2026-11-22", "ours_date": "2026-12-05", "ours_version": "829d049"}`, true},
+		{`{"date": "2026-11-22", "poly_date": "2026-11-22", "ours_date": "2026-12-05"}`, false},
+		{`{"date": "2026-11-22", "poly_date": "2026-11-22", "ours_version": "829d049"}`, false},
+		{`{"date": "2026-11-22", "poly_date": "2026-12-06", "ours_date": "2026-12-05", "ours_version": "829d049"}`, false},
+		{`{"date": "2026-11-22", "poly_date": "2026-11-22", "ours_date": "2026-11-22", "ours_version": "829d049"}`, false},
+	}
+	for _, tt := range tests {
+		fsys := fstest.MapFS{"data/benchmarks.json": {Data: []byte(tt.json)}}
+		if _, err := loadBench(fsys, langs); (err == nil) != tt.ok {
+			t.Errorf("%s: error %v, want ok = %v", tt.json, err, tt.ok)
+		}
+	}
+}
+
 func TestLoadComp(t *testing.T) {
 	langs, err := loadLangs(i18nFS)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := loadComp(dataFS, langs); err != nil {
+	d, err := loadComp(dataFS, langs)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if r := d.Reliability; r == nil || len(r.Scores) == 0 {
+		t.Error("no measured reliability")
+	}
+}
+
+// TestLoadCompReliability breaks the reliability of data/compliance.json one
+// field at a time.
+func TestLoadCompReliability(t *testing.T) {
+	langs, err := loadLangs(i18nFS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := fs.ReadFile(dataFS, "data/compliance.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name  string
+		spoil func(r map[string]any, sc map[string]any)
+	}{
+		{"no date", func(r, _ map[string]any) { delete(r, "date") }},
+		{"no version", func(r, _ map[string]any) { delete(r, "version") }},
+		{"no scores", func(r, _ map[string]any) { r["scores"] = []any{} }},
+		{"unknown country", func(_, sc map[string]any) { sc["country"] = "ZZ" }},
+		{"score above 100", func(_, sc map[string]any) { sc["score"] = 101 }},
+		{"cases not valid + invalid", func(_, sc map[string]any) { sc["cases"] = 1 }},
+		{"more accepted than valid", func(_, sc map[string]any) { sc["valid"] = []int{3, 2}; sc["cases"] = 2 + 351 }},
+		{"no PDFs", func(r, _ map[string]any) { r["pdfs"] = []int{0, 0} }},
+		{"more flagged than files", func(r, _ map[string]any) { r["flagged"] = []int{27, 26} }},
+	}
+	for _, tt := range tests {
+		var m map[string]any
+		if err := json.Unmarshal(data, &m); err != nil {
+			t.Fatal(err)
+		}
+		r := m["reliability"].(map[string]any)
+		sc := r["scores"].([]any)[0].(map[string]any)
+		tt.spoil(r, sc)
+		broken, err := json.Marshal(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fsys := fstest.MapFS{"data/compliance.json": {Data: broken}}
+		if _, err := loadComp(fsys, langs); err == nil {
+			t.Errorf("%s: no error", tt.name)
+		}
 	}
 }

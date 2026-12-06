@@ -20,7 +20,7 @@
         </div>
         {{end}}{{end}}
       </div>
-      <p class="bm-when">{{$.Fmt "bm_when" ($.Date .Bench.Date) .Bench.Version}}</p>
+      <p class="bm-when">{{if .Bench.OursDate}}{{$.Fmt "bm_when_ours" ($.Date .Bench.Date) ($.Date .Bench.OursDate) .Bench.OursVersion}}{{else}}{{$.Fmt "bm_when" ($.Date .Bench.Date) .Bench.Version}}{{end}}</p>
     </div>
   </section>
 
@@ -42,7 +42,7 @@
       <div class="charts">
         {{range .Bench.Poly}}{{template "chart" (dict "C" . "Page" $ "Poly" true)}}{{end}}
       </div>
-      <p class="bm-when">{{$.Fmt "bm_poly_when" ($.Date .Bench.PolyDate) .Bench.PolyCommit}}</p>
+      <p class="bm-when">{{if .Bench.OursDate}}{{$.Fmt "bm_poly_when_ours" ($.Date .Bench.PolyDate) ($.Date .Bench.OursDate) .Bench.OursVersion}}{{else}}{{$.Fmt "bm_poly_when" ($.Date .Bench.PolyDate) .Bench.PolyCommit}}{{end}}</p>
     </div>
   </section>
 

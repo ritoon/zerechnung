@@ -67,7 +67,49 @@
     </div>
   </section>
 
-  <section id="rules" class="alt">
+  {{with .Comp.Reliability}}<section id="reliability" class="alt">
+    <div class="wrap">
+      <h2>{{$.T.cp_rel_title}}</h2>
+      <p class="section-lead">{{$.T.cp_rel_lead}}</p>
+      <div class="kpis">
+        {{range .Scores}}<div class="kpi">
+          <p class="kpi-op">{{$.Fmt "cp_rel_score" (index $.P (print "country_" .Country))}}</p>
+          <p class="kpi-num">{{.Score}}<span class="of">/100</span></p>
+          <p class="kpi-gain">{{$.Fmt "cp_rel_cases" (print .Cases)}}</p>
+        </div>
+        <div class="kpi">
+          <p class="kpi-op">{{$.T.cp_rel_valid}}</p>
+          <p class="kpi-num">{{index .Valid 0}}<span class="of">/{{index .Valid 1}}</span></p>
+          <p class="kpi-gain">{{$.T.cp_rel_valid_sub}}</p>
+        </div>
+        <div class="kpi">
+          <p class="kpi-op">{{$.T.cp_rel_invalid}}</p>
+          <p class="kpi-num">{{index .Invalid 0}}<span class="of">/{{index .Invalid 1}}</span></p>
+          <p class="kpi-gain">{{$.T.cp_rel_invalid_sub}}</p>
+        </div>
+        {{end}}<div class="kpi">
+          <p class="kpi-op">{{$.T.cp_rel_pdfs}}</p>
+          <p class="kpi-num">{{index .PDFs 0}}<span class="of">/{{index .PDFs 1}}</span></p>
+          <p class="kpi-gain">{{$.T.cp_rel_pdfs_sub}}</p>
+        </div>
+        <div class="kpi">
+          <p class="kpi-op">{{$.T.cp_rel_flagged}}</p>
+          <p class="kpi-num">{{index .Flagged 0}}<span class="of">/{{index .Flagged 1}}</span></p>
+          <p class="kpi-gain">{{$.T.cp_rel_flagged_sub}}</p>
+        </div>
+      </div>
+      <div class="prose">
+        <p>{{$.T.cp_rel_method}}</p>
+        <p>{{$.T.cp_rel_ci}}</p>
+      </div>
+      <p class="bm-when">{{$.Fmt "cp_rel_when" ($.Date .Date) .Version}}</p>
+      <div class="links">
+        <a class="btn" href="{{$.BenchURL}}/blob/main/cases/README.md">{{$.T.cp_rel_link_cases}}</a>
+      </div>
+    </div>
+  </section>
+
+  {{end}}<section id="rules">
     <div class="wrap">
       <h2>{{.T.cp_rules_title}}</h2>
       <p class="section-lead">{{.T.cp_rules_lead}}</p>
