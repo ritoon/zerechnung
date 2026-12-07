@@ -107,6 +107,24 @@ ZERECHNUNG_RULE_TRACE=$PWD/rules.txt go test -tags ruletrace ./...
 go test -run '^TestRuleCoverage$' . -rule-coverage rules.txt
 ```
 
+### Catalogues écrits à la main
+
+La plupart des catalogues de règles sont générés par `go generate` à partir de l'artefact officiel, et leur générateur vérifie celui-ci.
+Les règles BR-DE, BR-FR et BR-FXEXT sont réécrites à la main : un test compare leur catalogue aux assertions de l'artefact.
+Ce test vérifie les identifiants et le niveau de chaque assertion, ainsi que leur ordre pour BR-DE et BR-FR, dont les catalogues suivent l'ordre du schematron.
+Une nouvelle version qui ajoute, retire, renomme ou réordonne une assertion, ou qui change son niveau, fait échouer le test jusqu'à ce que le paquet suive.
+Le jeu néerlandais a le même test, `TestSchematron` dans [`internal/rules/nl`](../internal/rules/nl/artefacts_test.go).
+
+| Jeu de règles | Test | Artefact |
+|---|---|---|
+| BR-DE, XRechnung 3.0.2, CII et UBL | `TestSchematron` dans [`internal/rules/de`](../internal/rules/de/schematron_test.go) | XSLT de validation XRechnung de la configuration KoSIT (`FX_KOSIT_CONF`) |
+| BR-FR, CII et UBL | `TestSchematron` dans [`internal/rules/fr`](../internal/rules/fr/schematron_test.go) | chaque copie de `BR-FR-Flux2-Schematron-CII.sch` et `BR-FR-Flux2-Schematron-UBL.sch` dans France_RFE (`FX_FNFE`) |
+| BR-FXEXT, Factur-X EXTENDED | `TestExtendedSchematron` dans [`internal/rules/facturx`](../internal/rules/facturx/schematron_test.go) | `FACTUR-X_EXTENDED.sch` 1.09.2 (`FX_FACTURX_SCH`) |
+
+Aucun test ne compare encore les règles MINIMUM et BASIC WL du paquet `facturx`.
+Elles suivent les schematrons Factur-X 1.09 du 10/06/2026, qui ne font pas partie des artefacts.
+France_RFE fournit un schematron BASIC WL 1.09.2 qui nomme ses assertions autrement : une comparaison demanderait d'abord une table de correspondance.
+
 ## veraPDF sur les PDF convertis
 
 Le job *veraPDF sur les PDF convertis* exécute [`verapdf.sh`](verapdf.sh), qui vérifie avec veraPDF 1.30.3 les fichiers qu'écrit `ConvertPDFA`. veraPDF tourne depuis l'image Docker du consortium veraPDF, figée par son empreinte (`verapdf/cli:v1.30.3@sha256:d74b7026…`) : le package reste en pur Go.
