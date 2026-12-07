@@ -10,11 +10,12 @@
 // French invoice (CDAR message) against the CDAR D22B schema, a report
 // of the French e-reporting (flux 10) against its schema, the invoice data
 // of the Hungarian Online Számla system against its schema 3.0, a
-// Slovenian e-SLOG invoice against the schema 2.0 of GZS, a Polish
-// structured invoice against the schema of the logical structure FA(3), and
-// a Turkish UBL-TR invoice against the UBL-TR 1.2.1 schema of the GİB. It
-// checks the allowed elements, their order, cardinalities, attributes,
-// namespaces and simple types.
+// Slovenian e-SLOG invoice against the schema 2.0 of GZS, a Czech ISDOC
+// invoice against the schema 6.0.2, a Polish structured invoice against the
+// schema of the logical structure FA(3), and a Turkish UBL-TR invoice
+// against the UBL-TR 1.2.1 schema of the GİB. It checks the allowed
+// elements, their order, cardinalities, attributes, namespaces and simple
+// types, and the identity constraints of the ISDOC schema.
 //
 // The schemas are compiled ahead of time by the generator in ./gen, so
 // validation needs no schema engine and does not allocate while the document
@@ -100,6 +101,14 @@
 //     CheckESLOG checks an invoice (root Invoice, namespace urn:eslog:2.00).
 //     Its decimal types are unions, and the maxOccurs of its segment groups
 //     go up to 9999999. The XML signature (ds:Signature) is not checked.
+//   - isdoc_tables_gen.go holds the schema of the Czech ISDOC 6.0.2
+//     invoice (isdoc-invoice-dsig-6.0.2.xsd, which redefines the group
+//     Signature of isdoc-invoice-6.0.2.xsd as a ds:Signature element),
+//     against which CheckISDOC checks an invoice (root Invoice, namespace
+//     http://isdoc.cz/namespace/2013), and its identity constraints
+//     (xs:unique, xs:key, xs:keyref), compiled into a table that the
+//     validator evaluates on the root. The XML signatures (ds:Signature)
+//     are not checked.
 //   - ksef_tables_gen.go holds the schemas of the logical structures FA(3)
 //     of the Polish structured invoice (KSeF) and FA_RR(1) of the VAT RR
 //     invoice, of the Ministry of Finance, with their domain types, against
@@ -166,13 +175,14 @@ const (
 	RuleAttributeMissing = "XSD-ATTRIBUTE-MISSING" // required attribute missing
 	RuleType             = "XSD-TYPE"              // value not valid for its simple type
 	RuleText             = "XSD-TEXT"              // text in an element that only holds elements
+	RuleIdentity         = "XSD-IDENTITY"          // identity constraint (xs:unique, xs:key, xs:keyref) violated
 )
 
 // Catalog lists the rules implemented by this package.
 var Catalog = []rules.RuleInfo{
 	{ID: RuleProfile, Severity: rules.Warning, Description: "The profile (BT-24) is unknown: the structure is checked against the EXTENDED schema, the most permissive."},
-	{ID: RuleRoot, Severity: rules.Error, Description: "The root element shall be rsm:CrossIndustryInvoice (CII), Invoice or CreditNote (UBL 2.1), p:FatturaElettronica (FatturaPA), Facturae in the namespace of Facturae 3.2, 3.2.1 or 3.2.2, Invoice in the namespace of ebInterface 4.3, 5.0, 6.0 or 6.1, Finvoice in no namespace, INVOICE_CENTER in no namespace (TEAPPSXML 3.0), E_Invoice in no namespace (Estonian e-invoice), rsm:CrossDomainAcknowledgementAndResponse (CDAR), Report in no namespace (French e-reporting), InvoiceData in the namespace of Online Számla 3.0, Invoice in the namespace urn:eslog:2.00 (e-SLOG 2.0), Faktura in the namespace of KSeF FA(3) or FA_RR(1), or Invoice in the namespace of UBL 2.1 (UBL-TR)."},
-	{ID: RuleNamespace, Severity: rules.Error, Description: "Each element shall be in the namespace defined by the schema (rsm, ram, udt or qdt in CII and CDAR; cac, cbc or ext in UBL, hrextac in the Croatian extension; none below the root in FatturaPA and Facturae, the namespace of the version in ebInterface, none at all in Finvoice, in TEAPPSXML, in an e-arve file and in an e-reporting report, data or base in Online Számla, urn:eslog:2.00 in e-SLOG, ds for its signature, the namespace of FA(3) or FA_RR(1) in a KSeF invoice)."},
+	{ID: RuleRoot, Severity: rules.Error, Description: "The root element shall be rsm:CrossIndustryInvoice (CII), Invoice or CreditNote (UBL 2.1), p:FatturaElettronica (FatturaPA), Facturae in the namespace of Facturae 3.2, 3.2.1 or 3.2.2, Invoice in the namespace of ebInterface 4.3, 5.0, 6.0 or 6.1, Finvoice in no namespace, INVOICE_CENTER in no namespace (TEAPPSXML 3.0), E_Invoice in no namespace (Estonian e-invoice), rsm:CrossDomainAcknowledgementAndResponse (CDAR), Report in no namespace (French e-reporting), InvoiceData in the namespace of Online Számla 3.0, Invoice in the namespace urn:eslog:2.00 (e-SLOG 2.0), Invoice in the namespace http://isdoc.cz/namespace/2013 (ISDOC 6.0.2), Faktura in the namespace of KSeF FA(3) or FA_RR(1), or Invoice in the namespace of UBL 2.1 (UBL-TR)."},
+	{ID: RuleNamespace, Severity: rules.Error, Description: "Each element shall be in the namespace defined by the schema (rsm, ram, udt or qdt in CII and CDAR; cac, cbc or ext in UBL, hrextac in the Croatian extension; none below the root in FatturaPA and Facturae, the namespace of the version in ebInterface, none at all in Finvoice, in TEAPPSXML, in an e-arve file and in an e-reporting report, data or base in Online Számla, urn:eslog:2.00 in e-SLOG and http://isdoc.cz/namespace/2013 in ISDOC, ds for their signatures, the namespace of FA(3) or FA_RR(1) in a KSeF invoice)."},
 	{ID: RuleUnexpected, Severity: rules.Error, Description: "Each element shall be allowed in its parent by the schema (for CII, the schema of the profile; the CII D16B schema for XRECHNUNG, and for EN 16931 outside a Factur-X PDF)."},
 	{ID: RuleOrder, Severity: rules.Error, Description: "Child elements shall appear in the order defined by the schema."},
 	{ID: RuleMissing, Severity: rules.Error, Description: "Elements required by the schema (minOccurs > 0) shall be present."},
@@ -181,6 +191,7 @@ var Catalog = []rules.RuleInfo{
 	{ID: RuleAttributeMissing, Severity: rules.Error, Description: "Attributes required by the schema shall be present."},
 	{ID: RuleType, Severity: rules.Error, Description: "Element and attribute values shall match their simple type (xs:decimal, xs:double, xs:boolean, xs:base64Binary, xs:date, xs:time, xs:dateTime, xs:language, enumerations, fixed values, lengths, patterns, bounds)."},
 	{ID: RuleText, Severity: rules.Error, Description: "Elements whose content is made of elements shall not contain text."},
+	{ID: RuleIdentity, Severity: rules.Error, Description: "The identity constraints of the schema shall hold (ISDOC 6.0.2: the id attributes of the order, delivery note, original document and contract references are unique, the ref attribute of a reference of an invoice line is the id of a reference of the invoice, and each invoice line has an ID, unique in the invoice)."},
 }
 
 // simpleKind is the lexical space checked for a simple type.
@@ -279,6 +290,31 @@ type modelItem struct {
 	group    bool
 	index    uint16
 	required bool
+}
+
+// identityKind is the kind of an identity constraint.
+type identityKind uint8
+
+const (
+	identityUnique identityKind = iota // xs:unique: the values of the fields present are distinct
+	identityKey                        // xs:key: every field is present, and the values are distinct
+	identityKeyref                     // xs:keyref: the value of every field present is one of the referred constraint
+)
+
+// identity is an identity constraint of a root element (ISDOC): its
+// selector is a path of child elements, from the root, whose local names
+// are selector, in the namespace ns; its field is a child element of the
+// element selected, in the same namespace, or its unqualified attribute
+// when attr is set. A keyref refers to the key or unique constraint refer
+// of the same table.
+type identity struct {
+	kind     identityKind
+	name     string
+	refer    uint8
+	ns       uint8 // index in namespaces
+	selector []string
+	field    string
+	attr     bool
 }
 
 // particle is a child element of a type.
@@ -1269,6 +1305,156 @@ func (v *validator) attributes(n *xmltree.Node, t *ctype) {
 	}
 }
 
+// identityValue is an element that an identity constraint selects, with
+// the value of its field.
+type identityValue struct {
+	n     *xmltree.Node
+	value string
+}
+
+// smallIdentity is the number of values an identity constraint compares
+// pairwise, without allocating; more values go to a map.
+const smallIdentity = 32
+
+// identities checks the identity constraints ids of root, as an XML Schema
+// processor does: the elements that a xs:unique or a xs:key selects have
+// distinct values, the elements that a xs:key selects have their field,
+// and the value of an element that a xs:keyref selects is the value of an
+// element that the constraint it refers to selects. Values are compared as
+// strings, without white space normalization: the fields of ISDOC are
+// restrictions of xs:string (IDType).
+func (v *validator) identities(root *xmltree.Node, ids []identity) {
+	var keyBuf, refBuf [smallIdentity]identityValue
+	for i := range ids {
+		id := &ids[i]
+		if id.kind != identityKeyref {
+			v.distinct(id, v.selectFields(root, id, 0, true, keyBuf[:0]))
+			continue
+		}
+		ref := &ids[id.refer]
+		keys := v.selectFields(root, ref, 0, false, keyBuf[:0])
+		v.references(id, ref, keys, v.selectFields(root, id, 0, true, refBuf[:0]))
+	}
+}
+
+// selectFields appends to vals the elements below n that the selector of
+// id selects from its step depth, with the values of their fields. When
+// report is set, it reports an element field that matches several
+// elements and, for a key, an element without field.
+func (v *validator) selectFields(n *xmltree.Node, id *identity, depth int, report bool, vals []identityValue) []identityValue {
+	ns := v.t.namespaces[id.ns]
+	if depth < len(id.selector) {
+		for _, ch := range n.Children {
+			if ch.Name == id.selector[depth] && ch.Space == ns {
+				vals = v.selectFields(ch, id, depth+1, report, vals)
+			}
+		}
+		return vals
+	}
+	if id.attr {
+		for i := range n.Attrs {
+			if a := &n.Attrs[i]; a.Name == id.field && a.Prefix == "" {
+				return append(vals, identityValue{n, a.Value})
+			}
+		}
+	} else {
+		var f *xmltree.Node
+		for _, ch := range n.Children {
+			if ch.Name != id.field || ch.Space != ns {
+				continue
+			}
+			if f != nil {
+				if report {
+					v.fail(RuleIdentity, ch, "%s holds several %s: the field of the %s %s matches a single element", display(n), display(ch), identityLabel(id.kind), id.name)
+				}
+				return vals
+			}
+			f = ch
+		}
+		if f != nil {
+			return append(vals, identityValue{n, f.Text})
+		}
+	}
+	if report && id.kind == identityKey {
+		v.fail(RuleIdentity, n, "%s has no %s, which the %s %s requires", display(n), fieldLabel(id), identityLabel(id.kind), id.name)
+	}
+	return vals
+}
+
+// distinct reports the values of vals, selected by the unique or key
+// constraint id, that an earlier element already has.
+func (v *validator) distinct(id *identity, vals []identityValue) {
+	dup := func(x identityValue) {
+		v.fail(RuleIdentity, x.n, "the %s %q of %s is not unique: another %s has it (%s %s)", fieldLabel(id), clip(x.value), display(x.n), display(x.n), identityLabel(id.kind), id.name)
+	}
+	if len(vals) <= smallIdentity {
+		for i := 1; i < len(vals); i++ {
+			for j := range i {
+				if vals[j].value == vals[i].value {
+					dup(vals[i])
+					break
+				}
+			}
+		}
+		return
+	}
+	seen := make(map[string]bool, len(vals))
+	for _, x := range vals {
+		if seen[x.value] {
+			dup(x)
+			continue
+		}
+		seen[x.value] = true
+	}
+}
+
+// references reports the values of refs, selected by the keyref id, that
+// no element of keys, selected by the constraint ref it refers to, has.
+func (v *validator) references(id, ref *identity, keys, refs []identityValue) {
+	var set map[string]bool
+	if len(keys) > smallIdentity && len(refs) > 0 {
+		set = make(map[string]bool, len(keys))
+		for _, k := range keys {
+			set[k.value] = true
+		}
+	}
+	for _, r := range refs {
+		found := set[r.value]
+		if set == nil {
+			for _, k := range keys {
+				if k.value == r.value {
+					found = true
+					break
+				}
+			}
+		}
+		if !found {
+			v.fail(RuleIdentity, r.n, "the %s %q of %s matches the %s of no %s (%s %s, referring to the %s %s)", fieldLabel(id), clip(r.value), strings.Join(id.selector, "/"),
+				fieldLabel(ref), strings.Join(ref.selector, "/"), identityLabel(id.kind), id.name, identityLabel(ref.kind), ref.name)
+		}
+	}
+}
+
+// identityLabel names the kind of an identity constraint as in the schema.
+func identityLabel(k identityKind) string {
+	switch k {
+	case identityKey:
+		return "xs:key"
+	case identityKeyref:
+		return "xs:keyref"
+	}
+	return "xs:unique"
+}
+
+// fieldLabel names the field of an identity constraint: @name for an
+// attribute.
+func fieldLabel(id *identity) string {
+	if id.attr {
+		return "@" + id.field
+	}
+	return id.field
+}
+
 // display returns the name of a particle of t with its conventional prefix.
 func (t *tables) display(p *particle) string {
 	if pre := nsPrefix(t.namespaces[p.ns]); pre != "" {
@@ -1423,7 +1609,12 @@ func typeLabel(name string, k simpleKind) string {
 
 // short truncates a value for messages.
 func short(s string) string {
-	s = trim(s)
+	return clip(trim(s))
+}
+
+// clip shortens s for a message, without trimming it (the values of the
+// identity constraints are compared with their white space).
+func clip(s string) string {
 	if len(s) > 40 {
 		i := 37
 		for i > 0 && !utf8.RuneStart(s[i]) {

@@ -124,7 +124,7 @@ func openAPI(version string) ([]byte, error) {
 			}},
 			"/v1/validate": obj{"post": obj{
 				"operationId": "validate",
-				"summary":     "Validate a hybrid PDF, an XML invoice (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla, KSeF, UBL-TR) or a French CDAR status",
+				"summary":     "Validate a hybrid PDF, an XML invoice (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla, ISDOC, KSeF, UBL-TR), the ISDOC invoice of a package .isdocx or a French CDAR status",
 				"parameters":  validationParams,
 				"requestBody": document,
 				"responses":   merge(obj{"200": obj{"description": "The report, whether the invoice is valid or not", "content": obj{"application/json": obj{"schema": ref("Report")}}}}, errs("422")),
@@ -152,7 +152,7 @@ func openAPI(version string) ([]byte, error) {
 			}},
 			"/v1/extract": obj{"post": obj{
 				"operationId": "extract",
-				"summary":     "Extract the XML of a hybrid PDF, or read it or an XML invoice (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla, KSeF, UBL-TR) as JSON",
+				"summary":     "Extract the XML of a hybrid PDF, or read it, an XML invoice (CII, UBL, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve, Online Számla, ISDOC, KSeF, UBL-TR) or a package .isdocx with its attached files as JSON",
 				"parameters":  []obj{q("format", "xml (default, PDF only) or json.", obj{"type": "string", "enum": []string{"xml", "json"}})},
 				"requestBody": document,
 				"responses": merge(obj{"200": obj{"description": "The XML, the invoice, or an array of invoices when the document holds several (a FatturaPA or Facturae batch, a TEAPPSXML or e-arve file of several invoices, invoice data of Online Számla that modify several invoices)", "content": obj{

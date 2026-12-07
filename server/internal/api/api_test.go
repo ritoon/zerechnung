@@ -1,6 +1,7 @@
 package api
 
 import (
+	"archive/zip"
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
@@ -18,6 +19,7 @@ import (
 	"github.com/ritoon/zerechnung"
 	"github.com/ritoon/zerechnung/facturae"
 	"github.com/ritoon/zerechnung/invoice"
+	"github.com/ritoon/zerechnung/isdoc"
 	"github.com/ritoon/zerechnung/ksef"
 	"github.com/ritoon/zerechnung/server/internal/auth"
 	"github.com/ritoon/zerechnung/server/internal/config"
@@ -464,6 +466,8 @@ func TestValidateFormat(t *testing.T) {
 		{"eslog/testdata/invoice.xml", "e-SLOG 2.0"},
 		{"earve/testdata/invoice.xml", "e-arve 1.2.EN"},
 		{"onlineszamla/testdata/belfoldi-devizas-szamla.xml", "Online Számla 3.0"},
+		{"isdoc/testdata/test001.isdoc", "ISDOC 6.0.2"},
+		{"isdoc/testdata/example1.isdoc", "ISDOC 6.0.1"},
 		{"ksef/testdata/sprzedaz.xml", "KSeF FA(3)"},
 		{"ksef/testdata/rr.xml", "KSeF FA_RR(1)"},
 		{"ubltr/testdata/ticari.xml", "UBL-TR 1.2"},
@@ -861,6 +865,7 @@ func TestExtractNational(t *testing.T) {
 		{"eslog/testdata/credit-note.xml", "2026-D007", func(inv *invoice.Invoice) bool { return inv.Slovenia != nil }},
 		{"earve/testdata/invoice.xml", "2026-0042", func(inv *invoice.Invoice) bool { return inv.Estonia != nil }},
 		{"onlineszamla/testdata/belfoldi-devizas-szamla.xml", "2021/00345", func(inv *invoice.Invoice) bool { return inv.Hungary != nil }},
+		{"isdoc/testdata/test001.isdoc", "FV-1/2021", func(inv *invoice.Invoice) bool { return inv.Czechia != nil }},
 		{"ksef/testdata/sprzedaz.xml", "FV/2026/02/0017", func(inv *invoice.Invoice) bool { return inv.Poland != nil && inv.Poland.Kind == "VAT" }},
 		{"ksef/testdata/rr.xml", "RR/2026/03/014", func(inv *invoice.Invoice) bool { return inv.Poland != nil && inv.Poland.Kind == "VAT_RR" }},
 		{"ubltr/testdata/ticari.xml", "ABC2026000000042", func(inv *invoice.Invoice) bool { return inv.Turkey != nil && inv.Turkey.ProfileID == "TICARIFATURA" }},
@@ -892,6 +897,64 @@ func TestExtractNational(t *testing.T) {
 	var invs []invoice.Invoice
 	if err := json.Unmarshal(body, &invs); err != nil || resp.StatusCode != 200 || len(invs) != 3 || invs[2].Number != "SZ00004" || invs[2].Hungary == nil {
 		t.Errorf("Online Számla batch: %d invoices: status %d: %.300s", len(invs), resp.StatusCode, body)
+	}
+}
+
+// TestISDOCArchive checks a package .isdocx: /v1/validate checks the ISDOC
+// invoice it holds, and warns about a file that the invoice does not list,
+// and /v1/extract?format=json reads it with its attached file.
+func TestISDOCArchive(t *testing.T) {
+	e := newEnv(t, nil)
+	doc, err := os.ReadFile("../../../isdoc/testdata/test001.isdoc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	inv, err := isdoc.Parse(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inv.AdditionalDocuments = []invoice.AdditionalDocument{{ID: "faktura.pdf", AttachmentFilename: "faktura.pdf", Attachment: []byte("%PDF-1.7")}}
+	pkg, err := isdoc.MarshalArchive(inv, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, body := e.do("POST", "/v1/validate", "application/octet-stream", pkg)
+	var r report
+	if err := json.Unmarshal(body, &r); err != nil || resp.StatusCode != 200 || r.Format != "ISDOC 6.0.2, package .isdocx" || !r.Valid {
+		t.Errorf("validate: format %q: status %d: %.300s", r.Format, resp.StatusCode, body)
+	}
+	if w := resp.Header.Get("Warning"); w != "" {
+		t.Errorf("validate: warning %s", w)
+	}
+	resp, body = e.do("POST", "/v1/extract?format=json", "application/octet-stream", pkg)
+	var back invoice.Invoice
+	if err := json.Unmarshal(body, &back); err != nil || resp.StatusCode != 200 || back.Number != "FV-1/2021" ||
+		len(back.AdditionalDocuments) != 1 || string(back.AdditionalDocuments[0].Attachment) != "%PDF-1.7" {
+		t.Errorf("extract: status %d: %.300s", resp.StatusCode, body)
+	}
+
+	// A file of the package that the invoice does not list.
+	zr, err := zip.NewReader(bytes.NewReader(pkg), int64(len(pkg)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	zw := zip.NewWriter(&b)
+	for _, f := range zr.File {
+		if err := zw.Copy(f); err != nil {
+			t.Fatal(err)
+		}
+	}
+	fw, _ := zw.Create("podpis.p7s")
+	fw.Write([]byte("sig"))
+	zw.Close()
+	resp, body = e.do("POST", "/v1/validate", "application/octet-stream", b.Bytes())
+	if resp.StatusCode != 200 || !strings.Contains(resp.Header.Get("Warning"), `the file "podpis.p7s" of the package is not listed in SupplementsList`) {
+		t.Errorf("validate: warning %q: status %d: %.300s", resp.Header.Get("Warning"), resp.StatusCode, body)
+	}
+	resp, body = e.do("POST", "/v1/extract?format=json", "application/octet-stream", []byte("PK\x03\x04 not a ZIP"))
+	if resp.StatusCode != 422 {
+		t.Errorf("extract of a broken package: status %d: %.300s", resp.StatusCode, body)
 	}
 }
 

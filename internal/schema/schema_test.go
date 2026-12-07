@@ -626,6 +626,12 @@ func TestCatalog(t *testing.T) {
 			reported[f.Rule] = f.Severity
 		}
 	}
+	for _, m := range isdocMutations {
+		r := checkISDOC(t, isdocMutate(t, m.file, m.old, m.to, m.new))
+		for _, f := range r.Findings {
+			reported[f.Rule] = f.Severity
+		}
+	}
 	for id, sev := range reported {
 		if !ids[id] {
 			t.Errorf("rule %s reported but not in Catalog", id)

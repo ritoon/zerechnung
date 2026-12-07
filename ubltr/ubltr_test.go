@@ -236,7 +236,7 @@ func TestParseCommercial(t *testing.T) {
 		"line 0":          "1 10 C62 1500.00 S20 14250.00 LIS-PRO-01",
 		"line 0 discount": `false 750.00 15000.00 5 "Kampanya indirimi"`,
 		"line 1":          `8 HUR 750.00 6000.00 "Kurulum hizmeti"`,
-		"vat":             "[{S 20 20250.00 4050.00   <nil> <nil> <nil> <nil> <nil> []}]",
+		"vat":             "[{S 20 20250.00 4050.00   <nil> <nil> <nil> <nil> <nil> <nil> []}]",
 		"totals":          `20250.00 "" "" 20250.00 4050.00 24300.00 24300.00`,
 		"means":           "42 TR330006100519786457841326 {DueDate: ChannelCode: AccountCurrency:TRY AccountNote: BranchName:Kadıköy Şubesi BankName:Örnek Bankası}",
 		"terms":           `2026-12-20 "30 gün vadeli"`,
@@ -269,7 +269,7 @@ func TestWithholding(t *testing.T) {
 		"period":      "2026-11-01 2026-11-30",
 		"withholding": `606 2000.00 90 1800.00 "YAPI DENETİM, TEMİZLİK, ÇEVRE VE BAHÇE BAKIM HİZMETLERİ"`,
 		"document":    `DEF2026000000007 "" application/xml DEF2026000000007.xslt {DocumentType:XSLT EncodingCode:Base64 CharacterSetCode:UTF-8} true`,
-		"vat":         "[{S 20 10000.00 2000.00   <nil> <nil> <nil> <nil> <nil> []}]",
+		"vat":         "[{S 20 10000.00 2000.00   <nil> <nil> <nil> <nil> <nil> <nil> []}]",
 		"totals":      "10000.00 10000.00 2000.00 12000.00 10200.00",
 	})
 	// UBL-TR gives the VAT less the withholding as the tax total.

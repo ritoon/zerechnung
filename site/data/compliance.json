@@ -7,7 +7,7 @@
     {"code": "BG", "eu": true, "b2g": "reception 2019", "b2b": "planned 2028", "cover": [["EN 16931", "yes"]]},
     {"code": "CH", "eu": false, "b2g": "since 2016", "b2b": "none", "cover": [["QR-bill", "yes"], ["eBill", "no"]]},
     {"code": "CY", "eu": true, "b2g": "reception 2019", "b2b": "none", "cover": [["EN 16931", "yes"], ["Peppol BIS 3.0", "yes"]]},
-    {"code": "CZ", "eu": true, "b2g": "reception 2019", "b2b": "none", "cover": [["EN 16931", "yes"], ["ISDOC", "no"]]},
+    {"code": "CZ", "eu": true, "b2g": "reception 2019", "b2b": "none", "cover": [["EN 16931", "yes"], ["ISDOC 6.0.2", "yes"]]},
     {"code": "DE", "eu": true, "b2g": "since 2020", "b2b": "from 2027", "cover": [["XRechnung 3.0.2", "yes"], ["ZUGFeRD", "yes"], ["XRechnung 4.0", "no"]]},
     {"code": "DK", "eu": true, "b2g": "since 2005", "b2b": "voluntary", "cover": [["Peppol BIS 3.0", "yes"], ["OIOUBL 2.1", "partial"]]},
     {"code": "EE", "eu": true, "b2g": "since 2019", "b2b": "request 2025", "cover": [["EN 16931", "yes"], ["e-arve", "yes"]]},
@@ -67,6 +67,18 @@
         {"text": "cp_ch_qrcode", "status": "yes", "rules": ["qrbill.Build", "qrbill.Parse", "qrcode"]},
         {"text": "cp_ch_layout", "status": "no"},
         {"text": "cp_ch_ebill", "status": "no"}
+      ]
+    },
+    {
+      "code": "CZ",
+      "checks": [
+        {"text": "cp_cz_en16931", "status": "yes", "rules": ["Schema", "EN16931"]},
+        {"text": "cp_cz_isdoc", "status": "yes", "rules": ["isdoc", "Schema"]},
+        {"text": "cp_cz_read", "status": "yes", "rules": ["isdoc.Parse", "isdoc.Marshal"]},
+        {"text": "cp_cz_isdocx", "status": "yes", "rules": ["isdoc.ParseArchive", "isdoc.MarshalArchive"]},
+        {"text": "cp_cz_rules", "status": "no"},
+        {"text": "cp_cz_pdf", "status": "no"},
+        {"text": "cp_cz_eet", "status": "no"}
       ]
     },
     {

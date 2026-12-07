@@ -10,9 +10,10 @@
 // schemas of Finanssiala, the TEAPPSXML 3.0 schema of Tieto, the schema of
 // the Estonian e-invoice (e-arve), the schemas of the invoice data of the
 // Hungarian Online Számla 3.0 system of the NAV, the schema of the
-// Slovenian e-SLOG 2.0 invoice, the schemas of the Polish structured
-// invoice FA(3) of the KSeF and the UBL-TR 1.2.1 schemas of the Turkish
-// e-Fatura and e-Arşiv invoices.
+// Slovenian e-SLOG 2.0 invoice, the schema of the Czech ISDOC 6.0.2
+// invoice, the schemas of the Polish structured invoice FA(3) of the KSeF
+// and the UBL-TR 1.2.1 schemas of the Turkish e-Fatura and e-Arşiv
+// invoices.
 //
 // Usage:
 //
@@ -29,6 +30,7 @@
 //	go run ./gen -earve [-src dir] [-o earve_tables_gen.go]
 //	go run ./gen -onlineszamla [-src dir] [-o onlineszamla_tables_gen.go]
 //	go run ./gen -eslog [-src dir|zip] [-o eslog_tables_gen.go]
+//	go run ./gen -isdoc [-src dir|zip] [-o isdoc_tables_gen.go]
 //	go run ./gen -ksef [-src dir] [-o ksef_tables_gen.go]
 //	go run ./gen -ubltr [-zip UBL-TR1.2.1_Paketi.zip] [-o ubltr_tables_gen.go]
 //
@@ -212,6 +214,44 @@
 // is an element whose content is not checked, the xmldsig schema of the
 // archive being never read.
 //
+// With -isdoc, gen reads the schema of the Czech ISDOC 6.0.2 invoice from
+// the archive of the schemas published on isdoc.cz by the Ministry of the
+// Interior of the Czech Republic (MVČR), downloaded or read from -src (the
+// archive, or a directory holding the files of its directory xsd), checks
+// the SHA-256 of the archive and of the two files it compiles, and compiles
+// them with the root Invoice, in the namespace
+// http://isdoc.cz/namespace/2013. The main schema is
+// isdoc-invoice-dsig-6.0.2.xsd, the one the archive gives for the
+// validation of the signature: it redefines (xs:redefine) the group
+// Signature of isdoc-invoice-6.0.2.xsd, a lax wildcard of the xmldsig
+// namespace that the root may repeat at its end, as a single ds:Signature
+// element. The redefined group is compiled in place of the original one,
+// without checking that it restricts it, and ds:Signature is an element
+// whose content is not checked, the xmldsig schema being never read. The
+// ISDOC schema also uses:
+//
+//   - named model groups (xs:group) referenced in a sequence: once, as the
+//     BankAccount of the payment details, whose elements are those of the
+//     group; optional and repeated, as Signature, whose group holds a
+//     single element that takes the occurrences of the reference; and as
+//     the whole content of a complex type (AlternateBankAccountType);
+//   - an optional sequence nested in the sequence of the root
+//     (SubDocumentType and SubDocumentTypeOrigin, present together or
+//     absent), flattened as a choice between the sequence and nothing;
+//   - choices of sequences, in a sequence (the AccountingCustomerParty, or
+//     AnonymousCustomerParty with an optional AccountingCustomerParty, of
+//     the root), as the content of a type (RegisterIdentificationType) and
+//     as the sole content of a sequence (DetailsType, whose second
+//     alternative references the group BankAccount): they are flattened
+//     like the nested choices of FatturaPA;
+//   - attribute groups (xs:attributeGroup), whose attributes are those of
+//     the types that reference them;
+//   - the identity constraints of the root (xs:unique, xs:key and
+//     xs:keyref), whose selector is a path of child elements and whose
+//     field is a child element or an attribute of the element selected:
+//     they are compiled into a table of their own, which package schema
+//     evaluates.
+//
 // With -ubltr, gen reads the UBL-TR 1.2.1 package of the Turkish Revenue
 // Administration (Gelir İdaresi Başkanlığı, GİB), UBL-TR1.2.1_Paketi.zip,
 // from a local file (-zip) or downloaded from ebelge.gib.gov.tr, checks its
@@ -232,9 +272,11 @@
 // inclusive bound facets, unions of anonymous restrictions of a string type,
 // attributes of a string type with a fixed value, and a sequence made of a
 // single xsd:any of namespace ##other (or ##any with processContents
-// skip). Anything else stops the generator
-// with an error, so that a new version of the schemas never compiles
-// silently into wrong tables.
+// skip), with the constructs each paragraph above names: nested choices,
+// named model groups and attribute groups, the redefinition of a model
+// group, identity constraints on paths of child elements. Anything else
+// stops the generator with an error, so that a new version of the schemas
+// never compiles silently into wrong tables.
 package main
 
 import (
@@ -507,6 +549,47 @@ var eslogFiles = []pinnedFile{
 	{"eSLOG20_INVOIC_v200.xsd", "cc6cd50a390e0f5db72f42a532e2fc6947d7346c52f71c54be86db0c0f9c9fce"},
 }
 
+// The schema of the Czech ISDOC 6.0.2 invoice compiled with -isdoc, from
+// the archive of the schemas of version 6.0.2 of 2022-03-23 published on
+// isdoc.cz, under its directory xsd. The main schema,
+// isdoc-invoice-dsig-6.0.2.xsd, redefines the group Signature of
+// isdoc-invoice-6.0.2.xsd, which defines the root element Invoice in the
+// namespace http://isdoc.cz/namespace/2013.
+const (
+	isdocOrigin = "MVČR (Ministerstvo vnitra České republiky), ISDOC, Czech national standard for e-invoicing, version 6.0.2 of 2022-03-23"
+	// isdocNotice is the notice of the schema, which its licence requires in
+	// all its copies: the tables, derived from it, carry it.
+	isdocNotice = `The tables below are derived from the schema of ISDOC, distributed under this notice:
+
+	(c) 2022 MVČR, https://www.mvcr.cz/
+	(c) 2010-2014 ICT UNIE o.s., http://www.ictu.cz/
+	(c) 2009 Sdružení pro informační společnost, http://www.spis.cz/
+
+	Permission to use, copy, modify and distribute this schema and its
+	documentation for any purpose and without fee is hereby granted in
+	perpetuity, provided that the above copyright notice and this paragraph
+	appear in all copies. The copyright holders make no representation about the
+	suitability of the schema for any purpose. It is provided "as is" without
+	expressed or implied warranty.
+
+	Neither the name of the SPIS, ICT UNIE, nor the name ISDOC may be used to
+	endorse or promote products derived from this software without specific
+	prior written permission.
+
+`
+	isdocArchive    = "https://isdoc.cz/dist/isdoc-schema-6.0.2-20220323.zip"
+	isdocArchiveSum = "028e248a39f23e18d2ecdfa41b6d36ef62488221ee48a4b729e47cc09898cfda"
+	isdocDir        = "xsd/"
+	isdocVersion    = "6.0.2"
+	isdocRoot       = "Invoice"
+	nsISDOC         = "http://isdoc.cz/namespace/2013"
+)
+
+var isdocFiles = []pinnedFile{
+	{"isdoc-invoice-dsig-6.0.2.xsd", "b09f376dc8d5e1d87e29337b7b2fd0ff557fea52a4c7e41699479094f781860e"},
+	{"isdoc-invoice-6.0.2.xsd", "fb5de36fe7b5517acb8aa0c7950d91f8e28910e63b8cdcaaf7db0b0f4f0420bb"},
+}
+
 // rootDoc is a document of a single schema set: its main schema and its
 // root element.
 type rootDoc struct{ file, ns, root string }
@@ -639,6 +722,8 @@ var prefixes = map[string]string{
 
 	nsESLOG: "eslog",
 
+	nsISDOC: "isdoc",
+
 	nsOnlineSzamlaData: "data",
 	nsOnlineSzamlaBase: "base",
 	nsNTCACommon:       "common",
@@ -671,6 +756,7 @@ func main() {
 	ksef := flag.Bool("ksef", false, "compile the schema of the Polish structured invoice "+ksefVersion)
 	teappsxml := flag.Bool("teappsxml", false, "compile the TEAPPSXML "+teappsxmlVersion+" schema of Tieto")
 	eslog := flag.Bool("eslog", false, "compile the schema of the Slovenian e-SLOG "+eslogVersion+" invoice")
+	isdoc := flag.Bool("isdoc", false, "compile the schema of the Czech ISDOC "+isdocVersion+" invoice")
 	ubltr := flag.Bool("ubltr", false, "compile the UBL-TR "+ubltrVersion+" schema of the Invoice document")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "usage: gen [-o tables_gen.go] <directory of the Factur-X XSD files>")
@@ -687,6 +773,7 @@ func main() {
 		fmt.Fprintln(os.Stderr, "       gen -ksef [-src dir] [-o ksef_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -teappsxml [-src dir] [-o teappsxml_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -eslog [-src dir|zip] [-o eslog_tables_gen.go]")
+		fmt.Fprintln(os.Stderr, "       gen -isdoc [-src dir|zip] [-o isdoc_tables_gen.go]")
 		fmt.Fprintln(os.Stderr, "       gen -ubltr [-zip "+ubltrArchive+"] [-o ubltr_tables_gen.go]")
 		flag.PrintDefaults()
 	}
@@ -714,7 +801,7 @@ func main() {
 		writeTables(*out)(generateUBLTR(*zipPath))
 		return
 	}
-	if *onlineSzamla || *teappsxml || *eslog || *ksef {
+	if *onlineSzamla || *teappsxml || *eslog || *isdoc || *ksef {
 		// Compiled on its own: -src and -o are the only other flags.
 		n := flag.NFlag()
 		if *srcPath != "" {
@@ -746,6 +833,13 @@ func main() {
 				*out = "eslog_tables_gen.go"
 			}
 			writeTables(*out)(generateESLOG(*srcPath))
+			return
+		}
+		if *isdoc {
+			if *out == "" {
+				*out = "isdoc_tables_gen.go"
+			}
+			writeTables(*out)(generateISDOC(*srcPath))
 			return
 		}
 		if *out == "" {
@@ -1460,6 +1554,42 @@ func compileESLOG(fsys fs.FS) ([]byte, error) {
 	})
 }
 
+// generateISDOC compiles the schema of the Czech ISDOC 6.0.2 invoice, read
+// from the archive of isdoc.cz (downloaded when src is empty, or the file
+// src when it ends in .zip) or from the directory src, which holds the
+// files of the directory xsd of the archive; the archive and the files
+// must have the SHA-256 recorded in isdocArchiveSum and isdocFiles.
+func generateISDOC(src string) ([]byte, error) {
+	fsys, err := ciiFiles(ciiSet{archive: isdocArchive, archiveSum: isdocArchiveSum, dir: isdocDir, files: isdocFiles}, src)
+	if err != nil {
+		return nil, fmt.Errorf("ISDOC: %w", err)
+	}
+	return compileISDOC(fsys)
+}
+
+// compileISDOC compiles the schemas of isdocFiles, read from fsys, into one
+// schema set whose root is Invoice, in the namespace of ISDOC, from the
+// main schema isdoc-invoice-dsig-6.0.2.xsd: the group Signature that it
+// redefines is a ds:Signature element whose content is not checked, the
+// xmldsig schema being never read. The identity constraints of Invoice
+// are compiled into the table isdocIdentities.
+func compileISDOC(fsys fs.FS) ([]byte, error) {
+	c := newCompiler(true)
+	c.skip = map[string]bool{nsDS: true}
+	c.identity = true
+	if err := c.compileSingle(fsys, []rootDoc{{isdocFiles[0].name, nsISDOC, isdocRoot}}, nil); err != nil {
+		return nil, fmt.Errorf("ISDOC: %w", err)
+	}
+	return c.emit(isdocVersion, &setInfo{
+		prefix:     "isdoc",
+		title:      "Czech ISDOC " + isdocVersion + " invoice",
+		source:     strings.ReplaceAll(strings.ReplaceAll(isdocNotice, "\n", "\n// "), "// \t", "//\t") + "Source: " + isdocOrigin + ",\n// " + isdocArchive + " (SHA-256 " + isdocArchiveSum + "),\n// files of " + isdocDir + " (SHA-256 of the first 8 bytes below):",
+		schemas:    "schema of the ISDOC 6.0.2 invoice",
+		roots:      "the root element of an ISDOC 6.0.2 invoice",
+		identities: "the identity constraints of the root element",
+	})
+}
+
 // findMains returns the main schema of each profile.
 func findMains(fsys fs.FS, dir string) ([]string, string, error) {
 	mains := make([]string, len(profiles))
@@ -1614,16 +1744,18 @@ type profileSchemas struct {
 	complex  map[qname]decl
 	simple   map[qname]decl
 	elements map[qname]decl
-	attrs    map[qname]decl    // global attribute declarations
-	groups   map[qname]decl    // named model groups (xs:group, Finvoice)
-	files    []*schemaDoc      // in reading order
-	catalog  map[string]string // file of the schema of a namespace, for the imports without schemaLocation, or of an absolute location
+	attrs    map[qname]decl // global attribute declarations
+	groups   map[qname]decl // named model groups (xs:group, Finvoice)
+	// attrGroups are the named attribute groups (xs:attributeGroup, ISDOC).
+	attrGroups map[qname]decl
+	files      []*schemaDoc      // in reading order
+	catalog    map[string]string // file of the schema of a namespace, for the imports without schemaLocation, or of an absolute location
 }
 
 func newSchemas(fsys fs.FS, lazy bool) *profileSchemas {
 	return &profileSchemas{fsys: fsys, lazy: lazy, docs: map[string]*schemaDoc{},
 		complex: map[qname]decl{}, simple: map[qname]decl{}, elements: map[qname]decl{}, attrs: map[qname]decl{},
-		groups: map[qname]decl{}}
+		groups: map[qname]decl{}, attrGroups: map[qname]decl{}}
 }
 
 // latin1Reader decodes the schemas declared in ISO-8859-1, as the TEAPPSXML
@@ -1729,12 +1861,74 @@ func (ps *profileSchemas) load(name string) (*schemaDoc, error) {
 			if err := define(ps.groups, qn, decl{doc, c}); err != nil {
 				return nil, err
 			}
+		case c.is("attributeGroup"):
+			if err := define(ps.attrGroups, qn, decl{doc, c}); err != nil {
+				return nil, err
+			}
+		case c.is("redefine"):
+			if err := ps.redefine(doc, c); err != nil {
+				return nil, err
+			}
 		case c.is("annotation"):
 		default:
 			return nil, fmt.Errorf("%s: unsupported top-level xs:%s", name, c.XMLName.Local)
 		}
 	}
 	return doc, nil
+}
+
+// redefine reads the schema that the xs:redefine r of doc names, which
+// must have the target namespace of doc, and replaces the named model
+// groups that r redefines (the Signature of the ISDOC schema for the
+// validation of the signature): every reference to such a group, in either
+// schema, is to the redefinition. The generator does not check that the
+// redefinition restricts the original group; a redefinition that refers to
+// the original (an extension) is not supported, nor is the redefinition of
+// another component.
+func (ps *profileSchemas) redefine(doc *schemaDoc, r *xnode) error {
+	if err := r.checkAttrs("schemaLocation"); err != nil {
+		return fmt.Errorf("%s: xs:redefine: %w", doc.path, err)
+	}
+	sub, err := ps.load(path.Join(path.Dir(doc.path), r.attr("schemaLocation")))
+	if err != nil {
+		return err
+	}
+	if sub.tns != doc.tns {
+		return fmt.Errorf("%s: redefined schema %s has target namespace %q, not %q", doc.path, sub.path, sub.tns, doc.tns)
+	}
+	for _, g := range r.Children {
+		switch {
+		case g.is("annotation"):
+		case g.is("group"):
+			q := qname{doc.tns, g.attr("name")}
+			if _, ok := ps.groups[q]; !ok {
+				return fmt.Errorf("%s: xs:redefine of group %s, which %s does not define", doc.path, q, sub.path)
+			}
+			if refersTo(doc, g, q) {
+				return fmt.Errorf("%s: redefined group %s refers to itself (not supported)", doc.path, q)
+			}
+			ps.groups[q] = decl{doc, g}
+		default:
+			return fmt.Errorf("%s: xs:redefine of xs:%s is not supported", doc.path, g.XMLName.Local)
+		}
+	}
+	return nil
+}
+
+// refersTo reports whether n, written in doc, holds a reference to the
+// group q.
+func refersTo(doc *schemaDoc, n *xnode, q qname) bool {
+	for _, c := range n.Children {
+		if c.is("group") {
+			if r, err := doc.resolve(c.attr("ref")); err == nil && r == q {
+				return true
+			}
+		}
+		if refersTo(doc, c, q) {
+			return true
+		}
+	}
+	return false
 }
 
 // define registers a top-level component, which must be new.
@@ -1972,6 +2166,23 @@ type compiler struct {
 	// nested compiles the content models whose groups nest into a
 	// flattened sequence and a tree of groups (FA(3), see modelContent).
 	nested bool
+	// identity compiles the identity constraints of the root elements of a
+	// single schema set into identities (ISDOC, see
+	// profileCompiler.identities); without it, they stop the generator.
+	identity   bool
+	identities []gIdentity
+}
+
+// gIdentity is an identity constraint of a root element (see identity in
+// package schema).
+type gIdentity struct {
+	kind     string // identityUnique, identityKey or identityKeyref
+	name     string
+	refer    int      // keyref: index in the identities of the key or unique constraint it refers to
+	ns       string   // namespace of the steps of the selector and of the field element
+	selector []string // local names of the steps of the selector, from the root
+	field    string   // local name of the field
+	attr     bool     // the field is an unqualified attribute, not a child element
 }
 
 func newCompiler(single bool) *compiler {
@@ -2004,7 +2215,7 @@ func (c *compiler) compileSingle(fsys fs.FS, docs, exts []rootDoc) error {
 	ps := newSchemas(fsys, true)
 	ps.catalog = c.catalog
 	pc := &profileCompiler{c: c, ps: ps, memo: map[qname]*gType{}}
-	compile := func(d rootDoc) (gPart, error) {
+	compile := func(d rootDoc, isRoot bool) (gPart, error) {
 		if _, err := ps.load(d.file); err != nil {
 			return gPart{}, err
 		}
@@ -2012,17 +2223,26 @@ func (c *compiler) compileSingle(fsys fs.FS, docs, exts []rootDoc) error {
 		if !ok {
 			return gPart{}, fmt.Errorf("%s: no global element %s", d.file, qname{d.ns, d.root})
 		}
-		return pc.element(root.doc, root.node, true)
+		if !isRoot || !c.identity {
+			return pc.element(root.doc, root.node, true)
+		}
+		pc.identityRoot = root.node
+		part, err := pc.element(root.doc, root.node, true)
+		pc.identityRoot = nil
+		if err != nil {
+			return gPart{}, err
+		}
+		return part, pc.identities(root.doc, root.node)
 	}
 	for _, d := range docs {
-		part, err := compile(d)
+		part, err := compile(d, true)
 		if err != nil {
 			return err
 		}
 		c.roots = append(c.roots, part)
 	}
 	for _, d := range exts {
-		part, err := compile(d)
+		part, err := compile(d, false)
 		if err != nil {
 			return err
 		}
@@ -2037,6 +2257,9 @@ type profileCompiler struct {
 	ps   *profileSchemas
 	p    int
 	memo map[qname]*gType
+	// identityRoot is the declaration of the root element being compiled,
+	// whose identity constraints identities compiles (ISDOC).
+	identityRoot *xnode
 }
 
 // ref resolves a QName written in doc, reading the schema of its namespace
@@ -2247,6 +2470,9 @@ func (pc *profileCompiler) element(doc *schemaDoc, n *xnode, global bool) (gPart
 			}
 		case c.is("annotation"):
 			continue
+		case (c.is("unique") || c.is("key") || c.is("keyref")) && n == pc.identityRoot:
+			// An identity constraint of the root, compiled by identities.
+			continue
 		default:
 			err = fmt.Errorf("unsupported xs:%s", c.XMLName.Local)
 		}
@@ -2445,6 +2671,24 @@ func (pc *profileCompiler) complexBody(doc *schemaDoc, n *xnode, t *gType) error
 			if err := pc.group(doc, c, t); err != nil {
 				return fmt.Errorf("%s: %w", name, err)
 			}
+		case c.is("group") && pc.c.single:
+			// A reference to a named group as the whole content of the
+			// type (the AlternateBankAccountType of ISDOC): the content is
+			// the sequence of the group.
+			if t.content != contentEmpty || len(t.parts) > 0 {
+				return fmt.Errorf("%s: several model groups", name)
+			}
+			gdoc, seq, err := pc.namedGroup(doc, c, "ref")
+			if err != nil {
+				return fmt.Errorf("%s: %w", name, err)
+			}
+			if err := pc.group(gdoc, seq, t); err != nil {
+				return fmt.Errorf("%s: %w", name, err)
+			}
+		case c.is("attributeGroup"):
+			if err := pc.attributeGroup(doc, c, t); err != nil {
+				return fmt.Errorf("%s: %w", name, err)
+			}
 		case c.is("complexContent"):
 			if t.content != contentEmpty || len(t.parts) > 0 || len(t.attrs) > 0 {
 				return fmt.Errorf("%s: complex content after other content", name)
@@ -2631,17 +2875,20 @@ func (pc *profileCompiler) group(doc *schemaDoc, g *xnode, t *gType) error {
 		return nil
 	}
 	nParticles := 0
-	groupRef := false
+	flatten := false // a choice that holds a group or a sequence
 	for _, c := range g.Children {
 		if !c.is("annotation") {
 			nParticles++
 		}
-		groupRef = groupRef || c.is("group")
+		flatten = flatten || c.is("group") || c.is("sequence")
 	}
-	if t.choice && groupRef && pc.c.single && min == 1 && max == 1 {
+	if t.choice && flatten && pc.c.single && min == 1 && max == 1 {
 		// A choice between a named group and elements (the InvoiceRow of
-		// Finvoice: the elements of InvoiceRowGroup, or SubInvoiceRow): the
-		// type is a sequence that holds this choice, flattened.
+		// Finvoice: the elements of InvoiceRowGroup, or SubInvoiceRow), or
+		// between sequences and elements (the RegisterIdentificationType of
+		// ISDOC: RegisterKeptAt, RegisterFileRef and RegisterDate, or
+		// Preformatted): the type is a sequence that holds this choice,
+		// flattened.
 		t.choice = false
 		if err := pc.nestedChoice(doc, g, t, 1, add); err != nil {
 			return err
@@ -2664,6 +2911,15 @@ func (pc *profileCompiler) group(doc *schemaDoc, g *xnode, t *gType) error {
 		case c.is("choice") && !t.choice && pc.c.single:
 			groups++
 			if err := pc.nestedChoice(doc, c, t, groups, add); err != nil {
+				return err
+			}
+		case c.is("sequence") && !t.choice && pc.c.single:
+			groups++
+			if err := pc.optionalSequence(doc, c, t, groups, add); err != nil {
+				return err
+			}
+		case c.is("group") && !t.choice && pc.c.single:
+			if err := pc.groupRef(doc, c, add); err != nil {
 				return err
 			}
 		case c.is("any"):
@@ -2835,6 +3091,303 @@ func (pc *profileCompiler) soleChoice(doc *schemaDoc, g *xnode) (*xnode, error) 
 	return &merged, nil
 }
 
+// namedGroup resolves ref, a reference written in doc to a named model
+// group made of a sequence, and returns the document that defines the
+// group (the one that redefines it, for a redefined group) and its
+// sequence. attrs lists the attributes allowed on the reference.
+func (pc *profileCompiler) namedGroup(doc *schemaDoc, ref *xnode, attrs ...string) (*schemaDoc, *xnode, error) {
+	if err := ref.checkAttrs(attrs...); err != nil {
+		return nil, nil, err
+	}
+	q, err := pc.ref(doc, ref.attr("ref"))
+	if err != nil {
+		return nil, nil, err
+	}
+	d, ok := pc.ps.groups[q]
+	if !ok {
+		return nil, nil, fmt.Errorf("unknown group %s", q)
+	}
+	var seq *xnode
+	for _, k := range d.node.Children {
+		switch {
+		case k.is("annotation"):
+		case k.is("sequence") && seq == nil:
+			seq = k
+		default:
+			return nil, nil, fmt.Errorf("group %s: only a sequence of elements is supported", q)
+		}
+	}
+	if seq == nil {
+		return nil, nil, fmt.Errorf("group %s has no sequence", q)
+	}
+	return d.doc, seq, nil
+}
+
+// groupRef flattens into the sequence of a type the reference ref, written
+// in doc in that sequence, to a named group made of a sequence of
+// elements. A reference that occurs once adds the elements of the group;
+// an optional or repeated one must reference a group that holds a single
+// element occurring once, which takes the occurrences of the reference
+// (the Signature of ISDOC, redefined as one ds:Signature, which the root
+// may repeat at its end).
+func (pc *profileCompiler) groupRef(doc *schemaDoc, ref *xnode, add func(gPart) error) error {
+	name := ref.attr("ref")
+	gdoc, seq, err := pc.namedGroup(doc, ref, "ref", "minOccurs", "maxOccurs")
+	if err != nil {
+		return fmt.Errorf("group %s: %w", name, err)
+	}
+	if err := seq.checkAttrs(); err != nil {
+		return fmt.Errorf("group %s: %w", name, err)
+	}
+	min, max, err := occursElement(ref)
+	if err != nil {
+		return fmt.Errorf("group %s: %w", name, err)
+	}
+	if min == 1 && max == 1 {
+		for _, e := range seq.Children {
+			switch {
+			case e.is("annotation"):
+			case e.is("element"):
+				part, err := pc.element(gdoc, e, false)
+				if err != nil {
+					return err
+				}
+				if err := add(part); err != nil {
+					return err
+				}
+			default:
+				return fmt.Errorf("group %s: xs:%s is not supported", name, e.XMLName.Local)
+			}
+		}
+		return nil
+	}
+	e := soleElement(seq)
+	if e == nil {
+		return fmt.Errorf("group %s: an optional or repeated group must hold a single element", name)
+	}
+	part, err := pc.element(gdoc, e, false)
+	if err != nil {
+		return err
+	}
+	if part.min != 1 || part.max != 1 {
+		return fmt.Errorf("group %s: the element of an optional or repeated group must occur once", name)
+	}
+	part.min, part.max = min, max
+	return add(part)
+}
+
+// optionalSequence flattens into the sequence of t a sequence of elements
+// that it holds, which occurs at most once and may be absent (the
+// SubDocumentType and SubDocumentTypeOrigin of the root of ISDOC): the
+// elements are added optional, and the sequence is recorded in t.alts as
+// the alternative of a group of its own, with the elements it requires,
+// beside the empty alternative of its absence. Any other nested sequence
+// stops the generator.
+func (pc *profileCompiler) optionalSequence(doc *schemaDoc, seq *xnode, t *gType, group int, add func(gPart) error) error {
+	if err := seq.checkAttrs("minOccurs", "maxOccurs"); err != nil {
+		return fmt.Errorf("nested xs:sequence: %w", err)
+	}
+	min, max, err := occurs(seq)
+	if err != nil {
+		return fmt.Errorf("nested xs:sequence: %w", err)
+	}
+	if min != 0 || max != 1 {
+		return errors.New("nested xs:sequence that is required or repeated is not supported (only minOccurs 0, maxOccurs 1)")
+	}
+	a := gAlt{group: group, first: len(t.parts)}
+	for _, e := range seq.Children {
+		switch {
+		case e.is("annotation"):
+			continue
+		case e.is("element"):
+		default:
+			return fmt.Errorf("xs:%s in a nested xs:sequence is not supported", e.XMLName.Local)
+		}
+		part, err := pc.element(doc, e, false)
+		if err != nil {
+			return err
+		}
+		if part.min > 1 {
+			return fmt.Errorf("element %s of a nested xs:sequence with minOccurs %d is not supported", part.name, part.min)
+		}
+		if part.min > 0 {
+			if a.n >= 8 {
+				return fmt.Errorf("element %s of a nested xs:sequence is required after its 8th element (not supported)", part.name)
+			}
+			a.need |= 1 << a.n
+		}
+		part.min = 0
+		if err := add(part); err != nil {
+			return err
+		}
+		a.n++
+	}
+	if a.n == 0 || a.n > 255 {
+		return fmt.Errorf("a nested xs:sequence has %d elements (1 to 255 supported)", a.n)
+	}
+	t.alts = append(t.alts, a, gAlt{group: group, first: len(t.parts)})
+	return nil
+}
+
+// attributeGroup adds to t the attributes of the named attribute group
+// that n, written in doc, references (the IdAttribute and RefAttribute of
+// ISDOC). The group may only hold attribute declarations.
+func (pc *profileCompiler) attributeGroup(doc *schemaDoc, n *xnode, t *gType) error {
+	if err := n.checkAttrs("ref"); err != nil {
+		return err
+	}
+	q, err := pc.ref(doc, n.attr("ref"))
+	if err != nil {
+		return err
+	}
+	d, ok := pc.ps.attrGroups[q]
+	if !ok {
+		return fmt.Errorf("unknown attribute group %s", q)
+	}
+	if err := d.node.checkAttrs("name"); err != nil {
+		return fmt.Errorf("attribute group %s: %w", q, err)
+	}
+	for _, c := range d.node.Children {
+		switch {
+		case c.is("annotation"):
+		case c.is("attribute"):
+			a, err := pc.attribute(d.doc, c)
+			if err != nil {
+				return fmt.Errorf("attribute group %s: %w", q, err)
+			}
+			if a != nil {
+				if err := addAttr(t, *a); err != nil {
+					return fmt.Errorf("attribute group %s: %w", q, err)
+				}
+			}
+		default:
+			return fmt.Errorf("attribute group %s: xs:%s is not supported", q, c.XMLName.Local)
+		}
+	}
+	return nil
+}
+
+// xpathName matches a step of the XPath of a selector or a field: a QName,
+// without wildcard, axis or predicate.
+var xpathName = regexp.MustCompile(`^(?:[A-Za-z_][A-Za-z0-9_.-]*:)?[A-Za-z_][A-Za-z0-9_.-]*$`)
+
+// identities compiles the identity constraints of n, the declaration of a
+// root element written in doc (the Invoice of ISDOC), into
+// pc.c.identities: xs:unique, xs:key and xs:keyref with one field, whose
+// selector is a path of child elements (a:b/a:c, from the root) and whose
+// field is a child element (a:d) or an unqualified attribute (@e) of the
+// element selected. The steps of a constraint and its field element must
+// be in one namespace; an unprefixed step is in no namespace, as in XPath.
+// A keyref refers to a key or a unique constraint of the same element,
+// declared before it. Any other XPath stops the generator, and so do the
+// identity constraints of a second root.
+func (pc *profileCompiler) identities(doc *schemaDoc, n *xnode) error {
+	byName := map[string]int{}
+	prior := len(pc.c.identities) // constraints of a previous root
+	for _, c := range n.Children {
+		id := gIdentity{name: c.attr("name")}
+		allowed := []string{"name"}
+		switch {
+		case c.is("unique"):
+			id.kind = "identityUnique"
+		case c.is("key"):
+			id.kind = "identityKey"
+		case c.is("keyref"):
+			id.kind = "identityKeyref"
+			allowed = append(allowed, "refer")
+		default:
+			continue
+		}
+		if prior > 0 {
+			return errors.New("identity constraints on several root elements are not supported")
+		}
+		if err := c.checkAttrs(allowed...); err != nil {
+			return fmt.Errorf("identity constraint %s: %w", id.name, err)
+		}
+		if _, dup := byName[id.name]; dup || id.name == "" {
+			return fmt.Errorf("identity constraint %q: the name is empty or already used", id.name)
+		}
+		var selector, field *xnode
+		for _, k := range c.Children {
+			switch {
+			case k.is("annotation"):
+			case k.is("selector") && selector == nil:
+				selector = k
+			case k.is("field") && field == nil:
+				field = k
+			default:
+				return fmt.Errorf("identity constraint %s: xs:%s is not supported (one selector and one field)", id.name, k.XMLName.Local)
+			}
+		}
+		if selector == nil || field == nil {
+			return fmt.Errorf("identity constraint %s without selector or field", id.name)
+		}
+		if err := selector.checkAttrs("xpath"); err != nil {
+			return fmt.Errorf("identity constraint %s: %w", id.name, err)
+		}
+		if err := field.checkAttrs("xpath"); err != nil {
+			return fmt.Errorf("identity constraint %s: %w", id.name, err)
+		}
+		first := true
+		step := func(s string) (string, error) {
+			if !xpathName.MatchString(s) {
+				return "", fmt.Errorf("identity constraint %s: XPath step %q is not supported (a QName)", id.name, s)
+			}
+			q := qname{"", s}
+			if prefix, local, ok := strings.Cut(s, ":"); ok {
+				ns, found := doc.ns[prefix]
+				if !found {
+					return "", fmt.Errorf("identity constraint %s: undeclared prefix in %q", id.name, s)
+				}
+				q = qname{ns, local}
+			}
+			if first {
+				id.ns, first = q.space, false
+			} else if q.space != id.ns {
+				return "", fmt.Errorf("identity constraint %s: steps in several namespaces are not supported", id.name)
+			}
+			return q.local, nil
+		}
+		for _, s := range strings.Split(strings.TrimSpace(selector.attr("xpath")), "/") {
+			local, err := step(strings.TrimSpace(s))
+			if err != nil {
+				return err
+			}
+			id.selector = append(id.selector, local)
+		}
+		f := strings.TrimSpace(field.attr("xpath"))
+		if a, ok := strings.CutPrefix(f, "@"); ok {
+			if !xpathName.MatchString(a) || strings.Contains(a, ":") {
+				return fmt.Errorf("identity constraint %s: field %q is not supported (an unqualified attribute or a child element)", id.name, f)
+			}
+			id.field, id.attr = a, true
+		} else {
+			local, err := step(f)
+			if err != nil {
+				return err
+			}
+			id.field = local
+		}
+		if id.kind == "identityKeyref" {
+			r, err := doc.resolve(c.attr("refer"))
+			if err != nil {
+				return fmt.Errorf("identity constraint %s: %w", id.name, err)
+			}
+			i, ok := byName[r.local]
+			if !ok || r.space != doc.tns || pc.c.identities[i].kind == "identityKeyref" {
+				return fmt.Errorf("identity constraint %s: refer %q is not a key or unique constraint declared before it", id.name, c.attr("refer"))
+			}
+			id.refer = i
+		}
+		if id.ns != "" {
+			pc.addNamespace(id.ns)
+		}
+		byName[id.name] = len(pc.c.identities)
+		pc.c.identities = append(pc.c.identities, id)
+	}
+	return nil
+}
+
 // soleElement returns the only particle of the group g when it is an
 // element, nil otherwise.
 func soleElement(g *xnode) *xnode {
@@ -2898,41 +3451,20 @@ func (pc *profileCompiler) nestedChoice(doc *schemaDoc, ch *xnode, t *gType, gro
 	}
 	var alts []alt
 	for _, c := range ch.Children {
-		var elems []*xnode
-		edoc := doc // the document that declares elems
+		var elems []decl // the elements of the alternative, with the documents that declare them
 		switch {
 		case c.is("annotation"):
 			continue
 		case c.is("element"):
-			elems = []*xnode{c}
+			elems = []decl{{doc, c}}
 		case c.is("sequence"), c.is("group"):
-			seq := c
+			seq, sdoc := c, doc
 			if c.is("group") {
 				// A reference to a named group made of a sequence of
 				// elements (InvoiceRowGroup of Finvoice).
-				if err := c.checkAttrs("ref"); err != nil {
+				var err error
+				if sdoc, seq, err = pc.namedGroup(doc, c, "ref"); err != nil {
 					return fmt.Errorf("group in a nested xs:choice: %w", err)
-				}
-				q, err := pc.ref(doc, c.attr("ref"))
-				if err != nil {
-					return err
-				}
-				d, ok := pc.ps.groups[q]
-				if !ok {
-					return fmt.Errorf("unknown group %s", q)
-				}
-				seq, edoc = nil, d.doc
-				for _, k := range d.node.Children {
-					switch {
-					case k.is("annotation"):
-					case k.is("sequence") && seq == nil:
-						seq = k
-					default:
-						return fmt.Errorf("group %s: only a sequence of elements is supported", q)
-					}
-				}
-				if seq == nil {
-					return fmt.Errorf("group %s has no sequence", q)
 				}
 			}
 			if err := seq.checkAttrs(); err != nil {
@@ -2942,7 +3474,24 @@ func (pc *profileCompiler) nestedChoice(doc *schemaDoc, ch *xnode, t *gType, gro
 				switch {
 				case e.is("annotation"):
 				case e.is("element"):
-					elems = append(elems, e)
+					elems = append(elems, decl{sdoc, e})
+				case e.is("group") && c.is("sequence"):
+					// A reference to a named group of elements, which
+					// occurs once, in the sequence (the BankAccount of
+					// the payment details of ISDOC): its elements.
+					gdoc, gseq, err := pc.namedGroup(sdoc, e, "ref")
+					if err != nil {
+						return fmt.Errorf("group in a sequence of a nested xs:choice: %w", err)
+					}
+					for _, k := range gseq.Children {
+						switch {
+						case k.is("annotation"):
+						case k.is("element"):
+							elems = append(elems, decl{gdoc, k})
+						default:
+							return fmt.Errorf("xs:%s in group %s of a nested xs:choice is not supported", k.XMLName.Local, e.attr("ref"))
+						}
+					}
 				default:
 					return fmt.Errorf("xs:%s in a sequence of a nested xs:choice is not supported", e.XMLName.Local)
 				}
@@ -2955,7 +3504,7 @@ func (pc *profileCompiler) nestedChoice(doc *schemaDoc, ch *xnode, t *gType, gro
 		}
 		var a alt
 		for i, e := range elems {
-			part, err := pc.element(edoc, e, false)
+			part, err := pc.element(e.doc, e.node, false)
 			if err != nil {
 				return err
 			}
@@ -3658,6 +4207,9 @@ type setInfo struct {
 	// extensions says what the extension roots are, emitted when there are
 	// some.
 	extensions string
+	// identities says what the identity constraints are, emitted when
+	// there are some.
+	identities string
 }
 
 // emit writes the Go source of the tables: the Factur-X tables when info is
@@ -3927,6 +4479,21 @@ func (c *compiler) emit(version string, info *setInfo) ([]byte, error) {
 		fmt.Fprintf(&b, "var %s = [...]particle{\n", v("extensions"))
 		for _, r := range c.extensions {
 			fmt.Fprintf(&b, "{%q, %d, %d, 1, 1},\n", r.name, nsIndex[r.ns], newID[r.typ])
+		}
+		b.WriteString("}\n")
+	}
+	if len(c.identities) > 0 {
+		if info == nil {
+			return nil, errors.New("identity constraints are only supported in a single schema set")
+		}
+		fmt.Fprintf(&b, "\n// %s lists %s: kind, name, referred constraint (keyref), namespace of the steps, steps of the selector from the root, field, whether the field is an attribute.\n", v("identities"), info.identities)
+		fmt.Fprintf(&b, "var %s = [...]identity{\n", v("identities"))
+		for _, id := range c.identities {
+			steps := make([]string, len(id.selector))
+			for i, s := range id.selector {
+				steps[i] = strconv.Quote(s)
+			}
+			fmt.Fprintf(&b, "{%s, %q, %d, %d, []string{%s}, %q, %t},\n", id.kind, id.name, id.refer, nsIndex[id.ns], strings.Join(steps, ", "), id.field, id.attr)
 		}
 		b.WriteString("}\n")
 	}

@@ -181,6 +181,10 @@ func (inv *Invoice) walkExtensions(f func(extOwner, []Extension)) {
 		party("Turkey.BuyerCustomer", -1, "", tr.BuyerCustomer)
 		party("Turkey.SellerSupplier", -1, "", tr.SellerSupplier)
 	}
+	if cz := inv.Czechia; cz != nil {
+		party("Czechia.SellerSupplier", -1, "", cz.SellerSupplier)
+		party("Czechia.BuyerCustomer", -1, "", cz.BuyerCustomer)
+	}
 	party("SalesAgent", -1, "", inv.SalesAgent)
 	party("SellerTaxRepresentative", -1, "", inv.SellerTaxRepresentative)
 	party("ProductEndUser", -1, "", inv.ProductEndUser)

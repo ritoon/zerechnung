@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"bytes"
 	"crypto/x509"
 	"encoding/json"
@@ -18,6 +19,7 @@ import (
 	"github.com/ritoon/zerechnung/fatturapa"
 	"github.com/ritoon/zerechnung/internal/sigtest"
 	"github.com/ritoon/zerechnung/invoice"
+	"github.com/ritoon/zerechnung/isdoc"
 	"github.com/ritoon/zerechnung/ubltr"
 )
 
@@ -970,6 +972,113 @@ func TestESLOG(t *testing.T) {
 	bad = mutated(t, name, "<D_2380>2026-12-20</D_2380>", "<D_2380>20.12.2026</D_2380>")
 	if code, got := runValidate(t, bad); code != 1 || !got["ESLOG-01"] {
 		t.Errorf("validate of an unreadable date: code %d, findings %v", code, got)
+	}
+}
+
+// TestISDOC reads a Czech ISDOC invoice with json, and checks it with
+// validate: the schema passes, ISDOC-02 says that the EN 16931 rules are not
+// checked, and an invalid or unreadable value is reported.
+func TestISDOC(t *testing.T) {
+	const name = "../../isdoc/testdata/test001.isdoc"
+	var out bytes.Buffer
+	if err := jsonCmd([]string{name}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var inv struct {
+		Number  string
+		Czechia struct{ UUID string }
+		Lines   []struct{ NetAmount string }
+	}
+	if err := json.Unmarshal(out.Bytes(), &inv); err != nil || inv.Number != "FV-1/2021" || inv.Czechia.UUID != "AEC4791C-4BA1-451E-A1DC-2BF634B1C29D" ||
+		len(inv.Lines) != 13 || inv.Lines[1].NetAmount != "100" {
+		t.Errorf("json %s: %+v, %v\n%s", name, inv, err, out.String())
+	}
+
+	code, got := runValidate(t, name)
+	if code != 0 || len(got) != 1 || !got["ISDOC-02"] {
+		t.Errorf("validate %s: code %d, findings %v", name, code, got)
+	}
+	out.Reset()
+	if code, err := validateCmd([]string{name}, &out); err != nil || code != 0 || !strings.HasPrefix(out.String(), "Format: ISDOC 6.0.2\n") {
+		t.Errorf("validate %s: code %d, %v\n%s", name, code, err, out.String())
+	}
+	bad := mutated(t, name, "<DocumentType>1</DocumentType>", "<DocumentType>8</DocumentType>")
+	if code, got := runValidate(t, bad); code != 1 || !got["XSD-TYPE"] || !got["ISDOC-02"] {
+		t.Errorf("validate of an invalid type of document: code %d, findings %v", code, got)
+	}
+	bad = mutated(t, name, "<IssueDate>2021-04-01</IssueDate>", "<IssueDate>1. 4. 2021</IssueDate>")
+	if code, got := runValidate(t, bad); code != 1 || !got["ISDOC-01"] {
+		t.Errorf("validate of an unreadable date: code %d, findings %v", code, got)
+	}
+}
+
+// TestISDOCArchive reads a package .isdocx with json, with its attached
+// file, and checks it with validate, which warns about a file of the
+// package that the invoice does not list.
+func TestISDOCArchive(t *testing.T) {
+	doc, err := os.ReadFile("../../isdoc/testdata/test001.isdoc")
+	if err != nil {
+		t.Fatal(err)
+	}
+	inv, err := isdoc.Parse(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inv.AdditionalDocuments = []invoice.AdditionalDocument{{ID: "faktura.pdf", AttachmentFilename: "faktura.pdf", Attachment: []byte("%PDF-1.7")}}
+	data, err := isdoc.MarshalArchive(inv, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := filepath.Join(t.TempDir(), "faktura.isdocx")
+	if err := os.WriteFile(name, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	if err := jsonCmd([]string{name}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var got struct {
+		Number              string
+		AdditionalDocuments []struct {
+			AttachmentFilename, AttachmentMimeCode string
+			Attachment                             []byte
+		}
+	}
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil || got.Number != "FV-1/2021" || len(got.AdditionalDocuments) != 1 ||
+		got.AdditionalDocuments[0].AttachmentMimeCode != "application/pdf" || string(got.AdditionalDocuments[0].Attachment) != "%PDF-1.7" {
+		t.Errorf("json %s: %+v, %v\n%s", name, got, err, out.String())
+	}
+	out.Reset()
+	if code, err := validateCmd([]string{name}, &out); err != nil || code != 0 || !strings.HasPrefix(out.String(), "Format: ISDOC 6.0.2, package .isdocx\n") {
+		t.Errorf("validate %s: code %d, %v\n%s", name, code, err, out.String())
+	}
+
+	// A file of the package that the invoice does not list.
+	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b bytes.Buffer
+	zw := zip.NewWriter(&b)
+	for _, f := range zr.File {
+		if err := zw.Copy(f); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w, _ := zw.Create("podpis.p7s")
+	w.Write([]byte("sig"))
+	zw.Close()
+	if err := os.WriteFile(name, b.Bytes(), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var warnings bytes.Buffer
+	defer func(w io.Writer) { stderr = w }(stderr)
+	stderr = &warnings
+	if code, got := runValidate(t, name); code != 0 || !got["ISDOC-02"] {
+		t.Errorf("validate %s: code %d, findings %v", name, code, got)
+	}
+	if !strings.Contains(warnings.String(), `zerechnung: warning: the file "podpis.p7s" of the package is not listed in SupplementsList`) {
+		t.Errorf("warnings %q", warnings.String())
 	}
 }
 

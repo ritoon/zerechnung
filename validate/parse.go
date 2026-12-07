@@ -14,6 +14,7 @@ import (
 	"github.com/ritoon/zerechnung/finvoice"
 	"github.com/ritoon/zerechnung/internal/xmltree"
 	"github.com/ritoon/zerechnung/invoice"
+	"github.com/ritoon/zerechnung/isdoc"
 	"github.com/ritoon/zerechnung/ksef"
 	"github.com/ritoon/zerechnung/onlineszamla"
 	"github.com/ritoon/zerechnung/teappsxml"
@@ -23,7 +24,7 @@ import (
 
 // ErrNotInvoice is returned by Parse for an XML document whose root element
 // is not that of an invoice of a syntax it reads.
-var ErrNotInvoice = errors.New("validate: not a CII, UBL, UBL-TR, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-arve, Online Számla, e-SLOG or KSeF invoice")
+var ErrNotInvoice = errors.New("validate: not a CII, UBL, UBL-TR, FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-arve, Online Számla, e-SLOG, ISDOC or KSeF invoice")
 
 // Parse reads and validates an invoice, parsing the XML once instead of
 // twice for a Parse function followed by XML. The report is the one XML
@@ -36,6 +37,7 @@ var ErrNotInvoice = errors.New("validate: not a CII, UBL, UBL-TR, FatturaPA, Fac
 //   - facturae.Parse
 //   - fatturapa.Parse
 //   - finvoice.Parse
+//   - isdoc.Parse
 //   - ksef.Parse
 //   - onlineszamla.Parse
 //   - teappsxml.Parse
@@ -158,6 +160,12 @@ func readTree(root *xmltree.Node) (*invoice.Invoice, error) {
 		inv, issues := eslog.ParseTree(root)
 		if len(issues) > 0 {
 			return inv, &eslog.IssuesError{Issues: issues}
+		}
+		return inv, nil
+	case isdoc.IsISDOC(root):
+		inv, issues := isdoc.ParseTree(root)
+		if len(issues) > 0 {
+			return inv, &isdoc.IssuesError{Issues: issues}
 		}
 		return inv, nil
 	case ksef.IsFaktura(root):

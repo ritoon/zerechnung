@@ -160,6 +160,9 @@ type Invoice struct {
 	// (e-Fatura, e-Arşiv, see Turkey), read and written by package ubltr
 	// only.
 	Turkey *Turkey
+	// Czechia is the national block of the Czech ISDOC 6.0.2 invoice (see
+	// Czechia), read and written by package isdoc only.
+	Czechia *Czechia
 
 	// Extensions are the elements and attributes of the document that the
 	// other fields do not carry, outside the values that have Extensions of
@@ -222,6 +225,7 @@ type Party struct {
 	Estonia *EstoniaParty // e-arve data of the party (package earve, see Estonia)
 	Poland  *PolandParty  // FA(3) data of the party (package ksef, see Poland)
 	Turkey  *TurkeyParty  // UBL-TR data of the party (package ubltr, see Turkey)
+	Czechia *CzechiaParty // ISDOC data of the party (package isdoc, see Czechia)
 
 	// Extensions hold, for instance, the role code, the contacts after the
 	// first one, or the fax number of the contact (EXT, see Extension).
@@ -233,7 +237,7 @@ func (p *Party) IsZero() bool {
 	return p == nil || (len(p.IDs) == 0 && p.Name == "" && p.Description == "" &&
 		p.LegalRegistration.IsZero() && p.TradingName == "" && p.Contact == nil &&
 		p.Address.IsZero() && p.ElectronicAddress.IsZero() && p.VATID == "" && p.TaxRegistrationID == "" &&
-		p.Italy == nil && p.Spain == nil && p.Austria == nil && p.Estonia == nil && p.Hungary == nil && p.Poland == nil && p.Turkey == nil && len(p.Extensions) == 0)
+		p.Italy == nil && p.Spain == nil && p.Austria == nil && p.Estonia == nil && p.Hungary == nil && p.Poland == nil && p.Turkey == nil && p.Czechia == nil && len(p.Extensions) == 0)
 }
 
 // Contact is a contact point (BG-6, BG-9).
@@ -305,8 +309,9 @@ type AdditionalDocument struct {
 	ReferenceTypeCode string // BT-18-1 Scheme identifier of the invoiced object (UNTDID 1153)
 	IssueDate         Date   // Document date (EXT)
 
-	Spain  *SpainAttachment  // Facturae data of the attachment (package facturae, see Spain)
-	Turkey *TurkeyAttachment // UBL-TR data of the attachment (package ubltr, see Turkey)
+	Spain   *SpainAttachment   // Facturae data of the attachment (package facturae, see Spain)
+	Turkey  *TurkeyAttachment  // UBL-TR data of the attachment (package ubltr, see Turkey)
+	Czechia *CzechiaAttachment // ISDOC data of the attachment (package isdoc, see Czechia)
 
 	Extensions []Extension // see Extension
 }
@@ -360,6 +365,7 @@ type PaymentMeans struct {
 	Spain   *SpainPayment   // Facturae installment (package facturae, see Spain)
 	Denmark *DenmarkPayment // OIOUBL data of the means of payment (package ubl, see Denmark)
 	Turkey  *TurkeyPayment  // UBL-TR data of the means of payment (package ubltr, see Turkey)
+	Czechia *CzechiaPayment // ISDOC data of the payment (package isdoc, see Czechia)
 
 	Extensions []Extension // see Extension
 }
@@ -477,6 +483,9 @@ type VATBreakdown struct {
 	// Turkey is the UBL-TR data of the VAT subtotal (package ubltr, see
 	// Turkey).
 	Turkey *TurkeyVAT
+	// Czechia is the ISDOC data of the VAT subtotal (package isdoc, see
+	// Czechia).
+	Czechia *CzechiaVAT
 
 	Extensions []Extension // see Extension
 }
@@ -552,6 +561,7 @@ type Line struct {
 	Hungary *HungaryLine // Online Számla data of the line (package onlineszamla, see Hungary)
 	Poland  *PolandLine  // FA(3) data of the line (package ksef, see Poland)
 	Turkey  *TurkeyLine  // UBL-TR data of the line (package ubltr, see Turkey)
+	Czechia *CzechiaLine // ISDOC data of the line (package isdoc, see Czechia)
 
 	// Slovenia is the e-SLOG national extension of the line (package
 	// eslog, see Slovenia).
