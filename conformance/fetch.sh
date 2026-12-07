@@ -128,14 +128,19 @@ Facturaev3_2_1.xml  f0f24f27729db91fdd90b715a5dc16f2d779612b4e9e9f193c2903f0e67d
 Facturaev3_2_2.xml  b4bbcd587f5fb0a8a906336cca09b0a40d06ffaa78c6a62f6e438c4e6ea86e07
 EOF
 
-# Factur-X 1.09.2 schematrons of BASIC, EN 16931 and EXTENDED and their code
-# lists (FX_FACTURX_SCH), from the copy of the FeRD package (FERD): the code
-# list assertions of internal/rules/facturx are generated from them, and
+# Factur-X 1.09.2 schematrons of the five profiles and their code lists
+# (FX_FACTURX_SCH), from the copy of the FeRD package (FERD): the code list
+# assertions of internal/rules/facturx are generated from them, the tests of
+# the package compare its MINIMUM, BASIC WL and EXTENDED rules with them, and
 # internal/rules/facturx/gen checks the same sums (line ends normalized to
 # LF; the official package and Mustang 2.26.0 have CRLF).
 while read -r dir name sum; do
 	fetch_file "$DEST/facturx-sch/$name" "$FERD/$dir/$name" "$sum"
 done <<EOF
+0_Factur-X_1.09.2_MINIMUM   FACTUR-X_MINIMUM.sch          c570a628498e0b633a3dd66dd745653a8a2bc66fc6ee346b1971b9dc2d5f6778
+0_Factur-X_1.09.2_MINIMUM   FACTUR-X_MINIMUM_codedb.xml   5c575cf37533a12a758f08b6b9691841c1691f2af214f21e040a07ec892e1f20
+1_Factur-X_1.09.2_BASICWL   FACTUR-X_BASIC-WL.sch         c32dd6eb4ef9c3e88772726ff86aca796476b719152edd6d95aa96ddb17a63f0
+1_Factur-X_1.09.2_BASICWL   FACTUR-X_BASIC-WL_codedb.xml  a34cd66dda00a9260368fa02dad97e966ded1c1ad100787a5318074328d20abb
 2_Factur-X_1.09.2_BASIC     FACTUR-X_BASIC.sch            b2a84cee0e497733bf595c435db18ba720a9f2e16f6741a972667a2f277f6bed
 2_Factur-X_1.09.2_BASIC     FACTUR-X_BASIC_codedb.xml     a150b48359a72e1c1629edddb147d5133aabd03adb6ce8b3d287d0c2a6936d21
 3_Factur-X_1.09.2_EN16931   FACTUR-X_EN16931.sch          ef8c8380b499d1267b2dcf1fa709b45631a77d6d5f220c6cc2ade2fdade59473

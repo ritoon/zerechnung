@@ -180,7 +180,7 @@ type mutation struct {
 }
 
 var bwlMutations = []mutation{
-	{"seller name", "<ram:Name>Seller SARL</ram:Name>", "", "BR-06 FX-SCH-A-000030"},
+	{"seller name", "<ram:Name>Seller SARL</ram:Name>", "", "BR-06 FX-SCH-A-000409"},
 	{"BT-24 white space", "<ram:ID>urn:factur-x.eu:1p0:basicwl</ram:ID>", "<ram:ID> urn:factur-x.eu:1p0:basicwl</ram:ID>", "FX-SCH-A-000026"},
 	{"VAT prefix", "FR32123456789", "XX32123456789", "BR-CO-09"},
 	{"seller identifiers", `<ram:SpecifiedLegalOrganization><ram:ID schemeID="0002">12345678900011</ram:ID></ram:SpecifiedLegalOrganization>
@@ -201,6 +201,8 @@ var bwlMutations = []mutation{
 		"BR-CO-14 BR-O-11 BR-O-13 BR-O-14"},
 	{"exempt with tax", secondTax, `<ram:ApplicableTradeTax><ram:CalculatedAmount>22.00</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode><ram:BasisAmount>400.00</ram:BasisAmount><ram:CategoryCode>E</ram:CategoryCode><ram:RateApplicablePercent>0</ram:RateApplicablePercent></ram:ApplicableTradeTax>`,
 		"BR-CO-17 BR-E-09 BR-E-10"},
+	{"export with tax", secondTax, `<ram:ApplicableTradeTax><ram:CalculatedAmount>22.00</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode><ram:BasisAmount>400.00</ram:BasisAmount><ram:CategoryCode>G</ram:CategoryCode><ram:RateApplicablePercent>0</ram:RateApplicablePercent></ram:ApplicableTradeTax>`,
+		"BR-CO-17 BR-G-09 BR-G-10"},
 	{"allowance reason", "<ram:Reason>Discount</ram:Reason>", "", "BR-33 BR-CO-21"},
 	{"allowance category rate", "<ram:CategoryCode>S</ram:CategoryCode><ram:RateApplicablePercent>20.00</ram:RateApplicablePercent></ram:CategoryTradeTax>", "<ram:CategoryCode>E</ram:CategoryCode><ram:RateApplicablePercent>20.00</ram:RateApplicablePercent></ram:CategoryTradeTax>", "BR-E-06"},
 	{"allowance indicator", "<udt:Indicator>false</udt:Indicator>", "<udt:Indicator>0</udt:Indicator>", "BR-CO-11 FX-NOT-USED"},
@@ -209,34 +211,36 @@ var bwlMutations = []mutation{
 	{"charge without total", "</ram:SpecifiedTradeAllowanceCharge>", `</ram:SpecifiedTradeAllowanceCharge><ram:SpecifiedTradeAllowanceCharge><ram:ChargeIndicator><udt:Indicator>true</udt:Indicator></ram:ChargeIndicator><ram:ActualAmount>10.00</ram:ActualAmount><ram:Reason>Shipping</ram:Reason><ram:CategoryTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>S</ram:CategoryCode><ram:RateApplicablePercent>20</ram:RateApplicablePercent></ram:CategoryTradeTax></ram:SpecifiedTradeAllowanceCharge>`, "BR-CO-12"},
 	{"total VAT decimals", `<ram:TaxTotalAmount currencyID="EUR">122.00`, `<ram:TaxTotalAmount currencyID="EUR">122.001`, "BR-CO-14 BR-DEC-13"},
 	{"line total decimals", "<ram:LineTotalAmount>1000.00", "<ram:LineTotalAmount>1000.000", "BR-DEC-09"},
-	// BR-CO-25 and BR-CO-18 left the BASIC WL schematron in Factur-X 1.09.
+	// BR-CO-25 is not in the BASIC WL schematron.
 	{"payment terms", "<ram:SpecifiedTradePaymentTerms>\n<ram:DueDateDateTime><udt:DateTimeString format=\"102\">20240215</udt:DateTimeString></ram:DueDateDateTime>\n</ram:SpecifiedTradePaymentTerms>", "", ""},
 	{"blank account", "<ram:IBANID>FR7630006000011234567890189</ram:IBANID>", "<ram:IBANID> </ram:IBANID>", "BR-50"},
-	{"full card number", "<ram:TypeCode>30</ram:TypeCode>", "<ram:TypeCode>30</ram:TypeCode><ram:ApplicableTradeSettlementFinancialCard><ram:ID>4111111111111111</ram:ID></ram:ApplicableTradeSettlementFinancialCard>", "BR-51"},
-	{"masked card number", "<ram:TypeCode>30</ram:TypeCode>", "<ram:TypeCode>30</ram:TypeCode><ram:ApplicableTradeSettlementFinancialCard><ram:ID>  123   567890 </ram:ID></ram:ApplicableTradeSettlementFinancialCard>", ""},
-	{"tax representative without address", "</ram:BuyerTradeParty>", `</ram:BuyerTradeParty><ram:SellerTaxRepresentativeTradeParty><ram:Name> </ram:Name><ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">FR32123456789</ram:ID></ram:SpecifiedTaxRegistration></ram:SellerTaxRepresentativeTradeParty>`, "BR-18 BR-19 BR-20 FX-SCH-A-000032"},
-	{"charge reason code", "</ram:SpecifiedTradeAllowanceCharge>", "</ram:SpecifiedTradeAllowanceCharge>" + charge("<ram:ReasonCode>XYZ</ram:ReasonCode>"), "BR-CO-12 FX-SCH-A-000376"},
+	// BR-51 left the BASIC WL schematron in Factur-X 1.09.2: the schema of
+	// the profile has no payment card.
+	{"full card number", "<ram:TypeCode>30</ram:TypeCode>", "<ram:TypeCode>30</ram:TypeCode><ram:ApplicableTradeSettlementFinancialCard><ram:ID>4111111111111111</ram:ID></ram:ApplicableTradeSettlementFinancialCard>", ""},
+	{"tax representative without address", "</ram:BuyerTradeParty>", `</ram:BuyerTradeParty><ram:SellerTaxRepresentativeTradeParty><ram:Name> </ram:Name><ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">FR32123456789</ram:ID></ram:SpecifiedTaxRegistration></ram:SellerTaxRepresentativeTradeParty>`, "BR-18 BR-19 BR-20 FX-SCH-A-000432"},
+	{"charge reason code", "</ram:SpecifiedTradeAllowanceCharge>", "</ram:SpecifiedTradeAllowanceCharge>" + charge("<ram:ReasonCode>XYZ</ram:ReasonCode>"), "BR-CO-12 FX-SCH-A-000391"},
 	{"charge reason code in UNTDID 7161", "</ram:SpecifiedTradeAllowanceCharge>", "</ram:SpecifiedTradeAllowanceCharge>" + charge("<ram:ReasonCode>ABL</ram:ReasonCode>"), "BR-CO-12"},
 	{"charge reason code of list 5153", "</ram:SpecifiedTradeAllowanceCharge>", "</ram:SpecifiedTradeAllowanceCharge>" + charge(`<ram:ReasonCode listID="5153">XYZ</ram:ReasonCode>`), "BR-CO-12"},
 	{"charge reason code of another list", "</ram:SpecifiedTradeAllowanceCharge>", "</ram:SpecifiedTradeAllowanceCharge>" + charge(`<ram:ReasonCode listID="7161">ABL</ram:ReasonCode>`), "BR-CO-12 FX-NOT-USED"},
+	// BR-FXEXT-Z-08rev left the BASIC WL schematron in Factur-X 1.09.2.
 	{"zero rated breakdown", secondTax, `<ram:ApplicableTradeTax><ram:CalculatedAmount>0.00</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode><ram:BasisAmount>400.00</ram:BasisAmount><ram:CategoryCode>Z</ram:CategoryCode><ram:RateApplicablePercent>0</ram:RateApplicablePercent></ram:ApplicableTradeTax>`,
-		"BR-CO-14 BR-FXEXT-Z-08rev"},
-	{"IBAN and proprietary", "<ram:IBANID>FR7630006000011234567890189</ram:IBANID>", "<ram:IBANID>FR7630006000011234567890189</ram:IBANID><ram:ProprietaryID>123</ram:ProprietaryID>", "BR-CO-27"},
-	{"no account", "<ram:PayeePartyCreditorFinancialAccount><ram:IBANID>FR7630006000011234567890189</ram:IBANID></ram:PayeePartyCreditorFinancialAccount>", "<ram:PayeePartyCreditorFinancialAccount/>", "BR-50 BR-61 BR-CO-27"},
-	{"type code", "<ram:TypeCode>380</ram:TypeCode>", "<ram:TypeCode>999</ram:TypeCode>", "FX-SCH-A-000023"},
-	{"tax type code", "<ram:TypeCode>VAT</ram:TypeCode>\n<ram:BasisAmount>400.00", "<ram:TypeCode>GST</ram:TypeCode>\n<ram:BasisAmount>400.00", "BR-CO-17 FX-SCH-A-000023"},
+		"BR-CO-14"},
+	{"IBAN and proprietary", "<ram:IBANID>FR7630006000011234567890189</ram:IBANID>", "<ram:IBANID>FR7630006000011234567890189</ram:IBANID><ram:ProprietaryID>123</ram:ProprietaryID>", "CII-SR-470"},
+	{"no account", "<ram:PayeePartyCreditorFinancialAccount><ram:IBANID>FR7630006000011234567890189</ram:IBANID></ram:PayeePartyCreditorFinancialAccount>", "<ram:PayeePartyCreditorFinancialAccount/>", "BR-50 BR-61 CII-SR-470"},
+	{"type code", "<ram:TypeCode>380</ram:TypeCode>", "<ram:TypeCode>999</ram:TypeCode>", "FX-SCH-A-000417"},
+	{"tax type code", "<ram:TypeCode>VAT</ram:TypeCode>\n<ram:BasisAmount>400.00", "<ram:TypeCode>GST</ram:TypeCode>\n<ram:BasisAmount>400.00", "BR-CO-17 FX-SCH-A-000459"},
 	{"invalid date", "20240115", "20240231", "FX-DATE"},
-	{"date format", `format="102">20240215`, `format="610">202402`, "FX-SCH-A-000022"},
-	{"buyer address", "<ram:Name>Buyer SAS</ram:Name>\n<ram:PostalTradeAddress><ram:CountryID>FR</ram:CountryID></ram:PostalTradeAddress>", "<ram:Name>Buyer SAS</ram:Name>", "BR-10 BR-11 FX-SCH-A-000032"},
+	{"date format", `format="102">20240215`, `format="610">202402`, "FX-SCH-A-000485"},
+	{"buyer address", "<ram:Name>Buyer SAS</ram:Name>\n<ram:PostalTradeAddress><ram:CountryID>FR</ram:CountryID></ram:PostalTradeAddress>", "<ram:Name>Buyer SAS</ram:Name>", "BR-10 BR-11 FX-SCH-A-000419"},
 	{"invoicing period", "<ram:SpecifiedTradeAllowanceCharge>", `<ram:BillingSpecifiedPeriod><ram:StartDateTime><udt:DateTimeString format="102">20240131</udt:DateTimeString></ram:StartDateTime><ram:EndDateTime><udt:DateTimeString format="102">20240101</udt:DateTimeString></ram:EndDateTime></ram:BillingSpecifiedPeriod><ram:SpecifiedTradeAllowanceCharge>`, "BR-29"},
 	{"empty invoicing period", "<ram:SpecifiedTradeAllowanceCharge>", `<ram:BillingSpecifiedPeriod/><ram:SpecifiedTradeAllowanceCharge>`, "BR-CO-19"},
 	{"two seller VAT identifiers", `<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">FR32123456789</ram:ID></ram:SpecifiedTaxRegistration>`, `<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">FR32123456789</ram:ID></ram:SpecifiedTaxRegistration><ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">FR32123456780</ram:ID></ram:SpecifiedTaxRegistration>`, "FX-SCH-A-000033"},
 	{"seller tax scheme", `<ram:ID schemeID="VA">FR32123456789</ram:ID>`, `<ram:ID schemeID="XX">FR32123456789</ram:ID>`, "BR-S-03 FX-NOT-USED"},
 	{"total VAT in other currency", `<ram:TaxTotalAmount currencyID="EUR">122.00</ram:TaxTotalAmount>`, `<ram:TaxTotalAmount currencyID="EUR">122.00</ram:TaxTotalAmount><ram:TaxTotalAmount currencyID="USD">130.00</ram:TaxTotalAmount>`, "FX-NOT-USED"},
 	{"accounting currency", "<ram:InvoiceCurrencyCode>", "<ram:TaxCurrencyCode>EUR</ram:TaxCurrencyCode><ram:InvoiceCurrencyCode>", "BR-53"},
-	{"payee without name", "<ram:SpecifiedTradeSettlementPaymentMeans>", "<ram:PayeeTradeParty><ram:ID>P1</ram:ID></ram:PayeeTradeParty><ram:SpecifiedTradeSettlementPaymentMeans>", "BR-17 FX-SCH-A-000030"},
-	{"global identifier scheme", "<ram:Name>Buyer SAS</ram:Name>", "<ram:GlobalID>3012345678901</ram:GlobalID><ram:Name>Buyer SAS</ram:Name>", "FX-SCH-A-000037"},
-	{"electronic address scheme", "</ram:PostalTradeAddress>\n<ram:SpecifiedTaxRegistration><ram:ID schemeID=\"VA\">FR32", "</ram:PostalTradeAddress>\n<ram:URIUniversalCommunication><ram:URIID>billing@example.com</ram:URIID></ram:URIUniversalCommunication><ram:SpecifiedTaxRegistration><ram:ID schemeID=\"VA\">FR32", "BR-62 FX-SCH-A-000037"},
+	{"payee without name", "<ram:SpecifiedTradeSettlementPaymentMeans>", "<ram:PayeeTradeParty><ram:ID>P1</ram:ID></ram:PayeeTradeParty><ram:SpecifiedTradeSettlementPaymentMeans>", "BR-17 FX-SCH-A-000469"},
+	{"global identifier scheme", "<ram:Name>Buyer SAS</ram:Name>", "<ram:GlobalID>3012345678901</ram:GlobalID><ram:Name>Buyer SAS</ram:Name>", "FX-SCH-A-000420"},
+	{"electronic address scheme", "</ram:PostalTradeAddress>\n<ram:SpecifiedTaxRegistration><ram:ID schemeID=\"VA\">FR32", "</ram:PostalTradeAddress>\n<ram:URIUniversalCommunication><ram:URIID>billing@example.com</ram:URIID></ram:URIUniversalCommunication><ram:SpecifiedTaxRegistration><ram:ID schemeID=\"VA\">FR32", "BR-62 FX-SCH-A-000446"},
 	{"currencyID not used", "<ram:GrandTotalAmount>", `<ram:GrandTotalAmount currencyID="EUR">`, "FX-NOT-USED"},
 	{"tax representative", "</ram:BuyerTradeParty>", "</ram:BuyerTradeParty><ram:SellerTaxRepresentativeTradeParty><ram:Name>Rep</ram:Name><ram:PostalTradeAddress><ram:CountryID>FR</ram:CountryID></ram:PostalTradeAddress></ram:SellerTaxRepresentativeTradeParty>", "BR-56 FX-SCH-A-000169"},
 	{"deliver to country", "<ram:ApplicableHeaderTradeDelivery/>", "<ram:ApplicableHeaderTradeDelivery><ram:ShipToTradeParty><ram:PostalTradeAddress><ram:CountryID></ram:CountryID></ram:PostalTradeAddress></ram:ShipToTradeParty></ram:ApplicableHeaderTradeDelivery>", "BR-57"},
@@ -245,7 +249,20 @@ var bwlMutations = []mutation{
 	{"charge indicator", "<ram:ChargeIndicator><udt:Indicator>false</udt:Indicator></ram:ChargeIndicator>", "", "BR-CO-11 CII-SR-463 FX-NOT-USED"},
 	{"no breakdown", secondTax, "", "BR-CO-14"},
 	{"invoice number", "<ram:ID>F-2024-002</ram:ID>", "<ram:ID></ram:ID>", "BR-02"},
-	{"issue date format", `<udt:DateTimeString format="102">20240115</udt:DateTimeString></ram:IssueDateTime>`, `<udt:DateTimeString format="610">202401</udt:DateTimeString></ram:IssueDateTime>`, "BR-03 FX-SCH-A-000022"},
+	{"issue date format", `<udt:DateTimeString format="102">20240115</udt:DateTimeString></ram:IssueDateTime>`, `<udt:DateTimeString format="610">202401</udt:DateTimeString></ram:IssueDateTime>`, "BR-03 FX-SCH-A-000416"},
+	{"two buyer names", "<ram:Name>Buyer SAS</ram:Name>", "<ram:Name>Buyer SAS</ram:Name><ram:Name>Buyer</ram:Name>", "FX-SCH-A-000030"},
+	{"buyer identifiers", "<ram:Name>Buyer SAS</ram:Name>", `<ram:ID>B1</ram:ID><ram:ID>B2</ram:ID><ram:GlobalID schemeID="0088">3012345678901</ram:GlobalID><ram:GlobalID schemeID="0088">3012345678902</ram:GlobalID><ram:Name>Buyer SAS</ram:Name>`, "FX-SCH-A-000163 FX-SCH-A-000164"},
+	{"buyer tax registrations", `<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">FR45987654321</ram:ID></ram:SpecifiedTaxRegistration>`, `<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">FR45987654321</ram:ID></ram:SpecifiedTaxRegistration><ram:SpecifiedTaxRegistration><ram:ID>123</ram:ID></ram:SpecifiedTaxRegistration>`, "FX-SCH-A-000166 FX-SCH-A-000426"},
+	{"buyer electronic address scheme", "</ram:PostalTradeAddress>\n<ram:SpecifiedTaxRegistration><ram:ID schemeID=\"VA\">FR45", "</ram:PostalTradeAddress>\n<ram:URIUniversalCommunication><ram:URIID>buyer@example.com</ram:URIID></ram:URIUniversalCommunication><ram:SpecifiedTaxRegistration><ram:ID schemeID=\"VA\">FR45", "BR-63 FX-SCH-A-000428"},
+	{"seller global identifier scheme", "<ram:Name>Seller SARL</ram:Name>", "<ram:GlobalID>3012345678901</ram:GlobalID><ram:Name>Seller SARL</ram:Name>", "FX-SCH-A-000440"},
+	{"seller identifiers", `<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">FR32123456789</ram:ID></ram:SpecifiedTaxRegistration>`, `<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">FR32123456789</ram:ID></ram:SpecifiedTaxRegistration><ram:SpecifiedTaxRegistration><ram:ID schemeID="FC">123/456/789</ram:ID></ram:SpecifiedTaxRegistration><ram:SpecifiedTaxRegistration><ram:ID schemeID="FC">123/456/780</ram:ID></ram:SpecifiedTaxRegistration>`, "FX-SCH-A-000034"},
+	{"tax representative names", "</ram:BuyerTradeParty>", `</ram:BuyerTradeParty><ram:SellerTaxRepresentativeTradeParty><ram:Name>Rep</ram:Name><ram:Name>Rep 2</ram:Name><ram:PostalTradeAddress><ram:CountryID>FR</ram:CountryID></ram:PostalTradeAddress><ram:SpecifiedTaxRegistration><ram:ID>FR32123456789</ram:ID></ram:SpecifiedTaxRegistration></ram:SellerTaxRepresentativeTradeParty>`, "BR-56 FX-SCH-A-000431 FX-SCH-A-000437"},
+	{"deliver to party identifiers", "<ram:ApplicableHeaderTradeDelivery/>", `<ram:ApplicableHeaderTradeDelivery><ram:ShipToTradeParty><ram:ID>D1</ram:ID><ram:ID>D2</ram:ID><ram:GlobalID>3012345678901</ram:GlobalID><ram:GlobalID schemeID="0088">3012345678902</ram:GlobalID></ram:ShipToTradeParty></ram:ApplicableHeaderTradeDelivery>`, "FX-SCH-A-000451 FX-SCH-A-000452 FX-SCH-A-000453"},
+	{"payee identifiers", "<ram:SpecifiedTradeSettlementPaymentMeans>", `<ram:PayeeTradeParty><ram:ID>P1</ram:ID><ram:ID>P2</ram:ID><ram:GlobalID>3012345678901</ram:GlobalID><ram:GlobalID schemeID="0088">3012345678902</ram:GlobalID><ram:Name>Payee</ram:Name></ram:PayeeTradeParty><ram:SpecifiedTradeSettlementPaymentMeans>`, "FX-SCH-A-000467 FX-SCH-A-000468 FX-SCH-A-000470"},
+	{"two tax amounts", "<ram:CalculatedAmount>100.00</ram:CalculatedAmount>", "<ram:CalculatedAmount>100.00</ram:CalculatedAmount><ram:CalculatedAmount>0.00</ram:CalculatedAmount>", "FX-SCH-A-000176"},
+	{"two taxable amounts", "<ram:BasisAmount>500.00</ram:BasisAmount>", "<ram:BasisAmount>500.00</ram:BasisAmount><ram:BasisAmount>0.00</ram:BasisAmount>", "FX-SCH-A-000177"},
+	{"payment means", "</ram:SpecifiedTradeSettlementPaymentMeans>", "</ram:SpecifiedTradeSettlementPaymentMeans><ram:SpecifiedTradeSettlementPaymentMeans><ram:TypeCode>42</ram:TypeCode></ram:SpecifiedTradeSettlementPaymentMeans>", "CII-SR-467"},
+	{"payment means with spaces", "</ram:SpecifiedTradeSettlementPaymentMeans>", "</ram:SpecifiedTradeSettlementPaymentMeans><ram:SpecifiedTradeSettlementPaymentMeans><ram:TypeCode> 30\n</ram:TypeCode><ram:PayeePartyCreditorFinancialAccount><ram:IBANID>FR7630006000011234567890189</ram:IBANID></ram:PayeePartyCreditorFinancialAccount></ram:SpecifiedTradeSettlementPaymentMeans>", "FX-SCH-A-000489"},
 }
 
 // charge returns a document level charge of 10.00 at 20 % with the given
@@ -263,18 +280,6 @@ func minTax(name, elems, want string) mutation {
 	return mutation{name, at, elems + at, want}
 }
 
-// breakdown returns a VAT breakdown of category cat.
-func breakdown(cat, basis, calc, rest string) string {
-	return "<ram:ApplicableTradeTax><ram:CalculatedAmount>" + calc + "</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode>" + rest +
-		"<ram:BasisAmount>" + basis + "</ram:BasisAmount><ram:CategoryCode>" + cat + "</ram:CategoryCode><ram:RateApplicablePercent>0</ram:RateApplicablePercent></ram:ApplicableTradeTax>"
-}
-
-// minLine returns an invoice line of category cat at rate.
-func minLine(cat, rate string) string {
-	return "<ram:IncludedSupplyChainTradeLineItem><ram:SpecifiedLineTradeSettlement><ram:ApplicableTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>" + cat +
-		"</ram:CategoryCode><ram:RateApplicablePercent>" + rate + "</ram:RateApplicablePercent></ram:ApplicableTradeTax></ram:SpecifiedLineTradeSettlement></ram:IncludedSupplyChainTradeLineItem>"
-}
-
 var minMutations = []mutation{
 	{"buyer address", "<ram:Name>Buyer SAS</ram:Name>", "<ram:Name>Buyer SAS</ram:Name><ram:PostalTradeAddress><ram:CountryID>FR</ram:CountryID></ram:PostalTradeAddress>", "FX-NOT-USED"},
 	{"buyer VAT identifier", "<ram:Name>Buyer SAS</ram:Name>", `<ram:Name>Buyer SAS</ram:Name><ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">FR45987654321</ram:ID></ram:SpecifiedTaxRegistration>`, "FX-NOT-USED"},
@@ -283,7 +288,16 @@ var minMutations = []mutation{
 	{"seller address", "<ram:PostalTradeAddress><ram:CountryID>FR</ram:CountryID></ram:PostalTradeAddress>", "", "BR-08 BR-09 FX-SCH-A-000032"},
 	{"type code", "<ram:TypeCode>380</ram:TypeCode>", "<ram:TypeCode>1</ram:TypeCode>", "FX-SCH-A-000023"},
 	{"issue date format", `format="102">20240115`, `format="610">202401`, "BR-03 FX-SCH-A-000022"},
-	{"buyer legal organization", "<ram:Name>Buyer SAS</ram:Name>", "<ram:Name>Buyer SAS</ram:Name><ram:SpecifiedLegalOrganization/>", "FX-SCH-A-000019"},
+	{"buyer legal organization", "<ram:Name>Buyer SAS</ram:Name>", "<ram:Name>Buyer SAS</ram:Name><ram:SpecifiedLegalOrganization/>", "FX-SCH-A-000408"},
+	{"two seller names", "<ram:Name>Seller SARL</ram:Name>", "<ram:Name>Seller SARL</ram:Name><ram:Name>Seller</ram:Name>", "FX-SCH-A-000409"},
+	{"two seller VAT identifiers", `<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">FR32123456789</ram:ID></ram:SpecifiedTaxRegistration>`, `<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">FR32123456789</ram:ID></ram:SpecifiedTaxRegistration><ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">FR32123456780</ram:ID></ram:SpecifiedTaxRegistration>`, "FX-SCH-A-000033"},
+	{"two VAT totals in accounting currency", `<ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode>
+<ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+<ram:TaxBasisTotalAmount>500.00</ram:TaxBasisTotalAmount>
+<ram:TaxTotalAmount currencyID="EUR">100.00</ram:TaxTotalAmount>`, `<ram:InvoiceCurrencyCode>EUR</ram:InvoiceCurrencyCode><ram:TaxCurrencyCode>USD</ram:TaxCurrencyCode>
+<ram:SpecifiedTradeSettlementHeaderMonetarySummation>
+<ram:TaxBasisTotalAmount>500.00</ram:TaxBasisTotalAmount>
+<ram:TaxTotalAmount currencyID="EUR">100.00</ram:TaxTotalAmount><ram:TaxTotalAmount currencyID="USD">110.00</ram:TaxTotalAmount><ram:TaxTotalAmount currencyID="USD">110.00</ram:TaxTotalAmount>`, "FX-SCH-A-000192"},
 	{"decimals", "<ram:TaxBasisTotalAmount>500.00", "<ram:TaxBasisTotalAmount>500.001", "BR-DEC-12"},
 	{"seller tax scheme", `schemeID="VA">FR32`, `schemeID="XX">FR32`, "FX-NOT-USED"},
 	{"currencyID", "<ram:GrandTotalAmount>", `<ram:GrandTotalAmount currencyID="EUR">`, "FX-NOT-USED"},
@@ -296,27 +310,9 @@ var minMutations = []mutation{
 <ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">FR32123456789</ram:ID></ram:SpecifiedTaxRegistration>`, "<ram:PostalTradeAddress><ram:CountryID>FR</ram:CountryID></ram:PostalTradeAddress>", "BR-CO-26"},
 	{"invalid date", "20240115", "2024-01-15", "FX-DATE"},
 
-	// Rules of the MINIMUM schematron 1.09 whose contexts the MINIMUM schema
-	// forbids.
-	minTax("export breakdown", breakdown("G", "0.00", "0.00", "<ram:ExemptionReason>Export</ram:ExemptionReason>"), ""),
-	minTax("export breakdown at the lower tolerance bound", breakdown("G", "1.00", "0.00", "<ram:ExemptionReason>Export</ram:ExemptionReason>"),
-		"BR-FXEXT-G-08 BR-FXEXT-G-08b BR-FXEXT-G-08ini BR-FXEXT-G-08rev"),
-	minTax("export breakdown beyond the tolerance", breakdown("G", "1.01", "2.00", ""),
-		"BR-FXEXT-G-08 BR-FXEXT-G-08b BR-FXEXT-G-08ini BR-FXEXT-G-08rev BR-G-08 BR-G-09 BR-G-10"),
-	minTax("exempt breakdown", breakdown("E", "0.00", "5.00", ""), "BR-E-10"),
-	minTax("intra-community breakdown at the upper tolerance bound", breakdown("K", "-1.00", "0.00", "<ram:ExemptionReasonCode>VATEX-EU-IC</ram:ExemptionReasonCode>"),
-		"BR-FXEXT-IC-08b BR-FXEXT-IC-08ini BR-FXEXT-IC-08rev BR-IC-08 BR-IC-11 BR-IC-12"),
-	minTax("export allowance", `<ram:SpecifiedTradeAllowanceCharge><ram:ChargeIndicator><udt:Indicator>false</udt:Indicator></ram:ChargeIndicator><ram:ActualAmount>10.00</ram:ActualAmount><ram:CategoryTradeTax><ram:TypeCode>VAT</ram:TypeCode><ram:CategoryCode>G</ram:CategoryCode><ram:RateApplicablePercent>5</ram:RateApplicablePercent></ram:CategoryTradeTax></ram:SpecifiedTradeAllowanceCharge>`,
-		"BR-G-06"),
-	{"exempt and export lines", "<rsm:SupplyChainTradeTransaction>\n<ram:ApplicableHeaderTradeAgreement>\n<ram:BuyerReference>REF-42</ram:BuyerReference>\n<ram:SellerTradeParty>\n<ram:Name>Seller SARL</ram:Name>\n" +
-		`<ram:SpecifiedLegalOrganization><ram:ID schemeID="0002">12345678900011</ram:ID></ram:SpecifiedLegalOrganization>
-<ram:PostalTradeAddress><ram:CountryID>FR</ram:CountryID></ram:PostalTradeAddress>
-<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">`,
-		"<rsm:SupplyChainTradeTransaction>" + minLine("E", "5") + minLine("G", "0") + "\n<ram:ApplicableHeaderTradeAgreement>\n<ram:BuyerReference>REF-42</ram:BuyerReference>\n<ram:SellerTradeParty>\n<ram:Name>Seller SARL</ram:Name>\n" +
-			`<ram:SpecifiedLegalOrganization><ram:ID schemeID="0002">12345678900011</ram:ID></ram:SpecifiedLegalOrganization>
-<ram:PostalTradeAddress><ram:CountryID>FR</ram:CountryID></ram:PostalTradeAddress>
-<ram:SpecifiedTaxRegistration><ram:ID schemeID="FC">`,
-		"BR-E-05 BR-G-02"},
+	// The MINIMUM schematron of Factur-X 1.09.2 has no rule on the VAT
+	// breakdowns, allowances and lines that the MINIMUM schema forbids.
+	minTax("export breakdown beyond the tolerance", "<ram:ApplicableTradeTax><ram:CalculatedAmount>2.00</ram:CalculatedAmount><ram:TypeCode>VAT</ram:TypeCode><ram:BasisAmount>1.01</ram:BasisAmount><ram:CategoryCode>G</ram:CategoryCode><ram:RateApplicablePercent>0</ram:RateApplicablePercent></ram:ApplicableTradeTax>", ""),
 }
 
 func TestMutations(t *testing.T) {
@@ -365,7 +361,7 @@ func TestProfile(t *testing.T) {
 		{"white space", strings.Replace(en, bt24, "<ram:ID>urn:cen.eu:en16931:2017 </ram:ID>", 1), invoice.ProfileUnknown, "FX-SCH-A-000026"},
 		{"BASIC WL checked as MINIMUM", basicWL, invoice.ProfileMinimum, "FX-NOT-USED FX-SCH-A-000026"},
 		{"missing, checked as MINIMUM", strings.Replace(minimum, "<ram:ID>urn:factur-x.eu:1p0:minimum</ram:ID>", "<ram:ID/>", 1), invoice.ProfileMinimum, "BR-01"},
-		{"MINIMUM checked as BASIC WL", minimum, invoice.ProfileBasicWL, "BR-10 BR-11 BR-12 BR-CO-13 BR-CO-14 BR-CO-16 FX-SCH-A-000026 FX-SCH-A-000032"},
+		{"MINIMUM checked as BASIC WL", minimum, invoice.ProfileBasicWL, "BR-10 BR-11 BR-12 BR-CO-13 BR-CO-14 BR-CO-16 FX-SCH-A-000026 FX-SCH-A-000419"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := ruleSet(run(t, tc.data, tc.profile)); got != tc.want {

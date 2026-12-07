@@ -9,31 +9,31 @@
 //
 // For MINIMUM and BASIC WL, whose invoices are not complete EN 16931
 // invoices and are therefore not checked by package en16931, it implements
-// the official Factur-X 1.09 schematrons of these profiles
-// (Factur-X_1.09_MINIMUM.sch and Factur-X_1.09_BASICWL.sch, FNFE-MPE /
-// FeRD, 2026-06-10):
+// the official Factur-X 1.09.2 schematrons of these profiles
+// (FACTUR-X_MINIMUM.sch and FACTUR-X_BASIC-WL.sch, FNFE-MPE / FeRD,
+// ZUGFeRD 2.5.2):
 //
 //   - the EN 16931 business rules they reuse, under their BR-* or CII-SR-*
-//     identifier: mandatory elements, totals (BR-CO-11 to BR-CO-16 computed
-//     from the header amounts, as BASIC WL has no lines), VAT breakdown and
-//     VAT category rules at document level, decimals (BR-DEC-*);
-//   - the BR-FXEXT-*-08 rules on the taxable amount of the VAT categories
-//     G, K, O and Z that they share with EXTENDED (see extended.go);
+//     identifier: mandatory elements, decimals (BR-DEC-*) and, for BASIC
+//     WL only, totals (BR-CO-11 to BR-CO-16 computed from the header
+//     amounts, as BASIC WL has no lines), VAT breakdown and VAT category
+//     rules at document level, payment instructions;
 //   - the structural assertions that the XML schema of the profile does not
-//     express (cardinalities of variants, required scheme identifiers, code
-//     values), under their FX-SCH-A-* identifier;
+//     express (cardinalities of variants, required scheme identifiers),
+//     under their FX-SCH-A-* identifier, one per context;
+//   - the code list assertions, generated from the schematrons as for the
+//     other profiles (see below);
 //   - the "not used" reports, as warnings (FX-NOT-USED).
 //
 // The rules follow the XPath of the schematron rather than the prose of the
 // standard: string comparisons are exact (no trimming) unless the rule uses
 // normalize-space(), amounts are exact decimals and round() rounds halves
 // towards positive infinity. Assertions that cannot fail (BR-CO-05,
-// BR-CO-06, BR-AF-09, BR-AG-09, CII-SR-464) and those the schema of the
-// profile already enforces (FX-SCH-A-000021, the "exactly one" child
-// counts) are not implemented. The code lists that need the ISO 3166,
-// ISO 4217, ISO 6523, EAS, VATEX, UNTDID 4451 and 4461 lists are left
-// out (FX-SCH-A-000031, 000036, 000040, 000045, 000162, 000181, 000196 and
-// part of 000023).
+// BR-CO-06, BR-AF-09, BR-AG-09, CII-SR-464, FX-SCH-A-000037 and 000413)
+// and those the schema of the profile already enforces (the "exactly one"
+// and "at most one" child counts it expresses, BR-CO-18, CII-SR-468,
+// CII-SR-469, CII-SR-471 to CII-SR-473) are not implemented: the test
+// TestLightSchematrons lists them.
 //
 // Two rules are additions: FX-DATE checks that dates in format 102 are real
 // calendar days, and FX-MIN-CO-15 (a warning) applies BR-CO-15 to MINIMUM
@@ -49,18 +49,20 @@
 // the XSLT keeps for this profile. EXTENDED-CTC-FR has its own schematron,
 // which package en16931 implements with the CEN rules it keeps.
 //
-// For BASIC, EN 16931 and EXTENDED, where the Factur-X 1.09.2 schematron of
-// the profile applies (rules.Doc.FacturX: always for BASIC and EXTENDED, for
+// Where the Factur-X 1.09.2 schematron of the profile applies
+// (rules.Doc.FacturX: always for MINIMUM, BASIC WL, BASIC and EXTENDED, for
 // EN 16931 in a Factur-X PDF only), it implements the code list assertions
-// of the schematron, under their FX-SCH-A-* identifier: 48 for BASIC, 58 for
-// EN 16931 and 209 for EXTENDED, generated from FACTUR-X_<profile>.sch and
-// its codedb file by ./gen (see codedb.go). Their lists, those of FNFE-MPE
-// and FeRD, replace the CEN code lists (BR-CL-*), which package en16931 does
-// not report there. The other assertions of these schematrons are the CEN
-// business rules, which package en16931 checks, and structural assertions
-// that the XML schema of the profile already expresses. An EN 16931 invoice
-// on its own gets the CEN code lists, as the KoSIT validator gives them:
-// its identifier is the one of any CII invoice that follows EN 16931.
+// of the schematron, under their FX-SCH-A-* identifier: 8 for MINIMUM, 38
+// for BASIC WL, 48 for BASIC, 58 for EN 16931 and 209 for EXTENDED,
+// generated from FACTUR-X_<profile>.sch and its codedb file by ./gen (see
+// codedb.go). For BASIC, EN 16931 and EXTENDED, their lists, those of
+// FNFE-MPE and FeRD, replace the CEN code lists (BR-CL-*), which package
+// en16931 does not report there. The other assertions of these three
+// schematrons are the CEN business rules, which package en16931 checks, and
+// structural assertions that the XML schema of the profile already
+// expresses. An EN 16931 invoice on its own gets the CEN code lists, as the
+// KoSIT validator gives them: its identifier is the one of any CII invoice
+// that follows EN 16931.
 package facturx
 
 import (
@@ -100,8 +102,8 @@ func Check(c *rules.Checker) {
 		k.extended()
 	}
 	if d.FacturX() {
-		// BASIC, EXTENDED, and EN 16931 in a Factur-X PDF: the code lists
-		// of the Factur-X schematron, which package en16931 leaves out.
+		// The code lists of the Factur-X schematron, which package en16931
+		// leaves out for BASIC, EXTENDED and EN 16931 in a Factur-X PDF.
 		k.checkCodes(d.Profile)
 	}
 }

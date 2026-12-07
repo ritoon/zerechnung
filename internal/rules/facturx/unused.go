@@ -15,8 +15,8 @@ type unusedItem struct {
 	mask uint8
 }
 
-// unusedItems lists the "not used" reports of Factur-X_1.09_MINIMUM.sch and
-// Factur-X_1.09_BASICWL.sch, except the variants selected by a value, which
+// unusedItems lists the "not used" reports of FACTUR-X_MINIMUM.sch and
+// FACTUR-X_BASIC-WL.sch 1.09.2, except the variants selected by a value, which
 // unused handles: seller tax registrations with a scheme other than VA and
 // FC, total VAT amounts in another currency, allowances whose charge
 // indicator is neither "true" nor "false" and, in BASIC WL, charge reason

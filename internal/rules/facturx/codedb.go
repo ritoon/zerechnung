@@ -13,8 +13,8 @@ import (
 
 //go:generate go run ./gen
 
-// The code list assertions of the Factur-X 1.09.2 schematrons of BASIC,
-// EN 16931 and EXTENDED (FX-SCH-A-*, generated in codedb_gen.go): each
+// The code list assertions of the Factur-X 1.09.2 schematrons of the five
+// profiles (FX-SCH-A-*, generated in codedb_gen.go): each
 // checks that a coded value (an element, or one of its attributes) is in a
 // list of the codedb file of the schematron, or empty. The lists are those
 // of FNFE-MPE and FeRD, not the CEN ones (BR-CL-*): they admit some codes
@@ -81,6 +81,8 @@ type codeTrie struct {
 var codeTries = sync.OnceValue(func() map[invoice.Profile]*codeTrie {
 	m := map[invoice.Profile]*codeTrie{}
 	for p, rs := range map[invoice.Profile][]codeRule{
+		invoice.ProfileMinimum:  codeRulesMinimum,
+		invoice.ProfileBasicWL:  codeRulesBasicWL,
 		invoice.ProfileBasic:    codeRulesBasic,
 		invoice.ProfileEN16931:  codeRulesEN16931,
 		invoice.ProfileExtended: codeRulesExtended,
@@ -105,7 +107,7 @@ var codeTries = sync.OnceValue(func() map[invoice.Profile]*codeTrie {
 })
 
 // checkCodes applies the code list assertions of the Factur-X schematron of
-// the profile p (BASIC, EN 16931 or EXTENDED).
+// the profile p.
 func (k *checker) checkCodes(p invoice.Profile) {
 	t := codeTries()[p]
 	if t == nil {
@@ -264,6 +266,8 @@ func codeCatalog() []rule {
 		label string
 		rules []codeRule
 	}{
+		{mMin, "MINIMUM", codeRulesMinimum},
+		{mBWL, "BASIC WL", codeRulesBasicWL},
 		{mBasic, "BASIC", codeRulesBasic},
 		{mEN, "EN 16931", codeRulesEN16931},
 		{mExt, "EXTENDED", codeRulesExtended},

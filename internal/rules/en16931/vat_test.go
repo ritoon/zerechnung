@@ -198,12 +198,14 @@ func vatCases() []ruleCase {
 		{name: "BR-IC-01 two breakdowns", doc: duplicate("K"), want: "BR-IC-01"},
 		{name: "BR-IC-02 to BR-IC-04 buyer without VAT identifier", doc: doc("K", buyerVAT, ""), want: "BR-IC-02 BR-IC-03 BR-IC-04"},
 		{name: "BR-IC-05 to BR-IC-07 rates", doc: rates("K", "19"), want: "BR-IC-05 BR-IC-06 BR-IC-07"},
+		{name: "BR-IC-08 taxable amount", doc: basis("K"), want: "BR-IC-08"},
 		{name: "BR-IC-09 tax amount", doc: tax("K"), want: "BR-IC-09"},
 
 		{name: "VAT category G with allowance and charge", doc: valid("G"), want: ""},
 		{name: "BR-G-01 two breakdowns", doc: duplicate("G"), want: "BR-G-01"},
 		{name: "BR-G-02 to BR-G-04 seller without VAT identifier", doc: sellerWithoutVAT("G"), want: "BR-G-02 BR-G-03 BR-G-04"},
 		{name: "BR-G-05 to BR-G-07 rates", doc: rates("G", "19"), want: "BR-G-05 BR-G-06 BR-G-07"},
+		{name: "BR-G-08 taxable amount", doc: basis("G"), want: "BR-G-08"},
 
 		{name: "VAT category O with allowance and charge", doc: valid("O"), want: ""},
 		{name: "BR-O-02 to BR-O-04 seller VAT identifier", doc: doc("O", sellerEnd, "</ram:PostalTradeAddress>"+tSellerVAT+"</ram:SellerTradeParty>"), want: "BR-O-02 BR-O-03 BR-O-04"},

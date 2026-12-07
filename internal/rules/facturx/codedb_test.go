@@ -1,6 +1,7 @@
 package facturx
 
 import (
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -71,7 +72,7 @@ func allowance(charge bool, reason string) string {
 
 // TestCodeLists checks the code list assertions of the Factur-X schematrons
 // of BASIC, EN 16931 and EXTENDED, with the first-match semantics of their
-// pattern.
+// pattern. TestLightCodeLists raises each one of MINIMUM and BASIC WL.
 func TestCodeLists(t *testing.T) {
 	en := readTestdata(t, "EN16931_Einfach.cii.xml")
 	as := func(urn string, pairs ...string) string {
@@ -166,7 +167,7 @@ func TestLegacyProfileLevel(t *testing.T) {
 }
 
 // TestCodeCatalog checks the catalog entries of the code list assertions:
-// one per assertion of the three schematrons, less the three on BT-24.
+// one per assertion of the five schematrons, less the five on BT-24.
 func TestCodeCatalog(t *testing.T) {
 	n := map[uint8]int{}
 	for _, r := range codeCatalog() {
@@ -175,10 +176,10 @@ func TestCodeCatalog(t *testing.T) {
 			t.Errorf("%s: not in the catalog as an error", r.id)
 		}
 	}
-	if n[mBasic] != 48 || n[mEN] != 58 || n[mExt] != 209 {
-		t.Errorf("assertions: %d BASIC, %d EN 16931, %d EXTENDED; want 48, 58, 209", n[mBasic], n[mEN], n[mExt])
+	if n[mMin] != 8 || n[mBWL] != 38 || n[mBasic] != 48 || n[mEN] != 58 || n[mExt] != 209 {
+		t.Errorf("assertions: %d MINIMUM, %d BASIC WL, %d BASIC, %d EN 16931, %d EXTENDED; want 8, 38, 48, 58, 209", n[mMin], n[mBWL], n[mBasic], n[mEN], n[mExt])
 	}
-	for _, rs := range [][]codeRule{codeRulesBasic, codeRulesEN16931, codeRulesExtended} {
+	for _, rs := range [][]codeRule{codeRulesMinimum, codeRulesBasicWL, codeRulesBasic, codeRulesEN16931, codeRulesExtended} {
 		for _, r := range rs {
 			if r.id != "" && (r.list >= len(codeLists) || len(codeLists[r.list]) == 0 || !sort.StringsAreSorted(codeLists[r.list])) {
 				t.Errorf("%s: list %d empty or not sorted", r.id, r.list)
@@ -189,6 +190,125 @@ func TestCodeCatalog(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// TestLightCodeLists raises each code list assertion of the MINIMUM and
+// BASIC WL schematrons: in a copy of the valid invoice of the profile, it
+// builds the context of the rule, its predicates included, and gives the
+// coded value a code out of every list.
+func TestLightCodeLists(t *testing.T) {
+	const bad = "QQQ"
+	for _, set := range []struct {
+		name  string
+		base  string
+		rules []codeRule
+	}{{"MINIMUM", minimum, codeRulesMinimum}, {"BASIC WL", basicWL, codeRulesBasicWL}} {
+		for i := range set.rules {
+			r := &set.rules[i]
+			if r.id == "" {
+				continue
+			}
+			t.Run(set.name+"/"+r.id, func(t *testing.T) {
+				if _, found := slices.BinarySearch(codeLists[r.list], bad); found {
+					t.Fatalf("%q is in list %d", bad, r.cl)
+				}
+				root, err := xmltree.Parse([]byte(set.base))
+				if err != nil {
+					t.Fatal(err)
+				}
+				steps := strings.Split(r.path, "/")
+				if root.Name != steps[0] {
+					t.Fatalf("path %s does not start at the root element %s", r.path, root.Name)
+				}
+				nodes := []*xmltree.Node{root}
+				for _, step := range steps[1:] {
+					nodes = append(nodes, child(nodes[len(nodes)-1], step))
+				}
+				n := nodes[len(nodes)-1]
+				for _, w := range r.when {
+					satisfy(t, nodes[w.step], &w.cond, bad)
+				}
+				if r.attr != "" {
+					setAttr(n, r.attr, bad)
+				} else {
+					n.Text, n.Children = bad, nil
+				}
+				rep := &rules.Report{}
+				Check(&rules.Checker{Doc: rules.NewDoc(root, invoice.ProfileUnknown), Report: rep, Source: rules.SourceFacturX})
+				for _, f := range rep.Findings {
+					if f.Rule == r.id {
+						if f.Severity != rules.Error || f.Path == "" || !strings.Contains(f.Message, "code list") {
+							t.Errorf("incomplete finding %+v", f)
+						}
+						return
+					}
+				}
+				t.Errorf("%s (%s) not raised:\n%s", r.id, r.ctx, rep)
+			})
+		}
+	}
+}
+
+// child returns the first child of n named name, appended when there is
+// none.
+func child(n *xmltree.Node, name string) *xmltree.Node {
+	if c := n.Elem(name); c != nil {
+		return c
+	}
+	c := &xmltree.Node{Name: name, Space: rules.NSRam, Prefix: "ram", Parent: n, Line: n.Line}
+	n.Children = append(n.Children, c)
+	return c
+}
+
+// setAttr sets the attribute name of n to v.
+func setAttr(n *xmltree.Node, name, v string) {
+	for i := range n.Attrs {
+		if n.Attrs[i].Name == name {
+			n.Attrs[i].Value = v
+			return
+		}
+	}
+	n.Attrs = append(n.Attrs, xmltree.Attr{Name: name, Value: v})
+}
+
+// satisfy edits n so that the predicate c holds on it; bad is the value
+// given to the coded attribute that a codeAttrText predicate compares.
+func satisfy(t *testing.T, n *xmltree.Node, c *codeCond, bad string) {
+	t.Helper()
+	switch c.op {
+	case codeText:
+		m := n
+		for _, step := range strings.Split(c.path, "/") {
+			m = child(m, step)
+		}
+		m.Text, m.Children = c.val, nil
+	case codeAttrValue:
+		setAttr(n, c.attr, c.val)
+	case codeAttrText:
+		m := n
+		for _, step := range strings.Split(c.path, "/") {
+			if step == ".." {
+				m = m.Parent
+			} else {
+				m = child(m, step)
+			}
+		}
+		m.Text, m.Children = bad, nil
+		setAttr(n, c.attr, bad)
+	case codeAnd:
+		satisfy(t, n, &c.sub[0], bad)
+		satisfy(t, n, &c.sub[1], bad)
+	case codeNot:
+		if c.sub[0].op != codeAttr {
+			t.Fatalf("predicate not(%+v) not supported", c.sub[0])
+		}
+		n.Attrs = slices.DeleteFunc(n.Attrs, func(a xmltree.Attr) bool { return a.Name == c.sub[0].attr })
+	default:
+		t.Fatalf("predicate %+v not supported", *c)
+	}
+	if !c.eval(n) {
+		t.Fatalf("predicate %+v still false", *c)
 	}
 }
 
