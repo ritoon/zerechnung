@@ -14,9 +14,25 @@ import (
 // where an entry out of place belongs.
 
 // sortKey is the key of an entry of a catalogue of the READMEs: lower case,
-// without the marks of code and emphasis.
+// without the marks of code and emphasis, nor the flags of the countries.
 func sortKey(s string) string {
-	return strings.NewReplacer("`", "", "*", "").Replace(strings.ToLower(s))
+	s = strings.Map(func(r rune) rune {
+		if isFlagLetter(r) {
+			return -1
+		}
+		return r
+	}, s)
+	return strings.TrimSpace(strings.NewReplacer("`", "", "*", "").Replace(strings.ToLower(s)))
+}
+
+// isFlagLetter reports whether r is a regional indicator symbol, two of
+// which make the emoji flag of a country.
+func isFlagLetter(r rune) bool { return r >= 0x1F1E6 && r <= 0x1F1FF }
+
+// startsWithFlag reports whether s starts with the emoji flag of a country.
+func startsWithFlag(s string) bool {
+	r := []rune(s)
+	return len(r) >= 2 && isFlagLetter(r[0]) && isFlagLetter(r[1])
 }
 
 // checkSorted reports the first entry of list that is not in increasing
@@ -85,9 +101,15 @@ func firstCell(row string) string {
 
 // TestReadmeSorted checks the order of the catalogues of README.md: the
 // countries of What's supported and the packages by name, the limitations by
-// their text.
+// their text. Each country of What's supported starts with its flag.
 func TestReadmeSorted(t *testing.T) {
-	checkSorted(t, "README.md, What's supported", tableRows(readmeSection(t, "README.md", "## What's supported")), firstCell)
+	countries := tableRows(readmeSection(t, "README.md", "## What's supported"))
+	checkSorted(t, "README.md, What's supported", countries, firstCell)
+	for _, row := range countries {
+		if !startsWithFlag(strings.TrimPrefix(row, "| ")) {
+			t.Errorf("README.md, What's supported: %q has no flag: start the country with its emoji flag", short(row))
+		}
+	}
 	checkSorted(t, "README.md, Packages", tableRows(readmeSection(t, "README.md", "## Packages")), firstCell)
 	var items []string
 	for _, l := range readmeSection(t, "README.md", "## Limitations") {
