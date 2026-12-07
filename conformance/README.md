@@ -78,7 +78,7 @@ Les validateurs de référence, téléchargés par `parity.sh` depuis leurs publ
 
 ## Tests sur les artefacts
 
-Le job *Tests sur les artefacts officiels* lance `go test ./...` avec toutes les variables `FX_*` définies (voir la section Tests du [README](../README.md#tests)) et échoue si un test est ignoré : chaque test optionnel tourne donc à chaque pull request.
+Le job *Tests sur les artefacts officiels* lance `go test ./...` avec toutes les variables `FX_*` définies (voir la page [Testing](https://github.com/ritoon/zerechnung/wiki/Testing) du wiki) et échoue si un test est ignoré : chaque test optionnel tourne donc à chaque pull request.
 
 ### Règles levées par la suite
 
@@ -194,7 +194,7 @@ Les écarts avec Mustang viennent de différences entre les références elles-m
 Enfin, le package range dans le profil XRECHNUNG les factures qui déclarent XRechnung 1.2 ou 2.1, et leur applique les règles de XRechnung 3.0.2, règles Peppol des schematrons XRechnung comprises, que Mustang n'y lève pas ; KoSIT refuse ces factures sans les évaluer.
 
 Le package applique les schematrons Factur-X 1.09.2 comme Mustang à MINIMUM, à BASIC WL, à BASIC, à EXTENDED et à EN 16931 dans un PDF Factur-X : mêmes erreurs sur toutes ces factures du corpus, les assertions sur BT-24 étant rapprochées de FX-PROFILE et de FX-SCH-A-000026.
-À un XML EN 16931 seul, il applique les règles CEN 1.3.17 et le XSD CII D16B comme KoSIT, là où Mustang garde le schematron et le XSD Factur-X (voir [Factur-X ou CEN](../README.md#factur-x-ou-cen)) ; sur le corpus, la table `equivalents` rapproche les deux constats (FX-SCH-A-000571 et BR-CL-25 sur les deux exemples au schéma 9958), sans écart.
+À un XML EN 16931 seul, il applique les règles CEN 1.3.17 et le XSD CII D16B comme KoSIT, là où Mustang garde le schematron et le XSD Factur-X (voir [Factur-X or CEN rules](https://github.com/ritoon/zerechnung/wiki/Validating-invoices#factur-x-or-cen-rules) sur le wiki) ; sur le corpus, la table `equivalents` rapproche les deux constats (FX-SCH-A-000571 et BR-CL-25 sur les deux exemples au schéma 9958), sans écart.
 
 ### Cas négatifs
 
