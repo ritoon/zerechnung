@@ -39,14 +39,7 @@ BR-FR-CDV-10_MDT-87
 # règle métier (FX-SCH-A), pour l'essentiel ses listes de codes (codedb,
 # générées dans codedb_gen.go). Aucun test ne met un code hors liste dans
 # ces éléments.
-# 304 règles.
-FX-SCH-A-000034
-FX-SCH-A-000163
-FX-SCH-A-000164
-FX-SCH-A-000166
-FX-SCH-A-000176
-FX-SCH-A-000177
-FX-SCH-A-000192
+# 297 règles.
 FX-SCH-A-000275
 FX-SCH-A-000282
 FX-SCH-A-000287

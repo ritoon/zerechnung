@@ -396,16 +396,18 @@ func missing(expected []string, ref result, diffs []string) []string {
 // Factur-X schematron of EN 16931 to an EN 16931 XML on its own, where this
 // package applies the CEN rules, as KoSIT does: their BR-CL rules check the
 // same elements against the CEN code lists. This package checks the
-// specification identifier BT-24 with FX-PROFILE. A final * matches a
-// prefix.
+// specification identifier BT-24 with FX-PROFILE and FX-SCH-A-000026. A
+// final * matches a prefix.
 var equivalents = map[string][]string{
-	"FX-SCH-A-000493": {"FX-PROFILE-*"}, // BASIC: BT-24
-	"FX-SCH-A-000556": {"FX-PROFILE-*"}, // EN 16931: BT-24
-	"FX-SCH-A-000636": {"FX-PROFILE-*"}, // EXTENDED: BT-24
-	"FX-SCH-A-000571": {"BR-CL-25"},     // EN 16931: scheme of BT-49 (EAS)
-	"FX-SCH-A-000581": {"BR-CL-11"},     // EN 16931: scheme of BT-30 (ICD)
-	"FX-SCH-A-000612": {"BR-CL-23"},     // EN 16931: unit of BT-149
-	"FX-SCH-A-000613": {"BR-CL-23"},     // EN 16931: unit of BT-130
+	"FX-SCH-A-000026": {"FX-PROFILE-*"},                    // MINIMUM: BT-24
+	"FX-SCH-A-000418": {"FX-PROFILE-*", "FX-SCH-A-000026"}, // BASIC WL: BT-24
+	"FX-SCH-A-000493": {"FX-PROFILE-*"},                    // BASIC: BT-24
+	"FX-SCH-A-000556": {"FX-PROFILE-*"},                    // EN 16931: BT-24
+	"FX-SCH-A-000636": {"FX-PROFILE-*"},                    // EXTENDED: BT-24
+	"FX-SCH-A-000571": {"BR-CL-25"},                        // EN 16931: scheme of BT-49 (EAS)
+	"FX-SCH-A-000581": {"BR-CL-11"},                        // EN 16931: scheme of BT-30 (ICD)
+	"FX-SCH-A-000612": {"BR-CL-23"},                        // EN 16931: unit of BT-149
+	"FX-SCH-A-000613": {"BR-CL-23"},                        // EN 16931: unit of BT-130
 }
 
 func matchRule(pattern, rule string) bool {

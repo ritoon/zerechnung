@@ -30,7 +30,7 @@ Les dépôts phive-rules, qui embarque les fichiers de test de tous ses jeux de 
 | Paquet e-Fatura de la GİB (`e-FaturaPaketi (29).zip`, publié sur [ebelge.gib.gov.tr](https://ebelge.gib.gov.tr/efaturamevzuat.html)) : le schematron UBL-TR (`UBL-TR_Main_Schematron.xml`, avec `UBL-TR_Common_Schematron.xml` et `UBL-TR_Codelist.xml`), dont `internal/rules/tr/rules_gen.go` est généré par `internal/rules/tr/gen`, qui vérifie la même somme, et les factures signées de son dossier `xml`, sur lesquelles `TestGIBSamples` (`internal/xmldsig`) vérifie la valeur de signature et les propriétés signées du cachet financier. La GİB n'indique aucune licence : rien n'est copié dans le dépôt | fichiers du 21.08.2026, historique arrêté au 01.07.2026 | SHA-256 de l'archive | `FX_EFATURA` |
 | e-SLOG 2.0, facture électronique slovène de la GZS (Gospodarska zbornica Slovenije) : archive de la documentation anglaise d'août 2020 publiée par ePOS (`e-SLOG-2.0-08-2020-EN.zip`), qui contient le schéma `eSLOG20_INVOIC_v200.xsd`, dont `internal/schema/eslog_tables_gen.go` est généré, et les deux exemples officiels ; la GZS permet le libre usage de ses schémas pour le commerce électronique mais pas la modification de leur contenu, ni le schéma ni les exemples ne sont donc copiés dans le dépôt | 2.0 d'août 2020 | SHA-256 de l'archive et du schéma (vérifiées par `internal/schema/gen`) | `FX_ESLOG` |
 | Schémas XML Facturae 3.2, 3.2.1 et 3.2.2 de [facturae.gob.es](https://www.facturae.gob.es/) (`Facturaev3_2.xml`, `Facturaev3_2_1.xml`, `Facturaev3_2_2.xml`), dont `internal/schema/facturae_tables_gen.go` est généré ; origine des données : Ministerio de Hacienda y Administraciones Públicas - Ministerio de Industria, Energía y Turismo | 3.2.2 | SHA-256 de chacun des 3 fichiers | `FX_FACTURAE_XSD` |
-| Schematrons Factur-X de BASIC, EN 16931 et EXTENDED et leurs listes de codes (`FACTUR-X_<profil>.sch`, `FACTUR-X_<profil>_codedb.xml`) du paquet FeRD ZUGFeRD 2.5.2 | 1.09.2 | SHA-256 de chacun des 6 fichiers | `FX_FACTURX_SCH` |
+| Schematrons Factur-X des cinq profils et leurs listes de codes (`FACTUR-X_<profil>.sch`, `FACTUR-X_<profil>_codedb.xml`) du paquet FeRD ZUGFeRD 2.5.2 | 1.09.2 | SHA-256 de chacun des 10 fichiers | `FX_FACTURX_SCH` |
 | Six exemples FatturaPA 1.2 de l'Agenzia delle Entrate ([fatturapa.gov.it](https://www.fatturapa.gov.it/it/norme-e-regole/documentazione-fattura-elettronica/formato-fatturapa/), `IT01234567890_FPA01.xml` à `FPA03` et `FPR01` à `FPR03`), que leurs conditions d'utilisation interdisent de copier dans le dépôt | 1.2 | SHA-256 de chacun des 6 fichiers | `FX_FATTURAPA` |
 | Schémas XML FatturaPA de l'Agenzia delle Entrate ([fatturapa.gov.it](https://www.fatturapa.gov.it/it/norme-e-regole/documentazione-fattura-elettronica/formato-fatturapa/), `Schema_VFPA12_v1.2.4.xsd` dont `internal/schema/fatturapa_tables_gen.go` est généré, et `Schema_VFPA12_V1.2.3.xsd`, en vigueur jusqu'au 10/01/2027) et schéma xmldsig du W3C ([`xmldsig-core-schema.xsd`](https://www.w3.org/TR/2002/REC-xmldsig-core-20020212/xmldsig-core-schema.xsd)) qu'ils importent ; xmllint (libxml2-utils) y vérifie les mêmes documents que le paquet | 1.2.4 et 1.2.3 | SHA-256 de chacun des 3 fichiers | `FX_FATTURAPA_XSD` |
 | Schémas XML Finvoice 3.0 et 2.01 de Finanssiala ([page Finvoice](https://www.finanssiala.fi/en/topics/finvoice-standard/), dont le matériel est « freely usable »), dont `internal/schema/finvoice_tables_gen.go` et `finvoice201_tables_gen.go` sont générés, exemples 2.01 de Finanssiala (`Mallilaskut.zip`) et exemples 3.0 du guide d'application des factures d'électricité d'Energiateollisuus (`energia-esimerkit.zip`) ; la licence de ces derniers n'est pas indiquée, les exemples ne sont donc pas copiés dans le dépôt | schémas modifiés le 17.12.2020 (3.0) et le 1.4.2013 (2.01), exemples de 2016 (2.01) et du 21.9.2020 (3.0) | SHA-256 de chacun des 4 fichiers, et des 2 schémas par `internal/schema/gen` | `FX_FINVOICE` |
@@ -85,8 +85,8 @@ Le job *Tests sur les artefacts officiels* lance `go test ./...` avec toutes les
 Le job compile aussi la suite avec l'étiquette `ruletrace` : chaque binaire de test écrit alors dans `rules.txt` les règles des findings qu'il rapporte (`ZERECHNUNG_RULE_TRACE`, voir [`internal/rules/trace_ruletrace.go`](../internal/rules/trace_ruletrace.go)), et `TestRuleCoverage` ([`rulecoverage_test.go`](../rulecoverage_test.go)) vérifie ensuite que chaque règle des catalogues (`validate.Catalog` de tous les jeux de règles, `ContainerCatalog` et `SignatureCatalog`), plus `XML`, `CII` et les règles de `fatturapa.VerifySignature`, est levée par au moins un test.
 C'est la version dynamique des tests `TestCatalogComplete`, qui lisent les sources : une règle écrite qu'aucun test ne fait échouer peut être inatteignable, ou fausse sans qu'aucun test ne le voie.
 
-La suite lève 3 845 des 4 345 règles.
-Les 500 autres sont listées, par famille, dans [`testdata/rule-coverage.txt`](../testdata/rule-coverage.txt).
+La suite lève 4 095 des 4 591 règles.
+Les 496 autres sont listées, par famille, dans [`testdata/rule-coverage.txt`](../testdata/rule-coverage.txt).
 Le test échoue sur une règle qu'aucun test ne lève et que la liste ne cite pas, comme sur une règle de la liste qu'un test lève : la liste ne peut que raccourcir.
 Les règles du schéma XSD, du conteneur PDF et de ses signatures (SIG-01 à SIG-14), de syntaxe CII et UBL du CEN (CII-SR, CII-DT, UBL-CR, UBL-SR et UBL-DT, voir les tests `TestSyntaxTables` de [`internal/rules/en16931`](../internal/rules/en16931/syntax_test.go) et de [`internal/rules/ubl`](../internal/rules/ubl/syntax_test.go)) et de tous les jeux nationaux (BR-FR, BR-DE, Chorus Pro, Peppol, BR-NL, BR-IT, SK, HR-BR) sont toutes levées.
 Les manques sont dans :
@@ -94,7 +94,7 @@ Les manques sont dans :
 | Jeu de règles | Non levées | Familles |
 |---|---|---|
 | EN 16931 | 4 sur 1 689 | BR-CO-05 à 08, que le schematron UBL EXTENDED-CTC-FR réduit à `true()` |
-| Factur-X | 304 sur 385 | listes de codes du schematron Factur-X 1.09.2 (FX-SCH-A) |
+| Factur-X | 297 sur 589 | listes de codes des schematrons Factur-X 1.09.2 de BASIC, EN 16931 et EXTENDED (FX-SCH-A) ; celles de MINIMUM et BASIC WL sont toutes levées par `TestLightCodeLists` de [`internal/rules/facturx`](../internal/rules/facturx/codedb_test.go) |
 | CIUS-PT | 29 sur 369 | formats DT-CIUS-PT (26), BR-AA, UBL-SR-38 |
 | CIUS-RO | 7 sur 123 | assertions du schematron 1.0.9 qui ne peuvent pas échouer : BR-DEC-RO-13, BR-DEC-RO-15, BR-DEC-RO-23, BR-RO-A051, BR-RO-A052, BR-RO-A500, BR-RO-L1019 |
 | Statuts CDAR (BR-FR-CDV) | 6 sur 43 | assertions du schematron qui ne peuvent pas échouer : cinq testent l'élément de contexte lui-même (BR-FR-CDV-01_MDG-3, BR-FR-CDV-04_MDG-4, BR-FR-CDV-05_MDG-9, BR-FR-CDV-06_MDT-21, BR-FR-CDV-10_MDT-87), BR-FR-CDV-07_MDT-38_no contient `count(…) ge 0` |
@@ -110,7 +110,7 @@ go test -run '^TestRuleCoverage$' . -rule-coverage rules.txt
 ### Catalogues écrits à la main
 
 La plupart des catalogues de règles sont générés par `go generate` à partir de l'artefact officiel, et leur générateur vérifie celui-ci.
-Les règles BR-DE, BR-FR et BR-FXEXT sont réécrites à la main : un test compare leur catalogue aux assertions de l'artefact.
+Les règles BR-DE, BR-FR et BR-FXEXT, et celles des profils Factur-X MINIMUM et BASIC WL, sont réécrites à la main : un test compare leur catalogue aux assertions de l'artefact.
 Ce test vérifie les identifiants et le niveau de chaque assertion, ainsi que leur ordre pour BR-DE et BR-FR, dont les catalogues suivent l'ordre du schematron.
 Une nouvelle version qui ajoute, retire, renomme ou réordonne une assertion, ou qui change son niveau, fait échouer le test jusqu'à ce que le paquet suive.
 Le jeu néerlandais a le même test, `TestSchematron` dans [`internal/rules/nl`](../internal/rules/nl/artefacts_test.go).
@@ -120,10 +120,13 @@ Le jeu néerlandais a le même test, `TestSchematron` dans [`internal/rules/nl`]
 | BR-DE, XRechnung 3.0.2, CII et UBL | `TestSchematron` dans [`internal/rules/de`](../internal/rules/de/schematron_test.go) | XSLT de validation XRechnung de la configuration KoSIT (`FX_KOSIT_CONF`) |
 | BR-FR, CII et UBL | `TestSchematron` dans [`internal/rules/fr`](../internal/rules/fr/schematron_test.go) | chaque copie de `BR-FR-Flux2-Schematron-CII.sch` et `BR-FR-Flux2-Schematron-UBL.sch` dans France_RFE (`FX_FNFE`) |
 | BR-FXEXT, Factur-X EXTENDED | `TestExtendedSchematron` dans [`internal/rules/facturx`](../internal/rules/facturx/schematron_test.go) | `FACTUR-X_EXTENDED.sch` 1.09.2 (`FX_FACTURX_SCH`) |
+| Factur-X MINIMUM et BASIC WL | `TestLightSchematrons` dans [`internal/rules/facturx`](../internal/rules/facturx/schematron_test.go) | `FACTUR-X_MINIMUM.sch` et `FACTUR-X_BASIC-WL.sch` 1.09.2 (`FX_FACTURX_SCH`) |
 
-Aucun test ne compare encore les règles MINIMUM et BASIC WL du paquet `facturx`.
-Elles suivent les schematrons Factur-X 1.09 du 10/06/2026, qui ne font pas partie des artefacts.
-France_RFE fournit un schematron BASIC WL 1.09.2 qui nomme ses assertions autrement : une comparaison demanderait d'abord une table de correspondance.
+Les schematrons MINIMUM et BASIC WL n'ont pas de niveau : toutes leurs assertions sont des erreurs.
+Leurs listes de codes sont générées dans `codedb_gen.go`, comme celles des trois autres profils.
+`TestLightSchematrons` admet deux écarts, chacun justifié dans la table `lightUnimplemented` de [`schematron_test.go`](../internal/rules/facturx/schematron_test.go).
+D'abord, les assertions que le paquet n'implémente pas : celles que le XSD du profil impose déjà, celles qui ne peuvent pas échouer, et celles sur BT-24, que vérifient FX-PROFILE et FX-SCH-A-000026.
+Ensuite, les règles du paquet absentes des schematrons : FX-DATE, FX-MIN-CO-15 et FX-NOT-USED.
 
 ## veraPDF sur les PDF convertis
 
@@ -190,7 +193,7 @@ Avec KoSIT, toutes les factures comparées ont les mêmes erreurs.
 Les écarts avec Mustang viennent de différences entre les références elles-mêmes : Mustang n'applique pas Peppol BIS 3.0 aux factures UBL Peppol du corpus, ni la configuration KoSIT aux factures XRechnung (niveaux des règles, et XSD CII D16B complet là où Mustang garde le XSD Factur-X EN 16931), et embarque le schematron XRechnung 2.4.0, quand KoSIT et le package appliquent la version 2.6.0.
 Enfin, le package range dans le profil XRECHNUNG les factures qui déclarent XRechnung 1.2 ou 2.1, et leur applique les règles de XRechnung 3.0.2, règles Peppol des schematrons XRechnung comprises, que Mustang n'y lève pas ; KoSIT refuse ces factures sans les évaluer.
 
-Le package applique les schematrons Factur-X 1.09.2 comme Mustang à BASIC, à EXTENDED et à EN 16931 dans un PDF Factur-X : mêmes erreurs sur toutes ces factures du corpus, les assertions sur BT-24 étant rapprochées de FX-PROFILE.
+Le package applique les schematrons Factur-X 1.09.2 comme Mustang à MINIMUM, à BASIC WL, à BASIC, à EXTENDED et à EN 16931 dans un PDF Factur-X : mêmes erreurs sur toutes ces factures du corpus, les assertions sur BT-24 étant rapprochées de FX-PROFILE et de FX-SCH-A-000026.
 À un XML EN 16931 seul, il applique les règles CEN 1.3.17 et le XSD CII D16B comme KoSIT, là où Mustang garde le schematron et le XSD Factur-X (voir [Factur-X ou CEN](../README.md#factur-x-ou-cen)) ; sur le corpus, la table `equivalents` rapproche les deux constats (FX-SCH-A-000571 et BR-CL-25 sur les deux exemples au schéma 9958), sans écart.
 
 ### Cas négatifs

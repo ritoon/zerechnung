@@ -18,9 +18,7 @@ import (
 // BR-54): only plain and DETAIL lines (subtype BT-X-8) are summed, the
 // logistics service charges (BG-X-42) count as charges, the charges
 // collected on behalf of a third party (BG-34) are added to the amount due,
-// and the sums get a tolerance of 0.01 per amount summed. The MINIMUM and
-// BASIC WL schematrons of Factur-X 1.09 hold some of the BR-FXEXT-*-08
-// rules too (see vatTotals).
+// and the sums get a tolerance of 0.01 per amount summed.
 //
 // As elsewhere in the package, the rules follow the XPath of the XSLT. Some
 // consequences are worth knowing:
@@ -65,6 +63,15 @@ var fxextCategories = [...]fxextCategory{
 var characteristicCodes = sync.OnceValue(func() map[string]bool {
 	return codeSet("A AAA AAB AAC AAD AAF AAG AAH AAI AAJ AAK AAM AAN AAO AAP AAQ AAR AAS AAT AAU AAV AAW AAX AAY AAZ ABA ABB ABC ABD ABE ABF ABG ABH ABI ABJ ABK ABL ABM ABN ABO ABP ABS ABT ABX ABY ABZ ACA ACE ACG ACN ACP ACS ACV ACW ACX ADR ADS ADT ADU ADV ADW ADX ADY ADZ AEA AEB AEC AED AEE AEF AEG AEH AEI AEJ AEK AEL AEM AEN AEO AEP AEQ AER AES AET AEU AEV AEW AEX AEY AEZ AF AFA AFB AFC AFD AFE AFF AFG AFH AFI AFJ AFK AFL AFM AFN AFO AFP AFQ AFR AFS AFT AFU AFV AFW AFX B BL BMY BMZ BNA BNB BNC BND BNE BNF BNG BNH BNI BNJ BNK BNL BNM BNN BNO BNP BNQ BNR BNS BNT BNU BNV BNW BNX BNY BNZ BR BRA BRB BRC BRD BRE BRF BRG BRH BRI BRJ BRK BRL BRM BRN BRO BRP BRQ BRR BRS BRT BRU BRV BS BSW BSX BSY BSZ BTA BTB BTC BTD BTE BTF BTG BTH BTI BTJ BTK BTL BTM BW CHN CHO CM CT CV CZ D DI DL DN DP DR DS DW E EA F FI FL FN FV GG GW HF HM HT IB ID L LM LN LND M MO MW N OD PRS PTN RA RF RJ RMW RP RUN RY SQ T TC TH TN TT VGM VH VW WA WD WM WU XH XQ XZ YS ZAL ZAS ZB ZBI ZC ZCA ZCB ZCE ZCL ZCO ZCR ZCU ZFE ZFS ZGE ZH ZK ZMG ZMN ZMO ZN ZNA ZNB ZNI ZO ZP ZPB ZS ZSB ZSE ZSI ZSL ZSN ZTA ZTE ZTI ZV ZW ZWA ZZN ZZR ZZZ BEST_BEFORE_DATE COLOR_TEXT COMMISSION DEPOSIT_SYSTEM DEPOSIT_TYPE ENERGY_CLASS EXPIRATION_DATE FEE KIND_OF_ARTICLE MATERIAL METER_LOCATION METER_NUMBER ORGANIC_CONTROL_BODY PACKAGING_MATERIAL PACKAGING_TYPE PROMOTIONAL_VARIANT SEAL_NUMBER SIZE_CODE SIZE_TEXT TRADING_UNIT WASTE_CODE WASTE_FRACTION WEEE_NUMBER")
 })
+
+// codeSet returns the set of the codes of s, separated by spaces.
+func codeSet(s string) map[string]bool {
+	m := map[string]bool{}
+	for _, c := range strings.Fields(s) {
+		m[c] = true
+	}
+	return m
+}
 
 // dateTime205 is the pattern of BR-FXEXT-CII-DT-097a. \d of XPath matches
 // any decimal digit, \s the XML white space.
@@ -112,7 +119,7 @@ func (k *checker) extended() {
 		}
 	}
 	k.extTotals()
-	k.vatTotals(true)
+	k.vatTotals()
 }
 
 // extWalk visits the whole document once: BR-FXEXT-03 (tax registrations
@@ -557,14 +564,14 @@ func (s *taxSelection) reasonDesc() string {
 }
 
 // categorySums returns the sum, each part rounded to 2 decimals, of the net
-// amounts of the lines, minus the allowances, plus the charges and the
-// logistics service charges that s selects, and the number of amounts
-// summed. With detailOnly, only plain and DETAIL lines count.
-func (k *checker) categorySums(s *taxSelection, detailOnly bool) (invoice.Decimal, int) {
+// amounts of the plain and DETAIL lines, minus the allowances, plus the
+// charges and the logistics service charges that s selects, and the number
+// of amounts summed.
+func (k *checker) categorySums(s *taxSelection) (invoice.Decimal, int) {
 	n := 0
 	lines := invoice.NewDecimal(0, 0)
 	for _, l := range k.d.Lines {
-		if detailOnly && !summed(l.Elem("AssociatedDocumentLineDocument")) {
+		if !summed(l.Elem("AssociatedDocumentLineDocument")) {
 			continue
 		}
 		lts := l.Elem("SpecifiedLineTradeSettlement")
@@ -612,10 +619,8 @@ func (k *checker) categorySums(s *taxSelection, detailOnly bool) (invoice.Decima
 
 // vatTotals implements the rules of context
 // //ram:ApplicableHeaderTradeSettlement/ram:ApplicableTradeTax: the
-// BR-FXEXT-*-08 rules (on the breakdowns of type VAT), BR-FXEXT-S-09b and,
-// for MINIMUM, BR-FXEXT-G-08. detailOnly is set for EXTENDED, whose rules
-// only sum plain and DETAIL lines.
-func (k *checker) vatTotals(detailOnly bool) {
+// BR-FXEXT-*-08 rules (on the breakdowns of type VAT) and BR-FXEXT-S-09b.
+func (k *checker) vatTotals() {
 	for _, tt := range kids(k.d.Settlement) {
 		if tt.Name != "ApplicableTradeTax" {
 			continue
@@ -623,19 +628,12 @@ func (k *checker) vatTotals(detailOnly bool) {
 		vat := strings.ToUpper(text(tt.Elem("TypeCode"))) == "VAT"
 		for i := range fxextCategories {
 			c := &fxextCategories[i]
-			if vat && hasCategory(tt, c.code) && (k.applies(c.b) || k.applies(c.ini) || k.applies(c.rev)) {
-				k.categoryBasis08(tt, c, detailOnly)
+			if vat && hasCategory(tt, c.code) {
+				k.categoryBasis08(tt, c)
 			}
 		}
-		if hasCategory(tt, "S") && k.applies("BR-FXEXT-S-09b") {
+		if hasCategory(tt, "S") {
 			k.brS09b(tt)
-		}
-		if k.applies("BR-FXEXT-G-08") {
-			for _, cc := range tt.Children {
-				if cc.Name == "CategoryCode" && cc.Text == "G" {
-					k.brG08(tt, cc)
-				}
-			}
 		}
 	}
 }
@@ -645,7 +643,7 @@ func (k *checker) vatTotals(detailOnly bool) {
 // lines, charges and logistics service charges minus the allowances of the
 // category and rate (ini) or of the category, rate and exemption reason
 // (rev), within 0.01 per amount summed; b requires one of them.
-func (k *checker) categoryBasis08(tt *xmltree.Node, c *fxextCategory, detailOnly bool) {
+func (k *checker) categoryBasis08(tt *xmltree.Node, c *fxextCategory) {
 	basisNode := tt.Elem("BasisAmount")
 	basis, okB := rules.Dec(basisNode)
 	s := taxSelection{cat: c.code, byRate: c.rate,
@@ -663,9 +661,9 @@ func (k *checker) categoryBasis08(tt *xmltree.Node, c *fxextCategory, detailOnly
 		}
 		return
 	}
-	ini, nIni := k.categorySums(&s, detailOnly)
+	ini, nIni := k.categorySums(&s)
 	s.byReason = true
-	rev, nRev := k.categorySums(&s, detailOnly)
+	rev, nRev := k.categorySums(&s)
 	iniOK, revOK := within(basis, ini, tolerance(nIni)), within(basis, rev, tolerance(nRev))
 	if !iniOK {
 		k.fail(c.ini, loc, "VAT breakdown of %s: the taxable amount (BT-116) %s is not %s (lines, charges and logistics service charges minus allowances of that category and rate) within %s",
@@ -697,26 +695,12 @@ func (k *checker) brS09b(tt *xmltree.Node) {
 	want := basis.Mul(rate).Div(hundred, basis.Scale()+rate.Scale()+2).RoundHalfCeil(2)
 	s := taxSelection{cat: "S", rate: rate, byRate: true,
 		reasonText: tt.Elem("ExemptionReason").Normalized(), reasonCode: tt.Elem("ExemptionReasonCode").Normalized()}
-	_, nIni := k.categorySums(&s, true)
+	_, nIni := k.categorySums(&s)
 	s.byReason = true
-	_, nRev := k.categorySums(&s, true)
+	_, nRev := k.categorySums(&s)
 	if within(calc, want, tolerance(nRev)) || within(calc, want, tolerance(nIni)) {
 		return
 	}
 	k.fail("BR-FXEXT-S-09b", calcNode, "standard rated VAT breakdown at %s%%: the tax amount (BT-117) %s is not %s (taxable amount %s × rate) within %s",
 		valueOf(tt.Elem("RateApplicablePercent")), valueOf(calcNode), want, valueOf(tt.Elem("BasisAmount")), tolerance(nIni))
-}
-
-// brG08 implements BR-FXEXT-G-08 of the MINIMUM schematron
-// (FX-SCH-A-000310): the taxable amount of an export breakdown is the sum of
-// its plain and DETAIL lines, charges and logistics service charges minus
-// allowances, within 0.01 per amount summed.
-func (k *checker) brG08(tt, cc *xmltree.Node) {
-	basisNode := tt.Elem("BasisAmount")
-	basis, ok := rules.Dec(basisNode)
-	want, n := k.categorySums(&taxSelection{cat: "G"}, true)
-	if !ok || !within(basis, want, tolerance(n)) {
-		k.fail("BR-FXEXT-G-08", or(basisNode, cc), "VAT breakdown of category G: the taxable amount (BT-116) %s is not %s (lines, charges and logistics service charges minus allowances of the category) within %s",
-			valueOf(basisNode), want, tolerance(n))
-	}
 }

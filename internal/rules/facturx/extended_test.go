@@ -111,6 +111,8 @@ var extCases = []extCase{
 	{"BR-FXEXT-AE-01 BR-FXEXT-AE-08 unused breakdown", extUnused("AE", "0", "1.00"), "BR-FXEXT-AE-01 BR-FXEXT-AE-08b BR-FXEXT-AE-08ini BR-FXEXT-AE-08rev"},
 	{"BR-FXEXT-IC-01 unused breakdown", extUnused("K", "0", "0.00"), "BR-FXEXT-IC-01"},
 	{"BR-FXEXT-G-01 unused breakdown", extUnused("G", "0", "0.00"), "BR-FXEXT-G-01"},
+	{"BR-FXEXT-IC-08 unused breakdown with an amount", extUnused("K", "0", "1.00"), "BR-FXEXT-IC-01 BR-FXEXT-IC-08b BR-FXEXT-IC-08ini BR-FXEXT-IC-08rev"},
+	{"BR-FXEXT-G-08 unused breakdown with an amount", extUnused("G", "0", "1.00"), "BR-FXEXT-G-01 BR-FXEXT-G-08b BR-FXEXT-G-08ini BR-FXEXT-G-08rev"},
 	{"BR-FXEXT-O-01 BR-FXEXT-O-08 unused breakdown", extUnused("O", "", "1.00"), "BR-FXEXT-O-01 BR-FXEXT-O-08b BR-FXEXT-O-08ini BR-FXEXT-O-08rev"},
 	{"BR-FXEXT-AF-01 BR-FXEXT-AF-08 unused IGIC breakdown", extUnused("L", "7.00", "1.00"), "BR-FXEXT-AF-01 BR-FXEXT-AF-08b BR-FXEXT-AF-08ini BR-FXEXT-AF-08rev"},
 	{"BR-FXEXT-AG-01 BR-FXEXT-AG-08 unused IPSI breakdown", extUnused("M", "10.00", "1.00"), "BR-FXEXT-AG-01 BR-FXEXT-AG-08b BR-FXEXT-AG-08ini BR-FXEXT-AG-08rev"},

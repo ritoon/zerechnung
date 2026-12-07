@@ -2,19 +2,18 @@ package facturx
 
 import (
 	"strings"
-	"sync"
 	"unicode/utf8"
 
-	"github.com/ritoon/zerechnung/internal/codes"
 	"github.com/ritoon/zerechnung/internal/rules"
 	"github.com/ritoon/zerechnung/internal/xmltree"
 	"github.com/ritoon/zerechnung/invoice"
 )
 
-// This file holds the rules of the MINIMUM and BASIC WL schematrons. Each
-// function names the contexts of the official rules it implements; the rule
-// table gives the profiles each rule belongs to, and fail drops the findings
-// of the rules that do not belong to the profile checked.
+// This file holds the rules of the MINIMUM and BASIC WL schematrons of
+// Factur-X 1.09.2, except their code lists (see codedb.go). Each function
+// names the contexts of the official rules it implements; the rule table
+// gives the profiles each rule belongs to, and fail drops the findings of
+// the rules that do not belong to the profile checked.
 
 var (
 	one       = invoice.DecimalFromInt(1)
@@ -25,33 +24,6 @@ var (
 // official schematron: ISO 3166-1 alpha-2 codes plus EL (Greece), XI
 // (Northern Ireland) and 1A (Kosovo).
 const vatPrefixes = " 1A AD AE AF AG AI AL AM AN AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BL BJ BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH EL ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XI YE YT ZA ZM ZW "
-
-// Code lists of the Factur-X code database used by the MINIMUM and BASIC
-// WL schematrons.
-var (
-	// invoiceTypeCodes is the UNTDID 1001 subset of the invoice type code
-	// (BT-3), code list 2.
-	invoiceTypeCodes = sync.OnceValue(func() map[string]bool {
-		return codeSet("71 80 81 82 83 84 102 130 202 203 204 211 218 219 261 262 295 296 308 325 326 331 380 381 382 383 384 385 386 387 388 389 390 393 394 395 396 420 456 457 458 471 472 473 500 501 502 503 527 532 553 575 623 633 751 780 817 870 875 876 877 935")
-	})
-	// vatCategoryCodes is the UNTDID 5305 subset of the VAT category codes.
-	vatCategoryCodes = sync.OnceValue(func() map[string]bool { return codeSet("AE E G K L M O S Z") })
-	// vatDateCodes is the UNTDID 2005 subset of the VAT point date code (BT-8).
-	vatDateCodes = codeSet("5 29 72")
-	// allowanceReasonCodes is the UNTDID 5189 subset of the document level
-	// allowance reason code (BT-98).
-	allowanceReasonCodes = sync.OnceValue(func() map[string]bool {
-		return codeSet("41 42 60 62 63 64 65 66 67 68 70 71 88 95 100 102 103 104 105")
-	})
-)
-
-func codeSet(s string) map[string]bool {
-	m := map[string]bool{}
-	for _, c := range strings.Fields(s) {
-		m[c] = true
-	}
-	return m
-}
 
 // walkState collects what the rules need from the whole document.
 type walkState struct {
@@ -76,12 +48,8 @@ func (k *checker) light() {
 	k.parties()
 	k.totals()
 	k.breakdown(&w)
-	k.vatTotals(false)
 	k.period()
 	k.allowances()
-	if k.p == mMin {
-		k.lines()
-	}
 	k.payment()
 	k.structure()
 	k.unused()
@@ -480,7 +448,6 @@ func (k *checker) breakdown(w *walkState) {
 		if n := count(tt, "BasisAmount"); n != 1 {
 			k.fail("FX-SCH-A-000177", tt, "ram:BasisAmount must occur exactly once in ram:ApplicableTradeTax (found %d)", n)
 		}
-		k.taxCodes(tt)
 
 		for _, cc := range tt.Children {
 			if cc.Name != "CategoryCode" {
@@ -500,15 +467,9 @@ func (k *checker) breakdown(w *walkState) {
 				k.zeroTax("BR-AE-09", tt, calc, "AE")
 				k.exemption("BR-AE-10", tt, "AE")
 			case "G":
-				if k.p == mMin {
-					k.categoryBasis("BR-G-08", tt, basis, "G", true)
-				}
 				k.zeroTax("BR-G-09", tt, calc, "G")
 				k.exemption("BR-G-10", tt, "G")
 			case "K":
-				if k.p == mMin {
-					k.categoryBasis("BR-IC-08", tt, basis, "K", true)
-				}
 				k.zeroTax("BR-IC-09", tt, calc, "K")
 				k.exemption("BR-IC-10", tt, "K")
 				d := k.d
@@ -528,14 +489,10 @@ func (k *checker) breakdown(w *walkState) {
 			k.noExemption("BR-AG-10", tt, "M")
 		}
 		if hasCategory(tt, "O") {
-			if k.p == mMin {
-				k.categoryBasis("BR-O-08", tt, basis, "O", false)
-			}
 			k.zeroTax("BR-O-09", tt, calc, "O")
 			k.exemption("BR-O-10", tt, "O")
 			if w.nonOTax {
 				k.fail("BR-O-11", tt, "an invoice with a VAT breakdown of category O (not subject to VAT) cannot contain other VAT categories")
-				k.fail("BR-O-12", tt, "an invoice with a VAT breakdown of category O (not subject to VAT) cannot contain lines of other VAT categories")
 			}
 			if w.nonOCatTax {
 				k.fail("BR-O-13", tt, "an invoice with a VAT breakdown of category O (not subject to VAT) cannot contain allowances of other VAT categories")
@@ -590,45 +547,6 @@ func (k *checker) brS09(tt, basis, calc, rate *xmltree.Node) {
 	k.fail("BR-S-09", or(calc, tt), "standard rated VAT breakdown: the tax amount (BT-117) %s is not the taxable amount (BT-116) %s × rate (BT-119) %s%%", valueOf(calc), valueOf(basis), valueOf(rate))
 }
 
-// categoryBasis implements BR-G-08, BR-IC-08 (tolerance: BT-116 - 1 <= sum
-// < BT-116 + 1) and BR-O-08 (exact): the taxable amount of the category is
-// the sum of its line net amounts plus charges minus allowances, each sum
-// rounded to 2 decimals. Only the first amount of an allowance or charge
-// counts (ram:ActualAmount[1]).
-func (k *checker) categoryBasis(id string, tt, basis *xmltree.Node, cat string, tolerance bool) {
-	var lines invoice.Decimal
-	for _, l := range k.d.Lines {
-		lts := l.Elem("SpecifiedLineTradeSettlement")
-		for _, t := range kids(lts) {
-			if t.Name == "ApplicableTradeTax" && hasCategory(t, cat) {
-				lines = lines.Add(rules.SumDec(lts.FindAll("SpecifiedTradeSettlementLineMonetarySummation/LineTotalAmount")))
-				break
-			}
-		}
-	}
-	var allowances, charges invoice.Decimal
-	for _, ac := range kids(k.d.Settlement) {
-		if ac.Name != "SpecifiedTradeAllowanceCharge" || !hasCategory(ac.Elem("CategoryTradeTax"), cat) {
-			continue
-		}
-		charge, ok := xsBoolean(text(ac.Elem("ChargeIndicator").Elem("Indicator")))
-		amount, okA := rules.Dec(ac.Elem("ActualAmount"))
-		switch {
-		case !ok || !okA:
-		case charge:
-			charges = charges.Add(amount)
-		default:
-			allowances = allowances.Add(amount)
-		}
-	}
-	want := lines.RoundHalfCeil(2).Add(charges.RoundHalfCeil(2)).Sub(allowances.RoundHalfCeil(2))
-	b, ok := rules.Dec(basis)
-	if ok && (tolerance && b.Sub(one).Cmp(want) <= 0 && b.Add(one).Cmp(want) > 0 || !tolerance && b.Equal(want)) {
-		return
-	}
-	k.fail(id, or(basis, tt), "the taxable amount (BT-116) of category %s is %s, expected %s (lines plus charges minus allowances of the category)", cat, valueOf(basis), want)
-}
-
 // zeroTax requires a VAT category tax amount of 0.
 func (k *checker) zeroTax(id string, tt, calc *xmltree.Node, cat string) {
 	if v, ok := rules.Dec(calc); !ok || !v.IsZero() {
@@ -647,27 +565,6 @@ func (k *checker) exemption(id string, tt *xmltree.Node, cat string) {
 func (k *checker) noExemption(id string, tt *xmltree.Node, cat string) {
 	if tt.Elem("ExemptionReason") != nil || tt.Elem("ExemptionReasonCode") != nil {
 		k.fail(id, tt, "the VAT breakdown of category %s cannot have an exemption reason (BT-120) or reason code (BT-121)", cat)
-	}
-}
-
-// taxCodes checks the code values of a ram:ApplicableTradeTax or
-// ram:CategoryTradeTax (FX-SCH-A-000023, 000179, 000180).
-func (k *checker) taxCodes(tt *xmltree.Node) {
-	for _, ch := range tt.Children {
-		switch ch.Name {
-		case "TypeCode":
-			if ch.Text != "" && ch.Text != "VAT" {
-				k.fail("FX-SCH-A-000023", ch, "the tax type code %q is not allowed: it must be VAT", ch.Text)
-			}
-		case "CategoryCode":
-			if ch.Text != "" && !vatCategoryCodes()[ch.Text] {
-				k.fail("FX-SCH-A-000179", ch, "the VAT category code %q is not allowed (expected AE, E, G, K, L, M, O, S or Z)", ch.Text)
-			}
-		case "DueDateTypeCode":
-			if ch.Text != "" && !vatDateCodes[ch.Text] {
-				k.fail("FX-SCH-A-000180", ch, "the VAT point date code (BT-8) %q is not allowed (expected 5, 29 or 72)", ch.Text)
-			}
-		}
 	}
 }
 
@@ -823,22 +720,10 @@ func (k *checker) allowances() {
 		}
 		k.decimals(ids[4], ac.Elem("ActualAmount"))
 		k.decimals(ids[5], ac.Elem("BasisAmount"))
-		for _, rc := range ac.Children {
-			if rc.Name != "ReasonCode" || rc.Text == "" {
-				continue
-			}
-			if kind == 0 && !allowanceReasonCodes()[rc.Text] {
-				k.fail("FX-SCH-A-000186", rc, "the allowance reason code (BT-98) %q is not in the UNTDID 5189 subset of EN 16931", rc.Text)
-			}
-			if _, list := rc.LookupAttr("listID"); kind == 1 && !list && !codes.ChargeReason(rc.Text) {
-				k.fail("FX-SCH-A-000376", rc, "the charge reason code (BT-105) %q is not in UNTDID 7161", rc.Text)
-			}
-		}
 		for _, t := range ac.Children {
 			if t.Name != "CategoryTradeTax" {
 				continue
 			}
-			k.taxCodes(t)
 			for i := range vatCategories {
 				c := &vatCategories[i]
 				if !hasCategory(t, c.code) {
@@ -857,48 +742,12 @@ func (k *checker) allowances() {
 	}
 }
 
-// lineCategories lists the VAT categories of the line rules of the MINIMUM
-// schematron: the identifiers required (…-02) and a rate of 0 (…-05).
-var lineCategories = [...]struct {
-	code, ids, rate string
-	vatIDs          idsRule
-	need            string
-}{
-	{"E", "BR-E-02", "BR-E-05", idsSellerTax, sellerTaxIDs},
-	{"G", "BR-G-02", "BR-G-05", idsSellerVAT, "the seller VAT identifier (BT-31) or tax representative VAT identifier (BT-63)"},
-	{"K", "BR-IC-02", "BR-IC-05", idsIntraCommunity, "the seller (or tax representative) and the buyer VAT identifiers"},
-}
-
-// lines implements the line rules of the MINIMUM schematron (BR-E-02,
-// BR-E-05, BR-G-02, BR-G-05, BR-IC-02, BR-IC-05), whose context cannot occur
-// in a MINIMUM invoice that matches its schema.
-func (k *checker) lines() {
-	for _, l := range k.d.Lines {
-		for _, t := range kids(l.Elem("SpecifiedLineTradeSettlement")) {
-			if t.Name != "ApplicableTradeTax" {
-				continue
-			}
-			for i := range lineCategories {
-				c := &lineCategories[i]
-				if !hasCategory(t, c.code) {
-					continue
-				}
-				if !k.hasIDs(c.vatIDs) {
-					k.fail(c.ids, t, "an invoice line with VAT category %s requires %s", c.code, c.need)
-				}
-				if r, ok := rules.Dec(t.Elem("RateApplicablePercent")); !ok || !r.IsZero() {
-					k.fail(c.rate, t, "the VAT rate of an invoice line with VAT category %s must be 0", c.code)
-				}
-			}
-		}
-	}
-}
-
 // payment implements the rules of the contexts
 // //ram:SpecifiedTradeSettlementPaymentMeans (BR-49, BR-50, BR-61,
-// BR-CO-27), //ram:ApplicableTradeSettlementFinancialCard (BR-51) and
-// ram:InvoiceReferencedDocument (BR-55).
+// CII-SR-470), ram:InvoiceReferencedDocument (BR-55) and, for the payment
+// means type codes, /rsm:CrossIndustryInvoice (CII-SR-467).
 func (k *checker) payment() {
+	first, seen, reported := "", false, false // CII-SR-467: the first payment means type code, normalized
 	for _, pm := range kids(k.d.Settlement) {
 		switch pm.Name {
 		case "InvoiceReferencedDocument":
@@ -914,16 +763,21 @@ func (k *checker) payment() {
 		if tc == nil {
 			k.fail("BR-49", pm, "the payment instruction (BG-16) has no payment means type code (BT-81)")
 		}
+		for _, c := range pm.Children {
+			if c.Name != "TypeCode" {
+				continue
+			}
+			switch v := normalizeSpace(c.Text); {
+			case !seen:
+				first, seen = v, true
+			case v != first && !reported:
+				k.fail("CII-SR-467", c, "the payment means type code (BT-81) %q differs from the first one, %q: all payment instructions use the same payment means", v, first)
+				reported = true
+			}
+		}
 		iban, prop := false, false
 		for _, acc := range pm.Children {
-			switch acc.Name {
-			case "ApplicableTradeSettlementFinancialCard":
-				if id := acc.Elem("ID"); normalizedLen(text(id)) > 10 {
-					k.fail("BR-51", id, "the payment card primary account number (BT-87) has %d characters: at most 10 may be shown (the first 6 and the last 4 digits)", normalizedLen(text(id)))
-				}
-				continue
-			case "PayeePartyCreditorFinancialAccount":
-			default:
+			if acc.Name != "PayeePartyCreditorFinancialAccount" {
 				continue
 			}
 			i, p := acc.Elem("IBANID") != nil, acc.Elem("ProprietaryID") != nil
@@ -939,70 +793,64 @@ func (k *checker) payment() {
 			}
 		}
 		if code := strings.TrimSpace(text(tc)); (code == "30" || code == "58") && (iban == prop) {
-			k.fail("BR-CO-27", pm, "a credit transfer (payment means %s) requires either an IBAN or a proprietary account identifier (BT-84), not both and not none", code)
+			k.fail("CII-SR-470", pm, "a credit transfer (payment means %s) requires either an IBAN or a proprietary account identifier (BT-84), not both and not none", code)
 		}
 	}
 }
 
 // structure implements the structural assertions of the schematrons that
-// the schemas of the profiles do not express.
+// the schemas of the profiles do not express. Factur-X 1.09.2 gives each
+// context its own identifier: the name of the buyer is FX-SCH-A-000030, the
+// one of the seller FX-SCH-A-000409, and so on.
 func (k *checker) structure() {
 	d := k.d
 	if slo := k.buyer.Elem("SpecifiedLegalOrganization"); slo != nil {
 		if n := count(slo, "ID"); n != 1 {
-			k.fail("FX-SCH-A-000019", slo, "ram:ID must occur exactly once in the buyer ram:SpecifiedLegalOrganization (found %d)", n)
+			k.fail("FX-SCH-A-000408", slo, "ram:ID must occur exactly once in the buyer ram:SpecifiedLegalOrganization (found %d)", n)
 		}
 	}
+	// The rules of each party, "" where the schematron has none: exactly
+	// one ram:Name and one ram:PostalTradeAddress, at most one ram:ID and
+	// one ram:GlobalID, and a schemeID on ram:GlobalID, on
+	// ram:URIUniversalCommunication/ram:URIID and on the identifiers of
+	// ram:SpecifiedTaxRegistration.
 	type party struct {
-		name string
-		n    *xmltree.Node
+		name                               string
+		n                                  *xmltree.Node
+		nameRule, addrRule                 string
+		idRule, globalRule                 string
+		globalScheme, uriScheme, taxScheme string
 	}
-	parties := [...]party{{"seller", k.seller}, {"buyer", k.buyer}, {"seller tax representative", k.taxRep}, {"payee", k.payee}, {"deliver to party", k.shipTo}}
-	for i, p := range parties {
+	parties := [...]party{
+		{"seller", k.seller, "FX-SCH-A-000409", "FX-SCH-A-000032", "", "", "FX-SCH-A-000440", "FX-SCH-A-000446", ""},
+		{"buyer", k.buyer, "FX-SCH-A-000030", "FX-SCH-A-000419", "FX-SCH-A-000163", "FX-SCH-A-000164", "FX-SCH-A-000420", "FX-SCH-A-000428", "FX-SCH-A-000426"},
+		{"seller tax representative", k.taxRep, "FX-SCH-A-000431", "FX-SCH-A-000432", "", "", "", "", "FX-SCH-A-000437"},
+		{"payee", k.payee, "FX-SCH-A-000469", "", "FX-SCH-A-000467", "FX-SCH-A-000468", "FX-SCH-A-000470", "", ""},
+		{"deliver to party", k.shipTo, "", "", "FX-SCH-A-000451", "FX-SCH-A-000452", "FX-SCH-A-000453", "", ""},
+	}
+	for i := range parties {
+		p := &parties[i]
 		if p.n == nil {
 			continue
 		}
-		if i < 4 {
-			if n := count(p.n, "Name"); n != 1 {
-				k.fail("FX-SCH-A-000030", p.n, "ram:Name must occur exactly once in the %s (found %d)", p.name, n)
-			}
-		}
-		if i == 0 || (i < 3 && k.p == mBWL) {
-			if n := count(p.n, "PostalTradeAddress"); n != 1 {
-				k.fail("FX-SCH-A-000032", p.n, "ram:PostalTradeAddress must occur exactly once in the %s (found %d)", p.name, n)
-			}
-		}
-		if i == 1 || i == 3 || i == 4 {
-			if n := count(p.n, "ID"); n > 1 {
-				k.fail("FX-SCH-A-000163", p.n, "ram:ID may occur at most once in the %s (found %d)", p.name, n)
-			}
-			if n := count(p.n, "GlobalID"); n > 1 {
-				k.fail("FX-SCH-A-000164", p.n, "ram:GlobalID may occur at most once in the %s (found %d)", p.name, n)
-			}
-		}
-		if i != 2 {
-			for _, g := range p.n.Children {
-				if g.Name == "GlobalID" {
-					k.schemeID(g, p.name, "global identifier")
-				}
-			}
-		}
-		if i <= 1 {
-			if uc := p.n.Elem("URIUniversalCommunication"); uc != nil {
-				for _, id := range uc.Children {
+		k.exactlyOne(p.nameRule, p.n, "Name", p.name)
+		k.exactlyOne(p.addrRule, p.n, "PostalTradeAddress", p.name)
+		k.atMostOne(p.idRule, p.n, "ID", p.name)
+		k.atMostOne(p.globalRule, p.n, "GlobalID", p.name)
+		for _, c := range p.n.Children {
+			switch c.Name {
+			case "GlobalID":
+				k.schemeID(p.globalScheme, c, p.name, "global identifier")
+			case "URIUniversalCommunication":
+				for _, id := range c.Children {
 					if id.Name == "URIID" {
-						k.schemeID(id, p.name, "electronic address")
+						k.schemeID(p.uriScheme, id, p.name, "electronic address")
 					}
 				}
-			}
-		}
-		if i == 1 || i == 2 {
-			for _, r := range p.n.Children {
-				if r.Name == "SpecifiedTaxRegistration" {
-					for _, id := range r.Children {
-						if id.Name == "ID" {
-							k.schemeID(id, p.name, "tax registration identifier")
-						}
+			case "SpecifiedTaxRegistration":
+				for _, id := range c.Children {
+					if id.Name == "ID" {
+						k.schemeID(p.taxScheme, id, p.name, "tax registration identifier")
 					}
 				}
 			}
@@ -1057,46 +905,29 @@ func (k *checker) structure() {
 			k.fail("FX-SCH-A-000192", sum, "the total VAT amount in the VAT accounting currency (BT-111) may occur only once (found %d)", tax)
 		}
 	}
+}
 
-	// Code values.
-	if tc := d.Header.Elem("TypeCode"); tc != nil && tc.Text != "" && !invoiceTypeCodes()[tc.Text] {
-		k.fail("FX-SCH-A-000023", tc, "the invoice type code (BT-3) %q is not allowed in profile %s", tc.Text, k.profileName())
-	}
-	k.dateFormat(d.Header.Elem("IssueDateTime"))
-	if k.p == mBWL {
-		k.dateFormat(d.Delivery.Find("ActualDeliverySupplyChainEvent/OccurrenceDateTime"))
-		for _, ch := range kids(d.Settlement) {
-			switch ch.Name {
-			case "BillingSpecifiedPeriod":
-				k.dateFormat(ch.Elem("StartDateTime"))
-				k.dateFormat(ch.Elem("EndDateTime"))
-			case "SpecifiedTradePaymentTerms":
-				k.dateFormat(ch.Elem("DueDateDateTime"))
-			case "InvoiceReferencedDocument":
-				k.dateFormat(ch.Elem("FormattedIssueDateTime"))
-			}
-		}
+// exactlyOne implements an assertion count(name)=1 of rule id on the party
+// n; nothing when id is "".
+func (k *checker) exactlyOne(id string, n *xmltree.Node, name, party string) {
+	if c := count(n, name); id != "" && c != 1 {
+		k.fail(id, n, "ram:%s must occur exactly once in the %s (found %d)", name, party, c)
 	}
 }
 
-// schemeID implements FX-SCH-A-000037: the identifier has a schemeID.
-func (k *checker) schemeID(id *xmltree.Node, party, what string) {
-	if _, ok := id.LookupAttr("schemeID"); !ok {
-		k.fail("FX-SCH-A-000037", id, "the %s %s %q has no schemeID attribute", party, what, strings.TrimSpace(id.Text))
+// atMostOne implements an assertion count(name)<=1 of rule id on the party
+// n; nothing when id is "".
+func (k *checker) atMostOne(id string, n *xmltree.Node, name, party string) {
+	if c := count(n, name); id != "" && c > 1 {
+		k.fail(id, n, "ram:%s may occur at most once in the %s (found %d)", name, party, c)
 	}
 }
 
-// dateFormat implements FX-SCH-A-000022 on the date strings of n.
-func (k *checker) dateFormat(n *xmltree.Node) {
-	if n == nil {
-		return
-	}
-	for _, ch := range n.Children {
-		if ch.Name == "DateTimeString" {
-			if f := ch.Attr("format"); f != "" && f != "102" {
-				k.fail("FX-SCH-A-000022", ch, "the date format code %q is not allowed: Factur-X dates use format 102 (CCYYMMDD)", f)
-			}
-		}
+// schemeID implements an assertion @schemeID of rule id on the identifier
+// of a party; nothing when id is "".
+func (k *checker) schemeID(id string, n *xmltree.Node, party, what string) {
+	if _, ok := n.LookupAttr("schemeID"); id != "" && !ok {
+		k.fail(id, n, "the %s %s %q has no schemeID attribute", party, what, strings.TrimSpace(n.Text))
 	}
 }
 
@@ -1236,23 +1067,10 @@ const xmlSpace = " \t\r\n"
 // or holds only XML white space.
 func blank(n *xmltree.Node) bool { return strings.Trim(text(n), xmlSpace) == "" }
 
-// normalizedLen returns string-length(normalize-space(s)): the number of
-// characters of s once XML white space is trimmed and each inner run of it
-// is collapsed to one space.
-func normalizedLen(s string) int {
-	n, space := 0, false
-	for _, r := range strings.Trim(s, xmlSpace) {
-		if strings.ContainsRune(xmlSpace, r) {
-			space = true
-			continue
-		}
-		if space {
-			n++
-			space = false
-		}
-		n++
-	}
-	return n
+// normalizeSpace returns normalize-space(s): s with XML white space trimmed
+// and each inner run of it collapsed to one space.
+func normalizeSpace(s string) string {
+	return strings.Join(strings.FieldsFunc(s, func(r rune) bool { return strings.ContainsRune(xmlSpace, r) }), " ")
 }
 
 // sumDec returns the sum of the decimal values of the children of n named
