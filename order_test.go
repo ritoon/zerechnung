@@ -84,7 +84,7 @@ func firstCell(row string) string {
 }
 
 // TestReadmeSorted checks the order of the catalogues of README.md: the
-// formats of What's supported and the packages by name, the limitations by
+// countries of What's supported and the packages by name, the limitations by
 // their text.
 func TestReadmeSorted(t *testing.T) {
 	checkSorted(t, "README.md, What's supported", tableRows(readmeSection(t, "README.md", "## What's supported")), firstCell)

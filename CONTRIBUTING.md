@@ -61,7 +61,8 @@ docker build -f server/Dockerfile -t zerechnung:test . && server/scripts/smoke.s
 - Le workflow [Fuzzing](.github/workflows/fuzz.yml) fuzze chaque nuit toutes les cibles `Fuzz*` du dépôt, que [scripts/fuzz-targets.sh](scripts/fuzz-targets.sh) trouve seul. L'entrée qui fait échouer une cible est jointe au run (artefact `fuzz-failure-*`) : elle s'ajoute dans `testdata/fuzz/<cible>/` du paquet avec la correction, et `go test` la rejoue ensuite à chaque run.
 - Une règle ajoutée ou modifiée vient avec un test qui la déclenche sur une facture modifiée pour l'enfreindre, et la facture valide qui ne la déclenche pas. Le job *Tests sur les artefacts officiels* le vérifie : une règle des catalogues qu'aucun test ne lève le fait échouer, sauf si elle est déjà dans [testdata/rule-coverage.txt](testdata/rule-coverage.txt), la liste des règles qu'aucun test ne lève encore. Un test qui lève une règle de cette liste fait échouer le job tant que la ligne n'est pas retirée (voir [conformance](conformance/README.md#règles-levées-par-la-suite)).
 - Un fichier de test ajouté est fictif, ou provient d'un corpus public dont la licence permet la copie ; sa source et sa licence sont alors indiquées, comme dans [testdata/NOTICE](testdata/NOTICE).
-- Quand le comportement change, le README suit : sections [Couverture](README.md#couverture) et [Limites](README.md#limites), nombres de règles, exemples.
+- Quand le comportement change, le README suit : sections [What's supported](README.md#whats-supported) et [Limitations](README.md#limitations), exemples.
+  Le détail (versions, nombres de règles, limites format par format) va dans le [wiki](https://github.com/ritoon/zerechnung/wiki), pages Coverage and accuracy, Reading invoices et Validating invoices.
 
 ## Profil PGO de la commande
 
