@@ -406,6 +406,7 @@ The comparison with the other libraries, in Go and in eight other languages, has
 - `ConvertPDFA` refuses what it cannot fix without a PDF engine, such as fonts to embed, CMYK colours or PDF 2.0, and tells you why.
 - Countries not supported yet: North Macedonia, Moldova and Montenegro wait for a law or a published specification, and the Ukrainian tax invoice is out of scope ([why](https://github.com/ritoon/zerechnung/wiki/Coverage-and-accuracy#countries-not-supported)).
 - Encrypted PDFs are detected, not decrypted.
+- Factur-X invoices are checked against the code lists of Factur-X 1.09.2, older than version 18 of the EN 16931 lists in force since 15 November 2026: like the official schematrons, ZeRechnung then rejects the identifier schemes 0249 to 0251, the electronic address scheme 9960 and the Spanish VAT exemption codes, which the CEN rules accept in an EN 16931 XML alone.
 - National formats outside EN 16931 follow the official mapping to EN 16931 when one exists, and the choices that each package documents otherwise.
 - Only EN 16931-1:2017 is supported: an invoice of the 2026 edition, such as XRechnung 4.0, gets the error `EN16931-EDITION-01` until the CEN publishes its validation artefacts.
 - Several countries publish no schematron (Albania, Italy, Serbia, Slovakia, the Irish local authorities): their rules are this package's reading of the official specification, and no reference validator can measure them.
