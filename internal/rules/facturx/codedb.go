@@ -18,7 +18,11 @@ import (
 // checks that a coded value (an element, or one of its attributes) is in a
 // list of the codedb file of the schematron, or empty. The lists are those
 // of FNFE-MPE and FeRD, not the CEN ones (BR-CL-*): they admit some codes
-// that the CEN lists of version 1.3.17 do not, and the reverse.
+// that the CEN lists of version 1.3.17 do not, and the reverse. Among the
+// latter are the codes that version 18 of the CEN lists added, in force
+// since 15/11/2026, after Factur-X 1.09.2: the identifier schemes 0249 to
+// 0251, the electronic address scheme 9960 and the Spanish VAT exemption
+// reason codes (see TestCENCodeListsV18).
 //
 // In the schematron, all these assertions sit in one pattern, where a node
 // is checked by the first rule whose context matches it only: a charge
