@@ -72,7 +72,8 @@ func allowance(charge bool, reason string) string {
 
 // TestCodeLists checks the code list assertions of the Factur-X schematrons
 // of BASIC, EN 16931 and EXTENDED, with the first-match semantics of their
-// pattern. TestLightCodeLists raises each one of MINIMUM and BASIC WL.
+// pattern. TestLightCodeLists raises each one of MINIMUM and BASIC WL,
+// TestEachCodeList each one of BASIC, EN 16931 and EXTENDED.
 func TestCodeLists(t *testing.T) {
 	en := readTestdata(t, "EN16931_Einfach.cii.xml")
 	as := func(urn string, pairs ...string) string {
