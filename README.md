@@ -73,29 +73,29 @@ The wiki page [Normes européennes par pays](https://github.com/ritoon/zerechnun
 
 | Country | Standards | What ZeRechnung does |
 |---|---|---|
-| Albania | The e-invoice of the tax administration (DPT), in UBL or CII | read, write, validate with the national rules |
-| Austria | ebInterface 4.3 to 6.1 | read, write 6.1, validate |
-| Croatia | CIUS-HR and its extension (Fiskalizacija 2.0) | read, write, validate |
-| Czech Republic | ISDOC 6 and its `.isdocx` packages | read, write 6.0.2, validate |
-| Denmark | OIOUBL 2.1 (NemHandel) | read, validate |
-| Estonia | e-arve 1.2 (EVS 923) | read, write 1.2.EN, validate |
-| Finland | Finvoice 3.0 and 2.01, TEAPPSXML 3.0 (operator Tieto) | read, write, validate |
-| France | Factur-X, the rules of the 2026 reform, Chorus Pro, the statuses of the invoice life cycle (CDAR), e-reporting (flux 10) | read, write, validate, build the statuses |
-| Germany | ZUGFeRD, XRechnung 3.0.2 | read, write, validate |
-| Greece | Invoices between businesses: EN 16931 with the Peppol rules | read, write, validate |
-| Hungary | Online Számla 3.0, the invoice data reported to the NAV | read, write, validate |
-| Ireland | Peppol BIS, with the two CIUS of the local authorities | read, write, validate |
-| Italy | FatturaPA 1.2 (SDI), CIUS-IT and its extensions | read, write, validate, sign and verify |
-| Netherlands | NLCIUS | read, write, validate |
-| Poland | KSeF: invoices FA(3) and FA_RR(1), QR codes | read, write, validate, build and check the QR codes |
-| Portugal | CIUS-PT, ATCUD and QR code | read, write, validate, build and check the ATCUD and the QR code |
-| Romania | CIUS-RO (RO e-Factura) | read, write, validate |
-| Serbia | CIUS-RS and its extension (SEF) | read, write, validate |
-| Slovakia | eFaktúra: Peppol BIS with national requirements | read, write, validate |
-| Slovenia | e-SLOG 2.0 | read, write, validate |
-| Spain | Facturae 3.2 to 3.2.2 (FACe and the B2B reform), VERI\*FACTU, TicketBAI (Basque Country), UBL of the AEAT | Facturae: read, write, validate, sign; VERI\*FACTU and TicketBAI: write, chain, sign, QR code; UBL of the AEAT: read, write |
-| Switzerland and Liechtenstein | Swiss QR Code of the QR-bill | build, read, check, draw |
-| Turkey | UBL-TR 1.2.1 (e-Fatura, e-Arşiv) and its seal (mali mühür) | read, write, validate, seal and verify |
+| 🇦🇱 Albania | The e-invoice of the tax administration (DPT), in UBL or CII | read, write, validate with the national rules |
+| 🇦🇹 Austria | ebInterface 4.3 to 6.1 | read, write 6.1, validate |
+| 🇭🇷 Croatia | CIUS-HR and its extension (Fiskalizacija 2.0) | read, write, validate |
+| 🇨🇿 Czech Republic | ISDOC 6 and its `.isdocx` packages | read, write 6.0.2, validate |
+| 🇩🇰 Denmark | OIOUBL 2.1 (NemHandel) | read, validate |
+| 🇪🇪 Estonia | e-arve 1.2 (EVS 923) | read, write 1.2.EN, validate |
+| 🇫🇮 Finland | Finvoice 3.0 and 2.01, TEAPPSXML 3.0 (operator Tieto) | read, write, validate |
+| 🇫🇷 France | Factur-X, the rules of the 2026 reform, Chorus Pro, the statuses of the invoice life cycle (CDAR), e-reporting (flux 10) | read, write, validate, build the statuses |
+| 🇩🇪 Germany | ZUGFeRD, XRechnung 3.0.2 | read, write, validate |
+| 🇬🇷 Greece | Invoices between businesses: EN 16931 with the Peppol rules | read, write, validate |
+| 🇭🇺 Hungary | Online Számla 3.0, the invoice data reported to the NAV | read, write, validate |
+| 🇮🇪 Ireland | Peppol BIS, with the two CIUS of the local authorities | read, write, validate |
+| 🇮🇹 Italy | FatturaPA 1.2 (SDI), CIUS-IT and its extensions | read, write, validate, sign and verify |
+| 🇳🇱 Netherlands | NLCIUS | read, write, validate |
+| 🇵🇱 Poland | KSeF: invoices FA(3) and FA_RR(1), QR codes | read, write, validate, build and check the QR codes |
+| 🇵🇹 Portugal | CIUS-PT, ATCUD and QR code | read, write, validate, build and check the ATCUD and the QR code |
+| 🇷🇴 Romania | CIUS-RO (RO e-Factura) | read, write, validate |
+| 🇷🇸 Serbia | CIUS-RS and its extension (SEF) | read, write, validate |
+| 🇸🇰 Slovakia | eFaktúra: Peppol BIS with national requirements | read, write, validate |
+| 🇸🇮 Slovenia | e-SLOG 2.0 | read, write, validate |
+| 🇪🇸 Spain | Facturae 3.2 to 3.2.2 (FACe and the B2B reform), VERI\*FACTU, TicketBAI (Basque Country), UBL of the AEAT | Facturae: read, write, validate, sign; VERI\*FACTU and TicketBAI: write, chain, sign, QR code; UBL of the AEAT: read, write |
+| 🇨🇭 🇱🇮 Switzerland and Liechtenstein | Swiss QR Code of the QR-bill | build, read, check, draw |
+| 🇹🇷 Turkey | UBL-TR 1.2.1 (e-Fatura, e-Arşiv) and its seal (mali mühür) | read, write, validate, seal and verify |
 
 Whatever the country, ZeRechnung also handles:
 
