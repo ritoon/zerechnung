@@ -214,6 +214,15 @@ fetch_file "$DEST/cius-hr/hr-ubl-schematron.zip" "$POREZNA/197" \
 fetch_file "$DEST/cius-hr/ubl21-eracun.zip" "$POREZNA/198" \
 	549ced211d2b463db0e5821ed9e604580140aa1870ee8636d207206d872c8388
 
+# ISDOC 6.0.2, the Czech national standard for e-invoicing (FX_ISDOC, the
+# archive): the schemas of 2022-03-23 published on isdoc.cz, whose files
+# xsd/isdoc-invoice-dsig-6.0.2.xsd and xsd/isdoc-invoice-6.0.2.xsd
+# internal/schema/gen compiles into internal/schema/isdoc_tables_gen.go,
+# checking the same sums. Not copied into the repository, as no official
+# artefact is.
+fetch_file "$DEST/isdoc/isdoc-schema-6.0.2-20220323.zip" https://isdoc.cz/dist/isdoc-schema-6.0.2-20220323.zip \
+	028e248a39f23e18d2ecdfa41b6d36ef62488221ee48a4b729e47cc09898cfda
+
 # KoSIT XRechnung test suite, release v2026-08-31 for XRechnung 3.0.2 (FX_KOSIT).
 KOSIT_COMMIT=44c3905c69ca236aa3b94c04be1b7e9bd066ba03
 fetch_git "$DEST/xrechnung-testsuite" https://github.com/itplr-kosit/xrechnung-testsuite.git "$KOSIT_COMMIT"
@@ -449,6 +458,7 @@ vars=(
 	"FX_HR=$DEST/cius-hr/primjeri-eracuna.zip"
 	"FX_HR_SCH=$DEST/cius-hr/hr-ubl-schematron.zip"
 	"FX_HR_XSD=$DEST/cius-hr/ubl21-eracun.zip"
+	"FX_ISDOC=$DEST/isdoc/isdoc-schema-6.0.2-20220323.zip"
 	"FX_KOSIT=$DEST/xrechnung-testsuite"
 	"FX_KOSIT_CONF=$DEST/xrechnung-3.0.2-validator-configuration-2026-08-31.zip"
 	"FX_KSEF=$DEST/ksef"

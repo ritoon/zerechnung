@@ -221,6 +221,16 @@
 // the EN 16931 rules to the data of an e-SLOG invoice, read it with package
 // eslog and validate the UBL or CII that ubl.Marshal or cii.Marshal write.
 //
+// A Czech ISDOC 6 invoice (see package isdoc; a package .isdocx is read by
+// isdoc.ParseArchive, not by XML) is checked against the XML schema
+// isdoc-invoice 6.0.2 of the Ministry of the Interior of the Czech Republic,
+// part of the Schema rule set, and for values that can be read (ISDOC-01).
+// ISDOC is not a syntax of EN 16931: the other rule sets do not apply, nor
+// does the schematron of ISDOC, which the warning ISDOC-02 says whatever
+// the rule sets. To apply the EN 16931 rules to the data of an ISDOC
+// invoice, read it with package isdoc and validate the UBL or CII that
+// ubl.Marshal or cii.Marshal write.
+//
 // A structured invoice FA(3) or a VAT RR invoice FA_RR(1) of the Polish
 // KSeF (Faktura, see package ksef) is checked against the XML schema of its
 // logical structure of the Ministry of Finance, part of the Schema rule
@@ -313,6 +323,7 @@
 //   - Facturae invoice
 //   - FatturaPA invoice
 //   - Finvoice invoice
+//   - ISDOC invoice
 //   - KSeF invoice FA(3) or FA_RR(1)
 //   - Online Számla invoice data
 //   - TEAPPSXML document
@@ -358,6 +369,7 @@ import (
 	"github.com/ritoon/zerechnung/internal/schema"
 	"github.com/ritoon/zerechnung/internal/xmltree"
 	"github.com/ritoon/zerechnung/invoice"
+	"github.com/ritoon/zerechnung/isdoc"
 	"github.com/ritoon/zerechnung/ksef"
 	"github.com/ritoon/zerechnung/onlineszamla"
 	"github.com/ritoon/zerechnung/teappsxml"
@@ -729,6 +741,9 @@ func Tree(root *xmltree.Node, opts *Options) *Report {
 	case eslog.IsESLOG(root):
 		checkESLOG(root, opts, r)
 		return r
+	case isdoc.IsISDOC(root):
+		checkISDOC(root, opts, r)
+		return r
 	case ksef.IsFaktura(root):
 		checkKSeF(root, opts, r)
 		return r
@@ -741,7 +756,7 @@ func Tree(root *xmltree.Node, opts *Options) *Report {
 	default:
 		r.Add(Finding{Rule: "CII", Severity: Error, Source: SourceSyntax, Path: "/" + root.Name, Line: root.Line,
 			Message: "the root element is neither rsm:CrossIndustryInvoice in namespace " + rules.NSRsm +
-				", a ZUGFeRD 1.0 rsm:CrossIndustryDocument, a UBL 2.1 Invoice or CreditNote, a FatturaPA FatturaElettronica, a Facturae 3.2, 3.2.1 or 3.2.2 document, an ebInterface 4.3, 5.0, 6.0 or 6.1 Invoice, a Finvoice 3.0 or 2.01 document, a TEAPPSXML 3.0 INVOICE_CENTER, an e-arve E_Invoice, an Online Számla 3.0 InvoiceData, an e-SLOG 2.0 Invoice, a KSeF FA(3) or FA_RR(1) Faktura, a CDAR status rsm:CrossDomainAcknowledgementAndResponse nor a French e-reporting Report"})
+				", a ZUGFeRD 1.0 rsm:CrossIndustryDocument, a UBL 2.1 Invoice or CreditNote, a FatturaPA FatturaElettronica, a Facturae 3.2, 3.2.1 or 3.2.2 document, an ebInterface 4.3, 5.0, 6.0 or 6.1 Invoice, a Finvoice 3.0 or 2.01 document, a TEAPPSXML 3.0 INVOICE_CENTER, an e-arve E_Invoice, an Online Számla 3.0 InvoiceData, an e-SLOG 2.0 Invoice, an ISDOC 6 Invoice, a KSeF FA(3) or FA_RR(1) Faktura, a CDAR status rsm:CrossDomainAcknowledgementAndResponse nor a French e-reporting Report"})
 		return r
 	}
 	r.Profile = doc.Profile
@@ -896,6 +911,7 @@ func Catalog(set RuleSet) []RuleInfo {
 	add(Schema, eArveCatalog)
 	add(Schema, onlineSzamlaCatalog)
 	add(Schema, eslogCatalog)
+	add(Schema, isdocCatalog)
 	add(Schema, ksefCatalog)
 	add(Schema, ubltrCatalog)
 	add(Schema, pl.Catalog)

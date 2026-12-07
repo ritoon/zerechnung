@@ -28,6 +28,7 @@ import (
 	"github.com/ritoon/zerechnung/internal/rules/dk"
 	"github.com/ritoon/zerechnung/internal/xmltree"
 	"github.com/ritoon/zerechnung/invoice"
+	"github.com/ritoon/zerechnung/isdoc"
 	"github.com/ritoon/zerechnung/ksef"
 	"github.com/ritoon/zerechnung/onlineszamla"
 	"github.com/ritoon/zerechnung/server/internal/metrics"
@@ -466,6 +467,28 @@ func (s *Server) validate(w http.ResponseWriter, r *http.Request) {
 		if att != nil {
 			format = "Factur-X"
 		}
+	} else if isdoc.IsArchive(data) {
+		// A package .isdocx: the ISDOC invoice it holds; the issues of its
+		// attached files go to the Warning header.
+		doc, err := isdoc.ArchiveDocument(data)
+		if err != nil {
+			s.problem(w, r, http.StatusUnprocessableEntity, "unreadable", "the package .isdocx cannot be read", err.Error())
+			return
+		}
+		vr = validate.XML(doc, opts)
+		format = xmlFormat(doc) + ", package .isdocx"
+		var ie *isdoc.IssuesError
+		if _, err := isdoc.ParseArchive(data); errors.As(err, &ie) {
+			var issues []string
+			for _, is := range ie.Issues {
+				if is.Path == "" {
+					issues = append(issues, is.Message)
+				}
+			}
+			if len(issues) > 0 {
+				w.Header().Set("Warning", `199 zerechnung "`+strings.Map(printableASCII, strings.Join(issues, "; "))+`"`)
+			}
+		}
 	} else {
 		vr = validate.XML(data, opts)
 		format = xmlFormat(data)
@@ -485,8 +508,8 @@ func (s *Server) validate(w http.ResponseWriter, r *http.Request) {
 // one too, is named UBL-TR with the version of its customization
 // identifier (UBL-TR 1.2 for TR1.2). The national syntaxes outside EN 16931
 // (FatturaPA, Facturae, ebInterface, Finvoice, TEAPPSXML, e-SLOG, e-arve,
-// Online Számla) come with their version, and the structured invoices of
-// the KSeF with their logical structure (FA(3) or FA_RR(1)).
+// Online Számla, ISDOC) come with their version, and the structured
+// invoices of the KSeF with their logical structure (FA(3) or FA_RR(1)).
 func xmlFormat(data []byte) string {
 	root, err := xmltree.Parse(data)
 	switch {
@@ -510,6 +533,8 @@ func xmlFormat(data []byte) string {
 		return strings.TrimSpace("e-arve " + earve.Version(root))
 	case onlineszamla.IsInvoiceData(root):
 		return "Online Számla " + onlineszamla.SchemaVersion
+	case isdoc.IsISDOC(root):
+		return strings.TrimSpace("ISDOC " + root.Attr("version"))
 	case ksef.IsFaktura(root):
 		return "KSeF " + ksef.Version(root)
 	case ubltr.IsUBLTR(root):
@@ -824,8 +849,8 @@ func (s *Server) verify(w http.ResponseWriter, r *http.Request) {
 }
 
 // extract is POST /v1/extract: the XML of a hybrid PDF (?format=xml, the
-// default), or the invoice of a PDF, an XML invoice or a signed FatturaPA
-// file as JSON (?format=json).
+// default), or the invoice of a PDF, an XML invoice, a signed FatturaPA
+// file or a package .isdocx as JSON (?format=json).
 func (s *Server) extract(w http.ResponseWriter, r *http.Request) {
 	format := r.URL.Query().Get("format")
 	if format != "" && format != "xml" && format != "json" {
@@ -854,6 +879,19 @@ func (s *Server) extract(w http.ResponseWriter, r *http.Request) {
 		data = att.XML
 	} else if format != "json" {
 		s.problem(w, r, http.StatusBadRequest, "bad_request", "not a PDF", "only a PDF has an XML to extract; use format=json to read an XML invoice")
+		return
+	} else if isdoc.IsArchive(data) {
+		inv, err := isdoc.ParseArchive(data)
+		if inv == nil {
+			s.count("extract", "failed")
+			s.problem(w, r, http.StatusUnprocessableEntity, "unreadable", "the package .isdocx cannot be read", err.Error())
+			return
+		}
+		s.count("extract", "json")
+		if err != nil {
+			w.Header().Set("Warning", `199 zerechnung "`+strings.Map(printableASCII, err.Error())+`"`)
+		}
+		writeJSON(w, http.StatusOK, inv)
 		return
 	} else if !looksXML(data) {
 		doc, _, err := fatturapa.Unwrap(data)
@@ -898,6 +936,8 @@ func parseInvoices(data []byte) ([]*invoice.Invoice, error) {
 		inv, err = finvoice.Parse(data)
 	case perr == nil && eslog.IsESLOG(root):
 		inv, err = eslog.Parse(data)
+	case perr == nil && isdoc.IsISDOC(root):
+		inv, err = isdoc.Parse(data)
 	case perr == nil && teappsxml.IsTEAPPSXML(root):
 		return teappsxml.ParseAll(data)
 	case perr == nil && earve.IsEArve(root):

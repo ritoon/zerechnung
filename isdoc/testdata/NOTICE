@@ -1,0 +1,20 @@
+Les fichiers suivants sont des exemples officiels du format ISDOC, distribués
+sous licence Apache 2.0 (https://www.apache.org/licenses/LICENSE-2.0). Ils
+sont reproduits sans modification.
+
+  test001.isdoc   examples/input/test001.isdoc du dépôt https://github.com/isdoc/isdoc.pdf
+                  (commit 405991e0de0c445fb89cb498b57fb5dc28347b3f du
+                  2022-07-20), ISDOC 6.0.2 : facture de dix lignes de
+                  marchandises à 21 %, livrées sur bon de livraison
+  test002.isdoc   examples/input/test002.isdoc du même dépôt et du même
+                  commit, ISDOC 6.0.2 : facture de 56 lignes
+  example1.isdoc  test/example1.isdoc du dépôt https://github.com/isdoc/isdoc2ubl
+                  (branche master, commit 0af57d248a4bcd9e7d79c266be3bd1adc6ca4e5a
+                  du 2018-06-19), ISDOC 6.0.1 : facture en devise étrangère
+                  commentée, après acomptes
+  example2.isdoc  test/example2.isdoc du même dépôt et du même commit,
+                  ISDOC 6.0.1
+
+Les autres factures des tests du paquet sont construites par les tests
+eux-mêmes ; leurs parties, numéros d'identification (IČO, DIČ), comptes
+bancaires et UUID sont inventés.

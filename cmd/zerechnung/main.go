@@ -12,6 +12,7 @@
 //   - Facturae document (Spain)
 //   - FatturaPA document (Italy)
 //   - Finvoice invoice (Finland, 3.0 and 2.01)
+//   - ISDOC 6 invoice (Czech Republic)
 //   - KSeF structured invoice FA(3) or VAT RR invoice FA_RR(1) (Poland)
 //   - Online Számla 3.0 invoice data (Hungary)
 //   - TEAPPSXML 3.0 document (Finland)
@@ -27,14 +28,17 @@
 //     schematron
 //   - UBL-TR invoice against the UBL-TR schematron of the GİB
 //
-// json also opens a FatturaPA file signed in CAdES (.xml.p7m).
+// json also opens a FatturaPA file signed in CAdES (.xml.p7m), and validate
+// and json a package .isdocx (Czech Republic): validate checks the ISDOC
+// invoice it holds, and warns about its attached files that do not match
+// the invoice; json reads the invoice with the attached files.
 //
 //	zerechnung extract [-o out.xml] invoice.pdf
 //	zerechnung info invoice.pdf
-//	zerechnung validate [-fr] [-de] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-lgma-nonpo] [-al] [-rs] [-face] [-auto] [-platform] [-reject-basicwl] [-choruspro [-service-required] [-engagement-required]] [-profile p] [-hybrid] [-pdfa full|basic] [-roots roots.pem] [-json] invoice.pdf|invoice.xml
+//	zerechnung validate [-fr] [-de] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-lgma-nonpo] [-al] [-rs] [-face] [-auto] [-platform] [-reject-basicwl] [-choruspro [-service-required] [-engagement-required]] [-profile p] [-hybrid] [-pdfa full|basic] [-roots roots.pem] [-json] invoice.pdf|invoice.xml|invoice.isdocx
 //	zerechnung embed -xml invoice.xml [-profile p] [-attach file]... [-require-pdfa] [-o out.pdf] input.pdf
 //	zerechnung sign -key key.pem -cert cert.pem [-reason r] [-location l] [-certify 1|2|3] [-o out.pdf] input.pdf
-//	zerechnung json invoice.pdf|invoice.xml|invoice.xml.p7m
+//	zerechnung json invoice.pdf|invoice.xml|invoice.xml.p7m|invoice.isdocx
 //	zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-lgma-nonpo] [-al] [-rs] [-dk] [-tr] [-face]
 //
 // validate exits with status 1 when the invoice has errors. With -platform,
@@ -74,6 +78,7 @@ import (
 	"github.com/ritoon/zerechnung/internal/rules/dk"
 	"github.com/ritoon/zerechnung/internal/xmltree"
 	"github.com/ritoon/zerechnung/invoice"
+	"github.com/ritoon/zerechnung/isdoc"
 	"github.com/ritoon/zerechnung/ksef"
 	"github.com/ritoon/zerechnung/onlineszamla"
 	"github.com/ritoon/zerechnung/teappsxml"
@@ -93,6 +98,7 @@ validate and json also accept these XML documents:
   Facturae document (Spain)
   FatturaPA document (Italy)
   Finvoice invoice (Finland, 3.0 and 2.01)
+  ISDOC 6 invoice (Czech Republic)
   KSeF structured invoice FA(3) or VAT RR invoice FA_RR(1) (Poland)
   Online Számla 3.0 invoice data (Hungary)
   TEAPPSXML 3.0 document (Finland)
@@ -107,15 +113,17 @@ validate checks them against their XML schema, and:
   UBL-TR invoice against the UBL-TR schematron of the GİB
 json gives an array when one holds several invoices, and also opens a
 FatturaPA file signed in CAdES (.xml.p7m).
+validate and json open a package .isdocx (Czech Republic): validate checks
+the ISDOC invoice it holds, json reads it with its attached files.
 
 Usage:
   zerechnung extract [-o out.xml] invoice.pdf
   zerechnung info invoice.pdf
-  zerechnung validate [-fr] [-de] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-lgma-nonpo] [-al] [-rs] [-face] [-auto] [-platform] [-reject-basicwl] [-choruspro [-service-required] [-engagement-required]] [-profile p] [-hybrid] [-pdfa full|basic] [-roots roots.pem] [-json] invoice.pdf|invoice.xml
+  zerechnung validate [-fr] [-de] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-lgma-nonpo] [-al] [-rs] [-face] [-auto] [-platform] [-reject-basicwl] [-choruspro [-service-required] [-engagement-required]] [-profile p] [-hybrid] [-pdfa full|basic] [-roots roots.pem] [-json] invoice.pdf|invoice.xml|invoice.isdocx
   zerechnung embed -xml invoice.xml [-profile p] [-attach file]... [-require-pdfa] [-convert-pdfa] [-o out.pdf] input.pdf
   zerechnung sign -key key.pem -cert cert.pem [-reason r] [-location l] [-contact c] [-name n] [-field f] [-certify 1|2|3] [-hash sha256|sha384|sha512] [-pss] [-o out.pdf] input.pdf
   zerechnung pdfa [-o out.pdf] input.pdf
-  zerechnung json invoice.pdf|invoice.xml|invoice.xml.p7m
+  zerechnung json invoice.pdf|invoice.xml|invoice.xml.p7m|invoice.isdocx
   zerechnung rules [-fr] [-de] [-choruspro] [-peppol] [-nl] [-it] [-pt] [-ro] [-sk] [-hr] [-lgma] [-lgma-nonpo] [-al] [-rs] [-dk] [-tr] [-face]
 
 Profiles: minimum, basicwl, basic, en16931, extended, xrechnung, extended-ctc-fr, peppol, peppol-self-billing, nlcius, cius-it, cius-pt, cius-ro, cius-hr, cius-rs.
@@ -381,6 +389,7 @@ func report(data []byte, opts *validate.Options, asJSON bool, w io.Writer) (int,
 	//   - Facturae (3.2, 3.2.1 or 3.2.2)
 	//   - FatturaPA (FPA12 or FPR12)
 	//   - Finvoice (3.0 or 2.01)
+	//   - ISDOC (6.0.x), and its package .isdocx
 	//   - KSeF FA(3) or FA_RR(1)
 	//   - OIOUBL
 	//   - Online Számla
@@ -392,6 +401,26 @@ func report(data []byte, opts *validate.Options, asJSON bool, w io.Writer) (int,
 		r, _, err = zerechnung.Check(data, opts)
 		if err != nil {
 			return 0, err
+		}
+	} else if isdoc.IsArchive(data) {
+		doc, err := isdoc.ArchiveDocument(data)
+		if err != nil {
+			return 0, err
+		}
+		r = validate.XML(doc, opts)
+		format = "ISDOC package .isdocx"
+		if root, perr := xmltree.Parse(doc); perr == nil && isdoc.IsISDOC(root) {
+			format = strings.TrimSpace("ISDOC "+root.Attr("version")) + ", package .isdocx"
+		}
+		// The issues of the attached files; those of the values of the
+		// invoice are ISDOC-01 findings.
+		var ie *isdoc.IssuesError
+		if _, err := isdoc.ParseArchive(data); errors.As(err, &ie) {
+			for _, is := range ie.Issues {
+				if is.Path == "" {
+					fmt.Fprintln(stderr, "zerechnung: warning:", is.Message)
+				}
+			}
 		}
 	} else {
 		r = validate.XML(data, opts)
@@ -412,6 +441,8 @@ func report(data []byte, opts *validate.Options, asJSON bool, w io.Writer) (int,
 			format = "Online Számla " + onlineszamla.SchemaVersion
 		} else if perr == nil && eslog.IsESLOG(root) {
 			format = "e-SLOG " + eslog.SchemaVersion
+		} else if perr == nil && isdoc.IsISDOC(root) {
+			format = strings.TrimSpace("ISDOC " + root.Attr("version"))
 		} else if perr == nil && ksef.IsFaktura(root) {
 			format = "KSeF " + ksef.Version(root)
 		} else if perr == nil && ubltr.IsUBLTR(root) {
@@ -765,11 +796,23 @@ func jsonCmd(args []string, w io.Writer) error {
 	return writeJSON(data, w)
 }
 
-// writeJSON writes to w the invoice of data, a PDF or an XML invoice, in
-// JSON: the invoices of a FatturaPA or Facturae batch as an array, the
-// status of data, a CDAR message, or the report of an e-reporting report.
+// writeJSON writes to w the invoice of data, a PDF, a package .isdocx or an
+// XML invoice, in JSON: the invoices of a FatturaPA or Facturae batch as an
+// array, the status of data, a CDAR message, or the report of an
+// e-reporting report.
 func writeJSON(data []byte, w io.Writer) error {
 	switch {
+	case isdoc.IsArchive(data):
+		inv, err := isdoc.ParseArchive(data)
+		if inv == nil {
+			return err
+		}
+		if err != nil {
+			fmt.Fprintln(stderr, "zerechnung: warning:", err)
+		}
+		enc := json.NewEncoder(w)
+		enc.SetIndent("", "  ")
+		return enc.Encode(inv)
 	case isPDF(data):
 		att, err := zerechnung.Extract(data)
 		if err != nil {
@@ -870,8 +913,8 @@ func writeStatusJSON(data []byte, w io.Writer) error {
 }
 
 // parseInvoices reads a CII, UBL, UBL-TR, FatturaPA, Facturae, ebInterface,
-// Finvoice, TEAPPSXML, e-arve, Online Számla, e-SLOG or KSeF FA(3) or
-// FA_RR(1) document, detected from the root element. A FatturaPA, Facturae,
+// Finvoice, TEAPPSXML, e-arve, Online Számla, e-SLOG, ISDOC or KSeF FA(3)
+// or FA_RR(1) document, detected from the root element. A FatturaPA, Facturae,
 // TEAPPSXML, e-arve or Online Számla document may hold several invoices.
 func parseInvoices(data []byte) ([]*invoice.Invoice, error) {
 	var inv *invoice.Invoice
@@ -892,6 +935,8 @@ func parseInvoices(data []byte) ([]*invoice.Invoice, error) {
 		return onlineszamla.ParseAll(data)
 	} else if perr == nil && eslog.IsESLOG(root) {
 		inv, err = eslog.Parse(data)
+	} else if perr == nil && isdoc.IsISDOC(root) {
+		inv, err = isdoc.Parse(data)
 	} else if perr == nil && ksef.IsFaktura(root) {
 		inv, err = ksef.Parse(data)
 	} else if perr == nil && ubltr.IsUBLTR(root) {

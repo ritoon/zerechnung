@@ -22,6 +22,7 @@ It reads, writes, validates, signs and verifies FatturaPA, the national format o
 It reads and writes the UBL invoices of the public solution of electronic invoicing of the Spanish tax agency (AEAT), with the Spanish terms of annex I of Orden HAC/1028/2026.
 It reads, writes and validates ebInterface, the Austrian format of the invoices to the federal administration, Finvoice, the Finnish format of the e-invoices that banks and operators exchange, TEAPPSXML 3.0, the Finnish format of the operator Tieto, and e-arve, the Estonian national format (EVS 923), with its EN 16931 extension.
 It reads, writes and validates the invoice data of Online Számla 3.0, the data of each invoice that Hungarian sellers report to the NAV, against the schema of the NAV, and e-SLOG 2.0, the Slovenian national format, with its national extensions.
+It reads, writes and validates ISDOC 6, the Czech national format, against the schema of the Ministry of the Interior, and reads and writes its packages `.isdocx` with their attachments.
 It reads, writes and validates the structured invoice FA(3) of the KSeF, the Polish national system of e-invoices, and its VAT RR invoice FA_RR(1) of the purchases from flat-rate farmers, against the schemas of the Ministry of Finance, and builds, reads and checks the QR codes of the KSeF.
 It reads, writes and validates UBL-TR 1.2.1, the Turkish customization of UBL 2.1 for the e-Fatura and e-Arşiv invoices, against the schema and the schematron of the Turkish Revenue Administration (GİB), seals them with the financial electronic seal (mali mühür) in XAdES and verifies their seal.
 It reads and validates OIOUBL 2.1, the Danish invoices and credit notes of NemHandel: it reads them into the model with their Danish meaning, and checks them against the official OIOUBL schematron.
@@ -239,12 +240,12 @@ inv, report, _, err := zerechnung.ReadAndCheck(pdf, &validate.Options{Auto: true
 ```
 
 `ReadAndCheck` reads the PDF and parses the XML once, where `Read` followed by `Check` does both twice: the invoice and the error are those of `Read`, the report that of `Check`.
-For an XML file, `validate.Parse(xml, opts)` does the same with the `Parse` function of its syntax (`cii`, `ubl`, `ubltr`, `fatturapa`, `facturae`, `ebinterface`, `finvoice`, `teappsxml`, `earve`, `onlineszamla`, `eslog` or `ksef`) and `validate.XML`.
+For an XML file, `validate.Parse(xml, opts)` does the same with the `Parse` function of its syntax (`cii`, `ubl`, `ubltr`, `fatturapa`, `facturae`, `ebinterface`, `finvoice`, `teappsxml`, `earve`, `onlineszamla`, `eslog`, `isdoc` or `ksef`) and `validate.XML`.
 On the 13 KB example invoice, reading and validating the XML takes 30 µs instead of 40 µs; with `PDFA: validate.PDFABasic`, reading and checking the 149 KB PDF takes 87 µs instead of 131 µs.
 
 ### Work with the XML directly
 
-The `cii`, `ubl`, `ubltr`, `fatturapa`, `facturae`, `ebinterface`, `finvoice`, `teappsxml`, `earve`, `onlineszamla`, `eslog` and `ksef` packages read and write the XML with the same `invoice.Invoice` model, so converting between syntaxes is a parse and a marshal:
+The `cii`, `ubl`, `ubltr`, `fatturapa`, `facturae`, `ebinterface`, `finvoice`, `teappsxml`, `earve`, `onlineszamla`, `eslog`, `isdoc` and `ksef` packages read and write the XML with the same `invoice.Invoice` model, so converting between syntaxes is a parse and a marshal:
 
 ```go
 // Write the CII XML for a given profile.
@@ -293,6 +294,12 @@ fromNAV, err := onlineszamla.Parse(navXML)
 fromESLOG, err := eslog.Parse(eslogXML)
 ublXML, err = ubl.Marshal(fromESLOG, nil)
 eslogXML, err = eslog.Marshal(fromUBL, nil)
+// Convert a Czech ISDOC 6 invoice, or its package .isdocx with the
+// attachments, to UBL, and a UBL invoice to an ISDOC 6.0.2 package.
+fromISDOC, err := isdoc.Parse(isdocXML)
+fromISDOCX, err := isdoc.ParseArchive(isdocx)
+ublXML, err = ubl.Marshal(fromISDOCX, nil)
+isdocx, err = isdoc.MarshalArchive(fromUBL, nil)
 // Convert a Polish structured invoice of the KSeF (FA(3), or a VAT RR
 // invoice FA_RR(1)) to UBL, and a UBL invoice to FA(3).
 fromKSeF, err := ksef.Parse(ksefXML)
@@ -645,11 +652,11 @@ warning [PDF] PDF-06: the catalog has no PDF/A output intent (/S /GTS_PDFA1) (ca
 |---|---|
 | `zerechnung info invoice.pdf` | Summarises the PDF and the invoice |
 | `zerechnung extract [-o out.xml] invoice.pdf` | Extracts the XML |
-| `zerechnung validate [-fr] [-de] [-auto] [-platform] [-face] [-pdfa basic] [-roots roots.pem] [-json] ... file` | Validates a PDF or an XML file (CII, UBL, OIOUBL, FatturaPA, Facturae, whose signature it describes, ebInterface, Finvoice, TEAPPSXML 3.0, e-arve, the invoice data of Online Számla 3.0, e-SLOG 2.0, the Polish structured invoice FA(3) or VAT RR invoice FA_RR(1) of the KSeF, a Turkish UBL-TR invoice, whose seal it describes and checks, a French CDAR status or a French e-reporting report), and exits with code 1 on errors; `-platform` validates as an approved platform of the French reform, `-face` requires the signature of a Facturae invoice and checks it, `-pdfa basic` skips the PDF/A checks that read the pages and the fonts, `-roots` checks the signatures of a PDF, with `-face` that of a Facturae invoice, and the seal of a UBL-TR invoice, against trusted roots |
+| `zerechnung validate [-fr] [-de] [-auto] [-platform] [-face] [-pdfa basic] [-roots roots.pem] [-json] ... file` | Validates a PDF or an XML file (CII, UBL, OIOUBL, FatturaPA, Facturae, whose signature it describes, ebInterface, Finvoice, TEAPPSXML 3.0, e-arve, the invoice data of Online Számla 3.0, e-SLOG 2.0, an ISDOC 6 invoice or its package `.isdocx`, the Polish structured invoice FA(3) or VAT RR invoice FA_RR(1) of the KSeF, a Turkish UBL-TR invoice, whose seal it describes and checks, a French CDAR status or a French e-reporting report), and exits with code 1 on errors; `-platform` validates as an approved platform of the French reform, `-face` requires the signature of a Facturae invoice and checks it, `-pdfa basic` skips the PDF/A checks that read the pages and the fonts, `-roots` checks the signatures of a PDF, with `-face` that of a Facturae invoice, and the seal of a UBL-TR invoice, against trusted roots |
 | `zerechnung embed -xml invoice.xml [-attach file]... [-convert-pdfa] input.pdf` | Embeds an XML invoice in a PDF, converting it to PDF/A-3 first with `-convert-pdfa` |
 | `zerechnung pdfa [-o out.pdf] input.pdf` | Converts a PDF to PDF/A-3, or prints why it cannot, one reason per line |
 | `zerechnung sign -key key.pem -cert cert.pem [-certify 1\|2\|3] [-o out.pdf] input.pdf` | Signs a PDF in PAdES Baseline B-B with a PEM key and its certificate chain, or certifies it |
-| `zerechnung json file` | Prints the parsed invoice as JSON (CII, UBL, FatturaPA, signed `.xml.p7m` included, Facturae, ebInterface, Finvoice, TEAPPSXML 3.0, e-arve, the invoice data of Online Számla 3.0, e-SLOG 2.0, the Polish structured invoice FA(3) or VAT RR invoice FA_RR(1) of the KSeF or a Turkish UBL-TR invoice; an array for a FatturaPA or Facturae batch, a TEAPPSXML or e-arve file of several invoices or invoice data that modify several invoices), the parsed CDAR status or the parsed e-reporting report |
+| `zerechnung json file` | Prints the parsed invoice as JSON (CII, UBL, FatturaPA, signed `.xml.p7m` included, Facturae, ebInterface, Finvoice, TEAPPSXML 3.0, e-arve, the invoice data of Online Számla 3.0, e-SLOG 2.0, an ISDOC 6 invoice or its package `.isdocx`, the Polish structured invoice FA(3) or VAT RR invoice FA_RR(1) of the KSeF or a Turkish UBL-TR invoice; an array for a FatturaPA or Facturae batch, a TEAPPSXML or e-arve file of several invoices or invoice data that modify several invoices), the parsed CDAR status or the parsed e-reporting report |
 | `zerechnung rules [-fr] [-de] ...` | Lists the rules that are implemented |
 
 Since `validate` exits with code 1 when it finds errors, you can drop it into a CI pipeline as is.
@@ -701,6 +708,7 @@ The server is a module of its own, as it uses the network (JWKS, log collectors)
 | Finvoice 3.0 and 2.01, Finland | yes | yes (3.0) | XSD of its version; EN 16931 rules through CII or UBL |
 | Greece, invoices between businesses (decision A.1017/2020: EN 16931 and the rules of Peppol BIS, in UBL) | yes, with the MARK number and the invoice URL | yes | yes, Peppol BIS and its Greek rules; not the data of the certified providers (decision A.1112/2025) |
 | Ireland, invoices to local authorities (Peppol BIS in CII and UBL) | yes | yes | yes, with the two CIUS of the local government (with and without purchase order) beyond Peppol BIS |
+| ISDOC 6.0.2, Czech Republic (the national format of the Ministry of the Interior), and its package `.isdocx` | yes, 6.0 to 6.0.2, with the attachments of the package | yes (6.0.2), with the attachments of the package | XSD isdoc-invoice 6.0.2 of the Ministry of the Interior and the values that cannot be read (ISDOC-01); EN 16931 rules through CII or UBL |
 | KSeF structured invoice FA(3), Poland (the national system of e-invoices) | yes | yes | XSD FA(3) of the Ministry of Finance, the values that cannot be read (KSF-01) and the content rules of its brochure (KSF-03 to KSF-20); EN 16931 rules through CII or UBL |
 | KSeF VAT RR invoice FA_RR(1), Poland (purchases from flat-rate farmers) | yes | yes | XSD FA_RR(1) of the Ministry of Finance and the values that cannot be read (KSF-01); EN 16931 rules through CII or UBL |
 | NLCIUS, the Netherlands (CII and UBL) | yes | yes | yes |
@@ -896,6 +904,12 @@ Its method is in [PROTOCOL.md](https://github.com/ritoon/invoice-bench/blob/main
   The Finance Bill (No. 2) 2026 asks for an invoice that complies with EN 16931-1 and shows the business identifier of the customer, its VAT number or a number that Revenue issues to it (Revenue, *Implementation of eInvoicing in Ireland, 2026 Update*, 21 October 2026).
   The draft regulations that Revenue published with it require a valid Peppol format sent over the Peppol network, unless the issuer and the recipient have agreed beforehand on another format or network (draft regulation 21A).
   Neither text says which business term carries the business identifier: a Peppol BIS Billing 3.0 invoice gets the Peppol rules, not the rules that Revenue keeps for its technical specifications.
+- ISDOC 6 (Czech Republic) is validated against the schema isdoc-invoice-6.0.2.xsd of the Ministry of the Interior, with its identity constraints (the XML signature and the extensions of the user excepted, which are kept but not checked), and for the values that `isdoc.Parse` cannot read (`ISDOC-01`); the warning `ISDOC-02` recalls that ISDOC is not a syntax of EN 16931, and neither the schematron of ISDOC (isdoc-6.0.2.sch) nor its code lists are checked.
+  The EN 16931 rules apply once the invoice is converted to UBL or CII; the Czech data (type of document, UUID, amounts in the local currency, deposits, store batches, bank code and symbols of the payments, digests of the attachments) go to `invoice.Czechia`, and the `isdoc` package documents the mapping and the values it derives.
+  `isdoc.ParseArchive` and `isdoc.MarshalArchive` read and write the package `.isdocx`, a ZIP archive of the invoice, its manifest and the attachments it lists, whose digests are checked on reading.
+  ISDOC is the most widespread format between Czech businesses, without obligation: there is no plan to make e-invoicing between businesses mandatory, and public buyers receive EN 16931 invoices (act 134/2016 Sb.).
+  The schemas of ISDOC 6.0.2 (23 March 2022) are compiled into the package under their notice, which allows their use, modification and distribution provided the notice appears in all copies; the official examples come from the repositories of ISDOC under the Apache 2.0 licence.
+  The invoice embedded in a PDF (ISDOC.PDF), the verification and the creation of the signature, the other documents of ISDOC (CommonDocument), ISDOC 5 and before, the records of sales of EET 2.0 (from 1 January 2027) and the transmission of the invoices are out of scope.
 - Moldovan e-Factura is not supported.
   Invoices go through SIA e-Factura, the platform of the State Tax Service (SFS): mandatory for supplies under public procurement contracts since 1 January 2021, for the taxpayers on a list of the SFS and for some sectors, such as fuels (Fiscal Code, article 117, paragraphs 1¹ to 1⁵), voluntary for the others.
   Its invoice is a national XML (`Documents`, `Document`, `SupplierInfo`…), not a syntax of EN 16931: the semi-automated integration guide of the SFS (September 2025) describes the SOAP API of the platform and gives an example, but the XSD schema is only published in the help section of efactura.sfs.md, open to signed-in users, so neither `go generate` nor `conformance/fetch.sh` can fetch it, and sfs.md, legis.md (which holds order 317/2020 of the SFS on the platform) and monitorul.fisc.md refuse automated access.
@@ -1046,6 +1060,7 @@ The full list is on [Coverage and accuracy](https://github.com/ritoon/zerechnung
 | `fatturapa` | Read, write, sign and verify FatturaPA 1.2 files (Italy) |
 | `finvoice` | Read Finvoice 3.0 and 2.01 XML, write Finvoice 3.0 (Finland) |
 | `invoice` | The EN 16931 model, exact decimals, dates, profiles, total calculation |
+| `isdoc` | Read and write ISDOC 6 XML and its packages `.isdocx` (Czech Republic) |
 | `ksef` | Read and write the structured invoice FA(3) and the VAT RR invoice FA_RR(1) of the KSeF, and build, read and check its QR codes (Poland) |
 | `onlineszamla` | Read and write the invoice data of Online Számla 3.0 reported to the NAV (Hungary) |
 | `qrbill` | Build, read and check the Swiss QR Code of the QR-bill, and draw it with the Swiss cross |
