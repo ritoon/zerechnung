@@ -295,8 +295,8 @@
     }
   ],
   "reliability": {
-    "date": "2026-12-05",
-    "version": "829d049",
+    "date": "2026-12-08",
+    "version": "3f52b2b",
     "scores": [
       {"country": "DE", "score": 100, "cases": 559, "valid": [208, 208], "invalid": [351, 351]}
     ],
