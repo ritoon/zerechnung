@@ -60,6 +60,62 @@ func TestFacturXSchematron(t *testing.T) {
 	}
 }
 
+// TestFacturXTaxPoint checks BR-CO-03 where the Factur-X schematron of the
+// profile applies. Its test there is on the children of each VAT breakdown
+// (FACTUR-X_BASIC.sch, FACTUR-X_EN16931.sch and FACTUR-X_EXTENDED.sch
+// 1.09.2), where the CEN one is on the whole document: the VAT point date
+// (BT-7) in one breakdown and its code (BT-8) in another break the CEN rule
+// in both breakdowns, and the Factur-X one in neither. The comprehensive
+// EXTENDED invoice of the ZUGFeRD corpus (Mustangproject) is built that way.
+func TestFacturXTaxPoint(t *testing.T) {
+	const (
+		cat  = "<ram:CategoryCode>S</ram:CategoryCode>"
+		date = "<ram:TaxPointDate><udt:DateString format=\"102\">20240110</udt:DateString></ram:TaxPointDate>"
+		code = "<ram:DueDateTypeCode>5</ram:DueDateTypeCode>"
+	)
+	split := edit(t, tBase, breakdownS, strings.Replace(breakdownS, cat, cat+code, 1)+strings.Replace(breakdownS, cat, cat+date, 1))
+	same := edit(t, tBase, breakdownS, strings.Replace(breakdownS, cat, cat+date+code, 1))
+	count := func(doc, urn string, hybrid bool) int {
+		t.Helper()
+		root, err := xmltree.Parse([]byte(strings.Replace(doc, invoice.URNEN16931+"<", urn+"<", 1)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := rules.NewDoc(root, invoice.ProfileUnknown)
+		d.Hybrid = hybrid
+		r := &rules.Report{}
+		Check(&rules.Checker{Doc: d, Report: r, Source: rules.SourceEN16931})
+		n := 0
+		for _, f := range r.Findings {
+			if f.Rule == "BR-CO-03" {
+				n++
+			}
+		}
+		return n
+	}
+	for _, tc := range []struct {
+		name        string
+		urn         string
+		hybrid      bool
+		split, same int // BR-CO-03 findings
+	}{
+		{"EN 16931", invoice.URNEN16931, false, 2, 1},
+		{"EN 16931 in a PDF", invoice.URNEN16931, true, 0, 1},
+		{"BASIC", invoice.URNBasic, false, 0, 1},
+		{"EXTENDED", invoice.URNExtended, false, 0, 1},
+		{"XRECHNUNG in a PDF", invoice.URNXRechnung, true, 2, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := count(split, tc.urn, tc.hybrid); got != tc.split {
+				t.Errorf("BT-7 and BT-8 in two breakdowns: %d BR-CO-03, want %d", got, tc.split)
+			}
+			if got := count(same, tc.urn, tc.hybrid); got != tc.same {
+				t.Errorf("BT-7 and BT-8 in one breakdown: %d BR-CO-03, want %d", got, tc.same)
+			}
+		})
+	}
+}
+
 // TestFacturXSyntax checks the CII syntax rules kept for BASIC and EN 16931
 // in a PDF: those of the Factur-X schematrons, plus CII-DT-097.
 func TestFacturXSyntax(t *testing.T) {

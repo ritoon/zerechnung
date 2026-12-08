@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -284,7 +285,8 @@ func TestCorpusRoundTrip(t *testing.T) {
 				case strings.HasPrefix(p, "/ExchangedDocumentContext/GuidelineSpecifiedDocumentContextParameter/"):
 					// BT-24 changes with the profile.
 				case strings.HasSuffix(p, "/@schemaLocation"),
-					strings.HasSuffix(p, "/@currencyID") && (l.text == inv.Currency || l.text == inv.TaxCurrency):
+					strings.HasSuffix(p, "/@currencyID") && (l.text == inv.Currency || l.text == inv.TaxCurrency),
+					falseIndicator(path.Base(strings.TrimSuffix(p, "/Indicator")), l.text):
 					// Normalized forms, see canonTree.
 				case issues:
 					// Reported by Parse as unreadable, or in a document that

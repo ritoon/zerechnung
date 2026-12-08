@@ -39,7 +39,7 @@ FERD=https://raw.githubusercontent.com/LandrixSoftware/validator-configuration-z
 FNFE=https://raw.githubusercontent.com/backoffice-plus/e-invoice-validator/38cb7fea4417cc038cb93ae3f73e74bee15b71de/configuration/factur-x/1.09/Schema/factur-x-1.09
 
 # ZUGFeRD/corpus: PDF and XML invoices, valid and invalid (FX_CORPUS).
-CORPUS_COMMIT=84f8d8f68f6c3698aa3019d701a8b82db9ba0aac
+CORPUS_COMMIT=02d4b5684738cb2d9faac2cec6599dc0e86c16d5
 fetch_git "$DEST/corpus" https://github.com/ZUGFeRD/corpus.git "$CORPUS_COMMIT"
 
 # Reference XML of the valid PDFs of the corpus (FX_CORPUS_XML), extracted by
