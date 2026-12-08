@@ -22,7 +22,7 @@ Les dépôts phive-rules, qui embarque les fichiers de test de tous ses jeux de 
 
 | Artefact | Version | Vérification | Variable |
 |---|---|---|---|
-| [ZUGFeRD/corpus](https://github.com/ZUGFeRD/corpus) | commit `84f8d8f` | commit | `FX_CORPUS` |
+| [ZUGFeRD/corpus](https://github.com/ZUGFeRD/corpus) | commit `02d4b56` | commit | `FX_CORPUS` |
 | XML des PDF valides du corpus, extraits par `pdfdetach` (poppler-utils) | — | — | `FX_CORPUS_XML` |
 | Schematron OIOUBL 2.1 d'Erhvervsstyrelsen (dépôt [openebusiness/common](https://git.erst.dk/openebusiness/common/-/tree/master/released/oioubl) de git.erst.dk, à un commit figé : `OIOUBL_Schematron_2026-05-01_v1.17.2.ec0bcd89.zip`, avec ses feuilles XSLT compilées et ses exemples `Eksempelfiler`, que leurs conditions d'utilisation, non publiées, ne permettent pas de copier dans le dépôt), dont `internal/rules/dk/rules_gen.go` est généré par `internal/rules/dk/gen`, qui vérifie la même somme | 1.17.2 du 01.05.2026 | SHA-256 de l'archive | `FX_DK` |
 | e-arve, facture électronique estonienne de l'ITL (Eesti Infotehnoloogia ja Telekommunikatsiooni Liit, wp.itl.ee) : schéma XML de la version 1.2.EN du 28.08.2018 (`e-invoice_ver1.2.EN.xsd`), dont `internal/schema/earve_tables_gen.go` est généré, et archive des exemples officiels de la version 1.2 (`EE_einvoice_1.2.zip` : tous les champs, champs obligatoires) ; l'ITL ne publie aucune licence, ni le schéma ni les exemples ne sont donc copiés dans le dépôt | 1.2.EN du 28.08.2018 | SHA-256 du schéma (aussi vérifiée par `internal/schema/gen`) et de l'archive | `FX_EARVE` |

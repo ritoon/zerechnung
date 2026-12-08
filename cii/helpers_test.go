@@ -111,6 +111,7 @@ type treeNorm struct {
 //     VAT accounting currency (BT-6);
 //   - elements that hold no value (no text and no attribute in their
 //     content), which carry no data;
+//   - a test or copy indicator that is false (see falseIndicator);
 //   - the order of the tax registrations of a party: the model has a field
 //     for each scheme, written VA first, then FC;
 //   - a party identifier with a scheme: it is written as a ram:GlobalID,
@@ -224,8 +225,12 @@ func keptAttr(a xmltree.Attr, norm treeNorm) bool {
 	return a.Name != "currencyID" || (a.Value != norm.cur && a.Value != norm.taxCur)
 }
 
-// holdsData reports whether n or its content has a text or a kept attribute.
+// holdsData reports whether n or its content has a text or a kept attribute,
+// a false test or copy indicator aside.
 func holdsData(n *xmltree.Node, norm treeNorm) bool {
+	if falseIndicator(n.Name, indicatorText(n)) {
+		return false
+	}
 	for _, a := range n.Attrs {
 		if keptAttr(a, norm) {
 			return true
@@ -240,6 +245,27 @@ func holdsData(n *xmltree.Node, norm treeNorm) bool {
 		}
 	}
 	return false
+}
+
+// falseIndicator reports whether the element name, of value v, is a test
+// indicator (ram:TestIndicator) or a copy indicator (ram:CopyIndicator)
+// that is false. That is the value of an absent indicator: the model has a
+// bool for each (invoice.Invoice.TestIndicator and CopyIndicator), and
+// Marshal writes only the true ones.
+func falseIndicator(name, v string) bool {
+	return (name == "TestIndicator" || name == "CopyIndicator") && (v == "false" || v == "0")
+}
+
+// indicatorText returns the value of an indicator element: the text of its
+// udt:Indicator, or its own text.
+func indicatorText(n *xmltree.Node) string {
+	if c := child(n, "Indicator"); c != nil && len(n.Children) == 1 {
+		return strings.TrimSpace(c.Text)
+	}
+	if len(n.Children) == 0 {
+		return strings.TrimSpace(n.Text)
+	}
+	return ""
 }
 
 // treeDiff is the difference between the canonical contents of two

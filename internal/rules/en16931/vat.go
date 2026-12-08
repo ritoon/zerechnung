@@ -562,7 +562,7 @@ func (k *checker) breakdown(t *xmltree.Node) {
 	if !vat || (t.Elem("RateApplicablePercent") == nil && !childText(t, "CategoryCode", "O")) {
 		k.fail("BR-48", t, "a VAT breakdown (BG-23) of category %q has no VAT category rate (BT-119)", quote(text(t.Elem("CategoryCode"))))
 	}
-	if k.taxPointDate && k.dueDateTypeCode {
+	if k.taxPointBoth(t) {
 		k.fail("BR-CO-03", t, "the invoice has both a value added tax point date (BT-7) and a value added tax point date code (BT-8)")
 	}
 	k.vatAmount(t, basis, calc)
@@ -572,6 +572,22 @@ func (k *checker) breakdown(t *xmltree.Node) {
 	if tooManyDecimals(calc) {
 		k.fail("BR-DEC-20", calc, "VAT category tax amount (BT-117) %q has more than 2 decimals", quote(calc.Text))
 	}
+}
+
+// taxPointBoth reports whether BR-CO-03 fails on the VAT breakdown t. The
+// CEN artefacts test the whole document (//ram:TaxPointDate and
+// //ram:DueDateTypeCode), so that every breakdown fails when one gives the
+// VAT point date (BT-7) and another its code (BT-8); so does the
+// EXTENDED-CTC-FR schematron. The Factur-X 1.09.2 schematrons of BASIC,
+// EN 16931 and EXTENDED test the children of the breakdown (ram:TaxPointDate
+// and ram:DueDateTypeCode): where they apply, a breakdown fails only when it
+// gives both.
+func (k *checker) taxPointBoth(t *xmltree.Node) bool {
+	switch k.mode {
+	case modeBasic, modeEN16931FX, modeExtended:
+		return t.Elem("TaxPointDate") != nil && t.Elem("DueDateTypeCode") != nil
+	}
+	return k.taxPointDate && k.dueDateTypeCode
 }
 
 // vatAmount checks BR-CO-17: the VAT category tax amount is the taxable

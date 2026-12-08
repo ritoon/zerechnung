@@ -35,7 +35,9 @@
 //     implements them: the BR-CL rules are not reported), keeps only some
 //     CII syntax rules (CII-SR-463 to 470, 472, 473, and 474 to 476 for
 //     EN 16931; CII-DT-097 is kept as an addition), makes CII-SR-465 and
-//     CII-SR-466 errors and cannot fail CII-SR-464 (not reported);
+//     CII-SR-466 errors, cannot fail CII-SR-464 (not reported) and tests
+//     BR-CO-03 on each VAT breakdown instead of the whole document (see
+//     taxPointBoth);
 //   - EXTENDED and EXTENDED-CTC-FR: Factur-X EXTENDED is only conformant
 //     with EN 16931 and its schematron keeps a subset of the CEN rules.
 //     The rules of that subset keep their severity; the other business rules
