@@ -284,10 +284,11 @@ fetch_git_sparse "$DEST/online-invoice" https://github.com/nav-gov-hu/Online-Inv
 
 # Peppol BIS Billing 3.0, release 3.1.0 of 23/11/2026, mandatory from
 # 22/02/2027: the schematrons, their unit tests and the examples
-# (FX_PEPPOL). The release has no tag yet: the commit is the head of branch
-# 2026-Q4-QA2, whose UBL schematron is the one phive-rules publishes as
-# release 2026.11 (commit c1d9510 below), byte for byte.
-PEPPOL_COMMIT=7f776f34e8f53a0c3d9b1b95a2f1908ca20c2720
+# (FX_PEPPOL). The commit is the one of tag 3.1.0 of 02/12/2026: the merge of
+# branch 2026-Q4-QA2 into master, whose files are those of the head of that
+# branch (commit 7f776f3). Its UBL schematron is the one phive-rules publishes
+# as release 2026.11 (commit c1d9510 below), byte for byte.
+PEPPOL_COMMIT=35f81dfd97a01043af84e4c546686fd6ff824877
 fetch_git "$DEST/peppol-bis-invoice-3" https://github.com/OpenPEPPOL/peppol-bis-invoice-3.git "$PEPPOL_COMMIT"
 
 # Peppol BIS Self-Billing 3.0, release 3.1.0 of 23/11/2026, mandatory from
